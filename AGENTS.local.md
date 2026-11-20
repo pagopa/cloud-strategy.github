@@ -78,6 +78,10 @@ as consumer-repository defaults without an explicit sync contract change.
 - Run `make token-risks` or
   `./.github/tools/run.sh detect-token-risks --root .` after changes that
   affect root policy or major AI assets in this repository.
+- In comparative evaluations, report regressions separately from unmet
+  improvement targets. Identify actual runs for every arm and mark any
+  `not-run` cells. Do not infer a behavioral improvement from structural
+  validation alone.
 
 ## Standards Repository Locality
 

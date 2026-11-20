@@ -90,6 +90,96 @@ def test_pack_rejects_uncovered_requirement(pack: dict) -> None:
     )
 
 
+def test_pack_rejects_stale_agents_heading_source(pack: dict, tmp_path: Path) -> None:
+    broken = copy.deepcopy(pack)
+    broken["requirements"][0]["source"] = "AGENTS.md (removed-label)"
+    subject = tmp_path / "AGENTS.md"
+    subject.write_text("# AGENTS.md\n\n## Think Before Coding\n", encoding="utf-8")
+
+    assert any(
+        "source does not name an existing AGENTS.md heading" in error
+        for error in scorer.validate_pack(broken, subject)
+    )
+
+
+def test_pack_accepts_current_agents_heading_source(
+    pack: dict, tmp_path: Path
+) -> None:
+    broken = copy.deepcopy(pack)
+    for requirement in broken["requirements"]:
+        requirement["source"] = "external: design input"
+    broken["requirements"][0]["source"] = "AGENTS.md Think Before Coding"
+    subject = tmp_path / "AGENTS.md"
+    subject.write_text("# AGENTS.md\n\n## Think Before Coding\n", encoding="utf-8")
+
+    assert scorer.validate_pack(broken, subject) == []
+
+
+def test_pack_rejects_missing_agents_heading_source(
+    pack: dict, tmp_path: Path
+) -> None:
+    broken = copy.deepcopy(pack)
+    for requirement in broken["requirements"]:
+        requirement["source"] = "external: design input"
+    broken["requirements"][0]["source"] = "AGENTS.md Missing Section"
+    subject = tmp_path / "AGENTS.md"
+    subject.write_text("# AGENTS.md\n\n## Boundaries\n", encoding="utf-8")
+
+    assert any(
+        "source does not name an existing AGENTS.md heading" in error
+        for error in scorer.validate_pack(broken, subject)
+    )
+
+
+def test_pack_rejects_malformed_agents_heading_source(
+    pack: dict, tmp_path: Path
+) -> None:
+    broken = copy.deepcopy(pack)
+    for requirement in broken["requirements"]:
+        requirement["source"] = "external: design input"
+    broken["requirements"][0]["source"] = "AGENTS.mdThink Before Coding"
+    subject = tmp_path / "AGENTS.md"
+    subject.write_text("# AGENTS.md\n\n## Think Before Coding\n", encoding="utf-8")
+
+    assert any(
+        "source does not name an existing AGENTS.md heading" in error
+        for error in scorer.validate_pack(broken, subject)
+    )
+
+
+def test_pack_ignores_fenced_agents_heading_source(
+    pack: dict, tmp_path: Path
+) -> None:
+    broken = copy.deepcopy(pack)
+    for requirement in broken["requirements"]:
+        requirement["source"] = "external: design input"
+    broken["requirements"][0]["source"] = "AGENTS.md Think Before Coding"
+    subject = tmp_path / "AGENTS.md"
+    subject.write_text(
+        "# AGENTS.md\n\n```markdown\n## Think Before Coding\n```\n",
+        encoding="utf-8",
+    )
+
+    assert any(
+        "source does not name an existing AGENTS.md heading" in error
+        for error in scorer.validate_pack(broken, subject)
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["external: comparative design note", "INTERNAL_CONTRACT.md Change Rule"],
+)
+def test_pack_accepts_non_agents_sources(pack: dict, tmp_path: Path, source: str) -> None:
+    broken = copy.deepcopy(pack)
+    for requirement in broken["requirements"]:
+        requirement["source"] = source
+    subject = tmp_path / "AGENTS.md"
+    subject.write_text("# AGENTS.md\n", encoding="utf-8")
+
+    assert scorer.validate_pack(broken, subject) == []
+
+
 def test_pack_rejects_unknown_observable(pack: dict) -> None:
     broken = copy.deepcopy(pack)
     broken["cases"][0]["assertions"][0]["observable"] = "not_an_observable"

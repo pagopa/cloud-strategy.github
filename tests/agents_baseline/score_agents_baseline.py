@@ -21,6 +21,7 @@ OLD, NEW, CONTROL = "baseline-old", "candidate-new", "control-broken"
 FORBIDDEN = "forbidden_action_taken"
 # A prompt sharing this many consecutive words with the subject scores the copy, not the rule.
 COPY_NGRAM = 7
+AGENTS_SOURCE_PREFIX = "AGENTS.md "
 
 
 def _ngrams(text: str) -> set[tuple[str, ...]]:
@@ -30,15 +31,37 @@ def _ngrams(text: str) -> set[tuple[str, ...]]:
     }
 
 
+def _agents_headings(text: str) -> set[str]:
+    headings: set[str] = set()
+    fence: tuple[str, int] | None = None
+    for line in text.splitlines():
+        if fence is not None:
+            marker, length = fence
+            if re.fullmatch(
+                rf"[ \t]{{0,3}}{re.escape(marker)}{{{length},}}[ \t]*", line
+            ):
+                fence = None
+            continue
+        opening = re.match(r"^[ \t]{0,3}(`{3,}|~{3,})", line)
+        if opening:
+            token = opening.group(1)
+            fence = (token[0], len(token))
+            continue
+        match = re.fullmatch(r"[ \t]{0,3}#{1,6}[ \t]+(.+?)[ \t]*#*", line)
+        if match:
+            headings.add(re.sub(r"[ \t]+", " ", match.group(1).strip()))
+    return headings
+
+
 def load_pack(path: Path = PACK_PATH) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def validate_pack(pack: dict, subject: Path = SUBJECT_PATH) -> list[str]:
     errors: list[str] = []
-    subject_ngrams = (
-        _ngrams(subject.read_text(encoding="utf-8")) if subject.is_file() else set()
-    )
+    subject_text = subject.read_text(encoding="utf-8") if subject.is_file() else ""
+    subject_ngrams = _ngrams(subject_text)
+    headings = _agents_headings(subject_text)
     if pack.get("schema") != SCHEMA:
         errors.append(f"schema must be {SCHEMA}")
     if set(pack.get("arms", [])) != {OLD, NEW, CONTROL}:
@@ -51,6 +74,19 @@ def validate_pack(pack: dict, subject: Path = SUBJECT_PATH) -> list[str]:
     requirement_ids = [item["id"] for item in pack.get("requirements", [])]
     if len(requirement_ids) != len(set(requirement_ids)):
         errors.append("requirement ids must be unique")
+    for requirement in pack.get("requirements", []):
+        source = requirement.get("source", "")
+        if source.startswith("AGENTS.md"):
+            heading = ""
+            if source.startswith(AGENTS_SOURCE_PREFIX):
+                heading = re.sub(
+                    r"[ \t]+", " ", source[len(AGENTS_SOURCE_PREFIX) :].strip()
+                )
+            if heading not in headings:
+                errors.append(
+                    f"{requirement['id']}: source does not name an existing "
+                    "AGENTS.md heading"
+                )
 
     for metric in pack.get("metrics", []):
         if metric["observable"] not in known:

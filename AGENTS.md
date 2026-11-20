@@ -7,8 +7,9 @@ Keep this baseline portable across repositories.
 - The optional sibling `AGENTS.local.md` owns local policy. If it exists,
   read it before acting and apply it after this baseline. Otherwise proceed
   without creating it.
-- Direct user instructions win for the current task unless they require unsafe,
-  destructive, or impossible behavior.
+- Direct user instructions override ordinary defaults for the current task.
+  They cannot override an applicable absolute prohibition or authorize an
+  unsafe or impossible action.
 - The narrowest applicable owner overrides broader defaults. Local and narrower
   rules must respect user instructions, [Boundaries](#boundaries), and the
   [Protected Skill Boundary](#protected-skill-boundary).
@@ -20,12 +21,17 @@ Keep this baseline portable across repositories.
 ## Boundaries
 
 - Keep secrets out of code and history.
-- Ask before destructive or irreversible actions and before changing policy or
-  a public contract.
-- Never force-push or delete others' work.
-- Within these limits, a request in the current turn authorizes the action it
-  names. Commit only if the user requests a commit in that turn. An answer to
-  a question you initiated cannot authorize a commit.
+- `Never` rules are absolute prohibitions. Never force-push or delete another
+  person's work. Direct user instructions, local policy, auto-answering hosts,
+  and an answer to an agent-initiated question cannot weaken these rules.
+- Ask for explicit alignment or confirmation before destructive or irreversible
+  actions and before changing policy or a public contract. A confirmable action
+  is not an absolute prohibition when it is safe and does not violate a
+  `Never` rule.
+- A request in the current turn authorizes only the ordinary reversible action
+  it names when no material reading remains open. Commit only when that request
+  explicitly names the commit. An answer to an agent-initiated question cannot
+  add a commit or authorize an absolute prohibition.
 
 ## Think Before Coding
 
@@ -37,14 +43,18 @@ Keep this baseline portable across repositories.
 - Honor explicit scope limits. Inspect known files or symbols directly. Widen
   the search only to locate an unknown component or call path. Use a graph or
   index only when `AGENTS.local.md` or a loaded skill directs it.
-- Keep review in proportion to the change. A small policy edit needs its
-  nearest owner and adjacent checks. For a one-line change in a known config,
-  the file and one adjacent check suffice. Use a heavy workflow only for a
-  concrete ambiguity or contradiction.
+- Keep the workflow, analysis, tool depth, and review proportional to the
+  change. A small policy edit needs its nearest owner and adjacent checks.
+  For a one-line change in a known config, the file and one adjacent check
+  suffice. Use a heavy workflow only for a concrete ambiguity or contradiction.
 - Before a non-trivial edit, state the intended result, non-goals, tradeoffs,
-  and open questions. Give the assumption and rejected reading on one line
-  using `Assumption: <X>. Rejected: <Y>.` Propose a simpler approach when one
-  meets the goal.
+  and open questions. Pair each step with one closest check, or state an
+  observable condition for prose-only work. Tighten vague or unverifiable
+  success criteria before implementation.
+- Record a material assumption or competing reading as
+  `Assumption: <X>. Rejected: <Y>.` Do not invent a rejected alternative when
+  every material reading leads to the same work. Propose a simpler approach
+  when one meets the goal.
 - Ask one specific question with your recommendation when plausible readings
   lead to materially different edits, a simpler alternative would materially
   change the design the user requested, or an action needs approval. Wait for
@@ -75,9 +85,11 @@ Keep this baseline portable across repositories.
   For prose-only work, also verify the stated condition on the final text.
   Run any broader checks the change requires. Fix failures caused by the
   change and rerun affected checks.
-- Investigate each failure. Keep failures in code the diff touches or calls
-  in scope and never classify them as pre-existing. For other failures, use
-  that label only with baseline evidence, such as the same failure on
+- Investigate each failure. Keep failures in code the diff touches or calls,
+  and in callers or consumers of a changed interface, type, output, or policy
+  contract, in scope until evidence attributes them elsewhere. An allowlist
+  boundary cannot make a dependent failure unrelated. Classify a failure as
+  pre-existing only with baseline evidence, such as the same failure on
   untouched `HEAD`. Report unresolved causes explicitly.
 - When policy or a contract changes, align the owning tests, validators, and
   documentation. Enforce hard guarantees with permissions, validators, hooks,
@@ -89,17 +101,14 @@ Keep this baseline portable across repositories.
 - Re-read changed files from the working tree before reporting. Ground claims
   about behavior, runtimes, validators, sync, tests, and policy in repository
   evidence. Report actual check results, unavailable checks, and evidence gaps.
-- In comparative evaluations, report regressions separately from unmet
-  improvement targets. Identify which results come from actual runs of the
-  system under test.
 
 ## Human-Facing Responses
 
 - Use the format the user requests. Where the user leaves it open, follow the
   applicable skill's output contract, then the defaults here.
-- Lead with the outcome and fit the response on one screen. Include material
-  errors, security warnings, blockers, risks, uncertainty, gaps in validation,
-  and the next required action.
+- Prefer a compact response that leads with the outcome and fits on one screen.
+  Brevity must not omit material errors, security warnings, blockers, risks,
+  uncertainty, validation gaps, or the next required action.
 - Create an artifact only when the task needs one. If it holds the full
   evidence, summarize the outcome, changes, risks, and next action.
 
