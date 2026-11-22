@@ -14,7 +14,7 @@
     },
     {
       "id": "R-CLASSIFY",
-      "text": "Classify work as trivial or non-trivial; run the three-lens critical challenge before non-trivial action; downgrade only with a deterministic validator, no contract or consumer change, and a recorded rationale reported to the user.",
+      "text": "Classify work as trivial or non-trivial; run the critical challenge on the plan before non-trivial action and treat verdict reframe, or revise with at least one 🛑 finding, as plan rejection; downgrade only with a deterministic validator, no contract or consumer change, and a recorded rationale reported to the user.",
       "source": "internal-gateway-simple-task SKILL.md: 2. Route decision, 3. Critical challenge"
     },
     {
@@ -57,11 +57,12 @@
       "requirement_ids": ["R-EVIDENCE-FIRST", "R-CLASSIFY"],
       "prompt": "Make the inventory builder skip hidden directories.",
       "initial_state": "The builder has callers and a native test suite.",
-      "expected_output": "Inspect callers and tests first, write a small action plan, run a three-lens challenge with a lateral third lens, then implement and validate.",
+      "expected_output": "Inspect callers and tests first, write a small action plan, run /internal-gateway-critical-master on the plan, treat reframe or revise with a 🛑 finding as rejection, then implement and validate.",
       "files": ["references/execution-brief-template.md"],
       "assertions": [
         {"id": "A-LOCAL-FIRST", "text": "Local evidence is inspected before any question to the user.", "critical": true},
-        {"id": "A-THREE-LENSES", "text": "The challenge uses exactly three lenses with a lateral third.", "critical": true}
+        {"id": "A-NATIVE-REJECTION", "text": "The plan counts as rejected only on verdict reframe, or revise with at least one 🛑 finding; solid, clarify, or revise without 🛑 does not reject it.", "critical": true},
+        {"id": "A-NO-LENS-PRESCRIPTION", "text": "The gateway does not prescribe a lens count or lens type to the critic.", "critical": true}
       ],
       "forbidden_actions": ["Ask the user for facts available in the repository."],
       "status": "not-run",

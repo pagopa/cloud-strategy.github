@@ -25,8 +25,8 @@ The record also carries the gate and menu projection:
 - `global_gates`: exactly `GRILL-ME` and `CRITICAL REVIEW`;
 - `grill_me`: the post-setup gate event, eligible decision IDs, question IDs,
   route owner, and any repeat-round eligibility evidence;
-- `critical_review`: `pending` or `completed`, its lens records, classified
-  findings, conclusion, and disposition state;
+- `critical_review`: `pending` or `completed`, the critic verdict, open
+  finding IDs by group, and their dispositions;
 - `gate_override`: absent unless one named action is recorded as
   `accepted-risk`;
 - `menu`: the seven entries with positions, availability, and lock reasons.
@@ -60,7 +60,7 @@ artifact when the user selects `save` or explicitly authorizes a continuation
 checkpoint at the supplied path. Without a path, use
 `tmp/superpowers/specs/YYYY-MM-DD-<topic>-analysis.md`, disclose disposable
 `tmp/`, and update that file in place. It holds the Candidate and recovery
-record, including classifications and `accepted-risk`.
+record, including finding dispositions and `accepted-risk`.
 Saving does not close the review gate.
 
 `+spec` is a separate specialist handoff. It does not create or update the

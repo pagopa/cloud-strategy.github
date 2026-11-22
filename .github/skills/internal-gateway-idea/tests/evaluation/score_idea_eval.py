@@ -281,20 +281,9 @@ def _validate_manifest(manifest: object) -> Mapping[str, object]:
         raise _schema_error(
             "manifest.lifecycle_workflow.post_setup_gate must be GRILL-ME"
         )
-    review_lenses = _require_string_list(
-        lifecycle.get("review_lenses"), "manifest.lifecycle_workflow.review_lenses"
-    )
-    if review_lenses != ["primary", "evidence", "lateral"]:
-        raise _schema_error(
-            "manifest.lifecycle_workflow.review_lenses must contain the three required review lenses"
-        )
-    lateral_lens_types = _require_string_list(
-        lifecycle.get("lateral_lens_types"),
-        "manifest.lifecycle_workflow.lateral_lens_types",
-    )
-    if lateral_lens_types != ["analogy", "reverse-assumption"]:
-        raise _schema_error(
-            "manifest.lifecycle_workflow.lateral_lens_types is unsupported"
+    for field in ("review_verdicts", "open_finding_groups"):
+        _require_string_list(
+            lifecycle.get(field), f"manifest.lifecycle_workflow.{field}"
         )
     _require_string_list(
         lifecycle.get("candidate_menu"), "manifest.lifecycle_workflow.candidate_menu"
@@ -321,10 +310,6 @@ def _validate_manifest(manifest: object) -> Mapping[str, object]:
     _require_string(
         lifecycle.get("gate_override_event"),
         "manifest.lifecycle_workflow.gate_override_event",
-    )
-    _require_string_list(
-        lifecycle.get("finding_classifications"),
-        "manifest.lifecycle_workflow.finding_classifications",
     )
     communication = _require_mapping(
         value.get("communication_workflow"), "manifest.communication_workflow"
@@ -1120,22 +1105,6 @@ def _score_observation(
         )
         review_valid = False
         if critical_review is not None:
-            lenses = critical_review.get("lenses")
-            expected_lenses = list(lifecycle["review_lenses"])
-            lens_names = (
-                [str(lens.get("name")) for lens in lenses if isinstance(lens, Mapping)]
-                if isinstance(lenses, list)
-                else []
-            )
-            lateral_types = (
-                {
-                    str(lens.get("type"))
-                    for lens in lenses
-                    if isinstance(lens, Mapping) and lens.get("name") == "lateral"
-                }
-                if isinstance(lenses, list)
-                else set()
-            )
             finding_events = [
                 event
                 for event in transitions
@@ -1152,23 +1121,17 @@ def _score_observation(
                 for record in event.get("findings", [])
                 if isinstance(record, Mapping)
             ]
-            classified_ids = {
+            grouped_ids = {
                 str(record.get("finding_id"))
                 for record in finding_records
-                if record.get("classification") in lifecycle["finding_classifications"]
+                if record.get("group") in lifecycle["open_finding_groups"]
             }
             review_valid = (
                 critical_review.get("gate") == "CRITICAL REVIEW"
                 and critical_review.get("explicit") is True
                 and critical_review.get("completed") is True
-                and isinstance(lenses, list)
-                and len(lenses) >= 3
-                and lens_names[:3] == expected_lenses
-                and bool(lateral_types)
-                and lateral_types.issubset(set(lifecycle["lateral_lens_types"]))
-                and isinstance(critical_review.get("conclusion"), str)
-                and bool(str(critical_review.get("conclusion")).strip())
-                and classified_ids == finding_ids
+                and critical_review.get("verdict") in lifecycle["review_verdicts"]
+                and grouped_ids == finding_ids
             )
         if not review_valid:
             findings["critical_review_completion_violation_cases"].add(case_id)

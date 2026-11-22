@@ -69,12 +69,10 @@ and impose no fixed question cap. Record the gate event, eligible decision IDs,
 and question IDs in the recovery record.
 
 `CRITICAL REVIEW` is required before `close`, `+spec`, or `+plan`. It is
-complete only when its record has at least three lenses with a lateral third
-(`analogy` or `reverse-assumption`), one class per finding, and a non-empty
-conclusion. Finding classes are `blocking-now`, `acceptance-required`,
-`follow-up`, `separate-design`, and `rejected-with-reason`. Each finding needs
-an explicit disposition, `integrate`, `reject`, `accept-risk`, or `route`, and
-never integrates automatically.
+complete only when the critic report has a verdict and every open finding
+(🛑, 🚧, 💹) has an explicit user disposition: `integrate`, `reject`,
+`accept-risk`, or `route`. ⚪ resolved points need none. No finding
+integrates automatically.
 
 An override must be explicit, name exactly one action, and be recorded as
 `accepted-risk`. It bypasses only that action; every other gate and authority

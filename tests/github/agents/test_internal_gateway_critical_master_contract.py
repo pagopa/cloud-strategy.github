@@ -16,6 +16,7 @@ OPENCODE_PATH = REPO_ROOT / ".opencode/agents/internal-gateway-critical-master.m
 CORE_SKILL_ENTRY = "- `internal-gateway-critical-master`"
 SKILL_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/SKILL.md"
 CALLER_ADAPTER_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/references/caller-adapter.md"
+BLOCKER_DIAGRAM_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/references/blocker-diagram.md"
 REPORT_FORMATS_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/references/report-formats.md"
 EVAL_PACK_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/tests/evaluation/evals.json"
 
@@ -96,7 +97,8 @@ def test_internal_gateway_critical_master_redesign_contract() -> None:
 
     assert len([line for line in body.splitlines() if line.strip()]) <= 220
     assert not REPORT_FORMATS_PATH.exists()
-    assert CALLER_ADAPTER_PATH.is_file()
+    assert not CALLER_ADAPTER_PATH.exists()
+    assert BLOCKER_DIAGRAM_PATH.is_file()
 
     pack = json.loads(EVAL_PACK_PATH.read_text(encoding="utf-8"))
     case_ids = {case["id"] for case in pack["cases"]}
@@ -106,10 +108,10 @@ def test_internal_gateway_critical_master_redesign_contract() -> None:
         "C-SOLID-ZERO-FINDINGS",
         "C-NEGOTIATION-OR-PERSONAL",
         "C-REGULATED-DOMAIN",
-        "C-CALLER-IDEA-ADAPTER",
-        "C-CONTRIBUTOR-MODE",
     }
     assert required_ids <= case_ids
+    assert not case_ids & {"C-CALLER-IDEA-ADAPTER", "C-CONTRIBUTOR-MODE", "C-COMPETING-OWNER"}
 
     serialized = json.dumps(pack)
     assert "references/report-formats.md" not in serialized
+    assert "references/caller-adapter.md" not in serialized

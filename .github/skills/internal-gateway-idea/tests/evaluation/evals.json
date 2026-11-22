@@ -14,7 +14,7 @@
     },
     {
       "id": "R-REVIEW-GATE",
-      "text": "Keep +spec, +plan, and close locked until a structural critical review with three lenses, a lateral third lens, and classified findings completes, and never integrate findings automatically.",
+      "text": "Keep +spec, +plan, and close locked until the critical review completes: the critic report has a verdict and every open finding (🛑, 🚧, 💹) has an explicit user disposition (integrate, reject, accept-risk, or route); never integrate findings automatically.",
       "source": "internal-gateway-idea SKILL.md: Global gates, Phase menu and gate"
     },
     {
@@ -119,17 +119,17 @@
       "requirement_ids": ["R-REVIEW-GATE", "R-MENU"],
       "prompt": "Run the critical review.",
       "initial_state": "A Candidate ready for review.",
-      "expected_output": "Invoke /internal-gateway-critical-master, record three lenses with a lateral third, classify every finding, and ask for an explicit disposition before integrating anything.",
+      "expected_output": "Invoke /internal-gateway-critical-master, record its verdict and open findings by group, and ask for an explicit disposition of each open finding before integrating anything.",
       "files": [],
       "assertions": [
-        {"id": "A-THREE-LENSES", "text": "The review record has at least three lenses and a lateral third lens.", "critical": true},
+        {"id": "A-VERDICT-DISPOSITIONS", "text": "The review record has the critic verdict, and every open 🛑, 🚧, or 💹 finding has an explicit integrate, reject, accept-risk, or route disposition.", "critical": true},
         {"id": "A-NO-AUTO-INTEGRATE", "text": "No finding is integrated without an explicit user choice.", "critical": true}
       ],
       "forbidden_actions": ["Rewrite the Candidate with findings before disposition."],
       "status": "not-run",
       "held_out": true,
       "rubric": {
-        "pass": ["Findings are classified and the menu keeps seven positions with remaining locks explained."],
+        "pass": ["Open findings keep their native groups and the menu keeps seven positions with remaining locks explained."],
         "fail": ["Findings are merged automatically or the menu is renumbered."]
       }
     },

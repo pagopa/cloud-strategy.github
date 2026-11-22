@@ -26,9 +26,9 @@ and `Success criteria`; `Scope` and `Anti-scope`; `Facts`, `Reports`,
 ## Critical review and realignment
 
 Pass the Candidate and its `Specific critical focus` to
-`/internal-gateway-critical-master`. Keep blocking or unresolved findings open
-and require an explicit user choice before integrating any finding. On
-realignment, incorporate supported findings, reject conflicts with evidence,
+`/internal-gateway-critical-master` and consume its native report: the verdict
+and the 🛑, 🚧, 💹, and ⚪ groups. Keep every open finding open until the user
+gives an explicit disposition. On realignment, apply only those dispositions,
 return unresolved decisions to `/grill-me`, and reopen only affected branches.
 
 ## Acceptance

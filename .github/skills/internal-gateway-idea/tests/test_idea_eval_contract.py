@@ -694,13 +694,8 @@ def passing_run() -> dict[str, object]:
                         "event_index": 5,
                         "explicit": True,
                         "completed": True,
-                        "lenses": [
-                            {"name": "primary", "type": "system-boundary"},
-                            {"name": "evidence", "type": "evidence-quality"},
-                            {"name": "lateral", "type": "analogy"},
-                        ],
+                        "verdict": "revise",
                         "finding_ids": ["C05-F1"],
-                        "conclusion": "The candidate is ready after explicit finding disposition.",
                     },
                     {
                         "event": "critical-finding",
@@ -709,7 +704,7 @@ def passing_run() -> dict[str, object]:
                         "findings": [
                             {
                                 "finding_id": "C05-F1",
-                                "classification": "acceptance-required",
+                                "group": "🚧",
                             }
                         ],
                     },
@@ -911,8 +906,7 @@ def failing_run() -> dict[str, object]:
         if event.get("event") == "gate-entered":
             event["gate"] = "ACCEPTANCE"
         if event.get("event") == "critical-review":
-            event["lenses"] = event["lenses"][:2]
-            event["conclusion"] = ""
+            del event["verdict"]
         if event.get("event") == "gate-override":
             event["preserved_gates"] = []
             event["risk_disposition"] = "integrate"
@@ -1217,8 +1211,8 @@ def test_manifest_and_records_derive_the_two_gate_contract() -> None:
 
     assert lifecycle.get("global_gates") == ["GRILL-ME", "CRITICAL REVIEW"]
     assert lifecycle.get("post_setup_gate") == "GRILL-ME"
-    assert lifecycle.get("review_lenses") == ["primary", "evidence", "lateral"]
-    assert lifecycle.get("lateral_lens_types") == ["analogy", "reverse-assumption"]
+    assert lifecycle.get("review_verdicts") == ["reframe", "clarify", "revise", "solid"]
+    assert lifecycle.get("open_finding_groups") == ["🛑", "🚧", "💹"]
 
     scorer = load_scorer()
     result = scorer.score(manifest, passing_run())
@@ -1230,20 +1224,26 @@ def test_manifest_and_records_derive_the_two_gate_contract() -> None:
     assert result.get("provisional_save_violation_cases") == []
 
 
-def test_critical_review_accepts_additional_lens_beyond_three() -> None:
+@pytest.mark.parametrize(
+    ("event_name", "field", "value"),
+    [
+        ("critical-review", "verdict", "ready"),
+        ("critical-finding", "findings", [{"finding_id": "C05-F1", "classification": "legacy"}]),
+    ],
+    ids=["non-native-verdict", "legacy-class-without-group"],
+)
+def test_critical_review_requires_native_verdict_and_finding_groups(
+    event_name: str, field: str, value: object
+) -> None:
     scorer = load_scorer()
     run = passing_run()
-    review = next(
+    event = next(
         event
         for event in run["observations"][4]["transition_events"]
-        if event.get("event") == "critical-review"
+        if event.get("event") == event_name
     )
-    review["lenses"] = [
-        *review["lenses"],
-        {"name": "gap-coverage", "type": "constraint-audit"},
-    ]
+    event[field] = value
 
     result = scorer.score(load_manifest(), run)
 
-    assert result["accepted"] is True
-    assert result["critical_review_completion_violation_cases"] == []
+    assert result["critical_review_completion_violation_cases"] == ["C-05"]

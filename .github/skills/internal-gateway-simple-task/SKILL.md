@@ -34,8 +34,8 @@ the condition below is proved by local evidence.
 
 - `/grill-me`: bounded interview when a material fact cannot be recovered from
   the repository. It is the self-contained canonical interview entrypoint.
-- `/internal-gateway-critical-master`: three-lens challenge before non-trivial
-  action.
+- `/internal-gateway-critical-master`: critical challenge of the plan before
+  non-trivial action.
 - `/internal-tdd`: posture selection for executable or evaluable behavior.
 - `/internal-subagent-contract`: brief and receipt shapes for conditional
   `internal-luna-executor` delegation.
@@ -145,15 +145,13 @@ unsafe, too costly for the session, or not locally verifiable.
 
 ### 3. Critical challenge
 
-Before non-trivial action, run `/internal-gateway-critical-master` with exactly
-three lenses; the third lens must be lateral (`analogy` or
-`reverse-assumption`). Challenge the plan's claims, constraints, success
-criteria, anti-scope, and evidence gaps.
+Before non-trivial action, run `/internal-gateway-critical-master` on the plan.
+Verdict `reframe`, or `revise` with at least one 🛑 finding, rejects the plan.
 
-If the challenge rejects the plan, allow exactly one reformulation only when
-new evidence changes the plan, then run the challenge once more. Otherwise
-stop. The gateway retains scope, critique resolution, acceptance, repair,
-validation, and final reporting.
+On rejection, allow exactly one reformulation only when new evidence changes
+the plan, then run the challenge once more. Otherwise stop. The gateway retains
+scope, critique resolution, acceptance, repair, validation, and final
+reporting.
 
 ### 4. Execution posture
 
