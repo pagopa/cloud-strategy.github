@@ -1,0 +1,60 @@
+# Blocker Diagram Template
+
+Load this file when the report has at least one 🛑 finding. Every 🛑 finding
+gets exactly one diagram with this shape, placed below the finding title.
+
+````markdown
+```mermaid
+flowchart TD
+    subgraph Now["❌ Problem: how it works today"]
+        A1["Step<br/>concrete detail"] --> A2["Step<br/>concrete detail"]
+        A2 --> A3["Damage: effect<br/>number, estimate, or observable effect"]
+    end
+    subgraph After["✅ Change: how it will work"]
+        B1["Step<br/>concrete detail"] --> B2["Step<br/>concrete detail"]
+        B2 --> B3["Result: expected outcome<br/>how to verify it"]
+    end
+    Now -->|"What to change: where<br/>which change"| After
+```
+````
+
+## Rules
+
+- Use two subgraphs only. Each is a straight chain of two to four steps.
+- Give each step two lines: the action and one concrete detail, such as a
+  field, value, time, amount, file, or quoted passage.
+- End the ❌ chain with the damage: a number, an estimate, or a concrete
+  observable effect. Do not invent precision.
+- End the ✅ chain with the result and how to verify it.
+- Label the arrow with what to change and where.
+- Localize every label. Italian subgraph titles are `❌ Problema: come
+  funziona oggi` and `✅ Cambiamento: come funzionerà`.
+- Use no colors, styles, classes, or other diagram types.
+
+## Decision blocker
+
+When the remedy is a user choice, the ✅ chain shows the decision path, not a
+chosen option:
+
+1. The criterion the choice must meet.
+2. The options, in one step.
+3. How to verify the choice against the criterion.
+
+Label the arrow with the decision and when it must be made.
+
+## Example
+
+```mermaid
+flowchart TD
+    subgraph Now["❌ Problema: come funziona oggi"]
+        A1["Rollout di payments-api<br/>maxUnavailable: 50%"] --> A2["Nuovo pod avviato<br/>nessuna readinessProbe"]
+        A2 --> A3["Il Service gli manda subito traffico<br/>la cache si scalda in circa 40s"]
+        A3 --> A4["Danno: circa 40s di 502 sui pagamenti<br/>a ogni rollout e scale-up"]
+    end
+    subgraph After["✅ Cambiamento: come funzionerà"]
+        B1["Rollout di payments-api<br/>maxUnavailable: 0, maxSurge: 1"] --> B2["Nuovo pod avviato<br/>readinessProbe GET /healthz"]
+        B2 --> B3["Traffico solo dopo /healthz 200<br/>il vecchio pod resta attivo"]
+        B3 --> B4["Risultato: zero 502 durante il rollout<br/>verifica: rollout status e metriche 5xx"]
+    end
+    Now -->|"Cosa cambiare: deployment.yaml<br/>readinessProbe e maxUnavailable: 0"| After
+```

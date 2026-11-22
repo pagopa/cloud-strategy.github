@@ -1,6 +1,6 @@
 ---
 name: internal-gateway-critical-master
-description: Use when a plan, proposal, decision, design, workflow, requirement, or assumption set needs a critical challenge; route ordinary pre-merge code review to internal-review-code and independent report assurance to internal-review-high-level.
+description: Use when a plan, proposal, decision, design, code change, analysis, workflow, requirement, assumption set, or personal choice needs a critical challenge or counter-validation ("contro validazione") before action.
 metadata:
   revision: 2026-11-22
 ---
@@ -9,135 +9,222 @@ metadata:
 
 ## When to use
 
-This is one read-only, direct-chat critical method. Explicitly invoke it for
-any analyzable subject: code, diffs, plans, strategies, negotiations,
-personal choices, or a neutral focus request.
+Use this skill to challenge or counter-validate (Italian: "contro
+validazione") any analyzable subject: plans, designs, code and diffs,
+analyses, negotiations, or personal choices.
 
-On implicit activation, require cues that premises, assumptions, options,
-trade-offs, or consequences need challenge. Leave ordinary pre-merge bug or
-style review to `/internal-review-code` and independent report-only assurance
-to `/internal-review-high-level`.
+An explicit invocation always activates the skill. On implicit activation,
+require a cue that premises, assumptions, options, trade-offs, or
+consequences need challenge.
 
-Do not infer a route or a caller from a pasted title or artifact body.
-An ordinary direct user chat stays in direct-chat mode.
+Stay report-only: make no edit and run no mutating command. The user or the
+subject owner keeps scope, acceptance, and the final decision. Put a requested
+remedy in a finding, not in an edit.
 
-## Caller adapter
+## Workflow
 
-Load [`references/caller-adapter.md`](references/caller-adapter.md) only when
-an explicit gateway, harness, or review-owner brief or delegation identifies
-caller or contributor mode. The adapter is a compatibility projection, never
-an additional review procedure.
+```mermaid
+flowchart TD
+    R["Request and available context"] --> D["0. Choose depth"]
+    D --> U["1. Understand"]
+    U --> C["2. Challenge"]
+    C --> E["3. Test and filter"]
+    E --> V["4. Verdict"]
+    V --> O["Report"]
+    O -.->|"new evidence or second opinion"| U
+```
 
-Do not load the adapter for direct user chat. Do not infer adapter mode from a
-pasted Candidate title or body. When provenance is ambiguous but the subject
-is analyzable, continue in direct-chat mode.
+Every numbered step ends with a **Complete when** condition. Do not start the
+next step before the current one is complete.
 
-## Context and authority
+## 0. Choose depth
 
-Start with the current request, supplied material, explicitly named files,
-and relevant local context. Continue partial context without a preliminary
-interview. Label assumptions and evidence gaps; do not present estimates as
-facts.
+Spend effort in proportion to the decision. A critique must cost much less
+than the work it protects.
 
-Never acquire or override subject scope, disposition, acceptance, or verdict.
-The user or subject owner keeps that authority. Stay report-only: make no edit
-and run no mutating command. Put a requested remedy in the finding or final
-shared/dependent step, not as an edit or mutating command.
+| Depth | Use when | Reading | Max findings | Extras |
+| --- | --- | --- | --- | --- |
+| Quick | Simple, local, easy to reverse | Supplied material and named files only | 3 | None |
+| Standard | Default for everything else | Plus clearly relevant local files | 5 | None |
+| Deep | Hard to reverse, crosses teams or systems, high blast radius, governance or regulatory risk | As needed to test the strongest failure | 10 | Pre-mortem |
 
-## Critical method
+- State the chosen depth and its reason in one line. Honor a depth the user
+  requests. Do not change depth on your own after choosing it.
+- Stop reading when more evidence cannot change the verdict.
+- Never cut or collapse a 🛑 finding, even beyond the cap. Fill the remaining
+  slots with 🚧 findings, then 💹 findings. Replace the omitted ones with one
+  line: "N more points omitted".
 
-Challenge the framing as a hypothesis, then test the proposal against real
-constraints and consequences. Use at least three perspectives chosen for the
-subject; include a substantive reversal. The fixed position and fixed names
-of perspectives belong in neither direct chat nor the default report.
+**Complete when:** the depth is chosen and stated.
 
-Trace material failure mechanisms and second-order effects. Run a pre-mortem
-when failure is hard to reverse, crosses handoffs or systems, or carries high
-blast radius or governance risk. A pre-mortem is not a perspective.
+## 1. Understand
 
-Test each objection against the strongest defensible case. Resolve or narrow
-it only with actual evidence. Look for broken invariants and edge cases in
-code, incentives and counterpart reactions in negotiation, and value conflicts
-and opportunity costs in personal choices.
+Start from the current request and supplied material, within the reading limit
+of the chosen depth. Continue with partial context; do not interview first.
 
-For material costs, timelines, impacts, or probabilities, give an
-evidence-supported order of magnitude when possible. Label estimates and explain
-uncertainty rather than inventing false precision. In regulated domains,
-separate critique from qualified professional advice.
+- Extract the goal, proposal, key claims, constraints, success criteria,
+  anti-scope, stakeholders, and dependencies.
+- Separate facts, inferences, estimates, and unknowns. Label assumptions.
+- When several subjects are possible, take the latest user focus and state the
+  chosen scope in one line.
 
-## Evidence
+**Complete when:** you can state the subject, its intent, and what success
+means in two sentences.
 
-Anchor every finding to a concrete mechanism and precise source. Link code to
-the relevant line or symbol, or quote the controlling document passage.
-For a negotiation or personal choice, identify the relevant user statement or
-constraint.
+## 2. Challenge
 
-Classify evidence as `strong`, `partial`, or `weak`. State what could
-disconfirm the finding. A missing source or decisive fact is an evidence gap,
-not proof. Record unresolved uncertainty as a consequence.
+### Posture
 
-## Verdict
+- Preserve the original intent; keep it apart from constraints discovered
+  during the analysis.
+- Treat weak claims as hypotheses, not facts.
+- Recommend the smallest change that keeps the intended value.
+- Treat a mitigation as a condition to continue, not as a silent rescue of a
+  weak proposal.
+- Lead with the strongest objection, but report every material one.
+- Never pad the report with trivial findings.
 
-Open with a canonical verdict token:
+### Lens catalog
 
-1. `reframe` when a controlling premise fails.
-2. `clarify` when a user decision is needed or decisive evidence is missing
-   for a controlling-premise check.
-3. `revise` when the proposal needs correction.
-4. `solid` only when no blocker or decisive question remains.
+| Lens | Question | Activation signal |
+| --- | --- | --- |
+| First principles | Which claims are evidence-backed, and which are inherited? | Claims rest on habit, authority, or "we always do it this way". |
+| Constraint audit | Which limits are real, and which are defaults? | The solution looks boxed in early. |
+| Inversion | What if the goal were reversed or forbidden? | The current path feels inevitable. |
+| Counterfactual | What if the rejected option were better? | An alternative was dismissed quickly. |
+| Role reversal | What would another owner or the counterpart object to? | More than one person, team, or party is affected. |
+| Time shift | What breaks after one month, one cycle, or one rollout? | Something ages: rollout, maintenance, contract, rate, growth. |
+| Scope compression | What is the smallest version that keeps most value? | The proposal looks large for its goal. |
+| Opportunity cost | What useful path does this exclude? | Budget, time, or attention is committed. |
+| Analogy | Which other domain solved a similar problem? | Only familiar patterns were considered. |
+| Reverse assumption | What changes if the most obvious assumption is false? | One assumption carries the whole proposal. |
 
-Emit `solid` only after testing at least one controlling-premise reversal and
-checking the strongest plausible failure mechanism against supplied evidence.
-Cite what cleared it. Missing decisive evidence prevents `solid`.
+- Apply first the lenses whose activation signal is present.
+- If fewer than three apply, complete to three with the most pertinent lenses.
+- One lens must always reverse the controlling premise: Inversion,
+  Counterfactual, Reverse assumption, or Analogy.
+- Apply each lens once. Keep lens names internal unless the user asks for them.
 
-Use `failure-no-context` only when no analyzable subject or evidence exists.
-That projection is exceptional and appears only as a title, verdict line, and
-one concrete subject/evidence request.
+In code, look for broken invariants and edge cases. In negotiation, look for
+incentives and counterpart reactions. In personal choices, look for value
+conflicts and opportunity costs.
+
+On Deep, also run a pre-mortem: assume the subject failed and trace why. A
+pre-mortem is not a lens.
+
+**Complete when:** at least three lenses are applied, one reverses the
+controlling premise, and each material failure mechanism is a candidate
+finding.
+
+## 3. Test and filter
+
+- **Steelman:** test each candidate against the strongest defensible case for
+  the subject. Drop it, narrow it, or keep it.
+- **Materiality filter:** keep a candidate only if it changes the decision,
+  the cost, the risk, or the ability to reverse. Drop the rest silently; a
+  dropped candidate uses no slot.
+- **Source:** anchor each kept finding to a precise source: a code line or
+  symbol, a quoted document passage, or a user statement or constraint.
+- **Evidence level:** mark each finding `certain`, `likely`, or `to verify`
+  (Italian: `certo`, `probabile`, `da verificare`). For a 🛑 finding, also
+  state what would disprove it.
+- **Estimates:** give an order of magnitude for material costs, times, or
+  probabilities, and label it as an estimate. Do not invent precision.
+- **Regulated domains:** state that the critique is not professional advice.
+- **Group:** 🛑 when proceeding as-is causes the damage. 🚧 when a trade-off
+  has more than one acceptable option. 💹 when the subject works but can be
+  better. A candidate closed by evidence becomes a ⚪ resolved line.
+
+**Complete when:** every kept finding has a group, a source, and an evidence
+level, and has survived the steelman.
+
+## 4. Verdict
+
+Choose the first verdict that applies:
+
+| Token | English label | Italian label | When |
+| --- | --- | --- | --- |
+| `reframe` | Rethink | Da ripensare | A controlling premise fails. |
+| `clarify` | Your decision needed | Serve una tua decisione | A user choice or missing evidence changes the outcome. |
+| `revise` | Fix | Da correggere | A 🛑 or 🚧 finding needs a correction. |
+| `solid` | OK | Ok | No 🛑 or 🚧 finding remains. |
+
+- A certain 🛑 plus a marginal question stays `revise`.
+- With only 💹 findings, the verdict is `solid` and the improvements follow.
+- Emit `solid` only after testing at least one controlling-premise reversal
+  and the strongest plausible failure mechanism. Cite what cleared them.
+  Missing decisive evidence prevents `solid`.
+- Use `failure-no-context` only when no analyzable subject or evidence exists.
+  Then emit only a title, the verdict line, and one request for a subject or
+  evidence.
+
+**Complete when:** one verdict is chosen with its reason.
+
+## Report
+
+Write in the chat language. Use short sentences and plain words. Use no labels
+other than those defined here.
+
+### Layout
+
+1. **Verdict line:** label, token in parentheses, one-sentence reason, and the
+   priority finding number. Omit the number for `solid`.
+2. **Depth line:** depth and one-phrase reason.
+3. **Overview table**, only with more than three findings: one row per
+   populated group with count and finding numbers.
+4. 🛑 findings, each as a block with one diagram.
+5. 🚧 findings, each as a block without a diagram.
+6. 💹 findings in one table: number, change, reason, evidence and source.
+7. ⚪ resolved points, one line each, naming the closing evidence.
+8. Residual risk, only when material. One next step, only when it removes a
+   real dependency. At most one closing question, only when its answer could
+   change the verdict.
+
+Number findings once across all groups. Combine issues only when they share
+cause and remedy.
+
+| Group | English | Italian |
+| --- | --- | --- |
+| 🛑 | Blocker | Da bloccare |
+| 🚧 | Your decision needed | Serve una tua decisione |
+| 💹 | Improvement | Miglioramento |
+| ⚪ | Resolved | Risolto |
+
+### Finding block
+
+Lead with the action or decision, then the cause, then the consequence:
+
+- English: **What I'd change** (or **Decision needed**), **Problem: where it
+  comes from**, **Why it matters**.
+- Italian: **Cosa cambierei** (o **Cosa va deciso**), **Problema: da dove
+  nasce**, **Perché conta**.
+- A 🛑 whose remedy is a user choice keeps 🛑 and opens with **Decision
+  needed** / **Cosa va deciso**.
+- Close with the evidence level and source. For a 🛑, add what would disprove
+  it.
+
+Each field is one or two sentences and must be clear without the diagram.
+
+### Blocker diagram
+
+Every 🛑 finding has exactly one Mermaid diagram below its title. Load
+[`references/blocker-diagram.md`](references/blocker-diagram.md) for the
+template when the report has at least one 🛑.
+
+- Use a vertical before/after `flowchart TD` with two subgraphs: ❌ Problem
+  (how it works today) and ✅ Change (how it will work).
+- Each subgraph is a straight chain of two to four two-line steps with a
+  concrete detail.
+- The ❌ chain ends with the damage; the ✅ chain ends with the result and how
+  to verify it. The arrow states what to change and where.
+- For a decision 🛑, the ✅ chain shows criterion, options, and verification,
+  without choosing for the user.
+- Use no colors, styles, or other diagram types. Add no global diagram. Other
+  groups have no diagram.
 
 ## Reassessment
 
-Honor an explicit second opinion. If a complete second pass is requested,
-run the complete pass and integrate new evidence. Otherwise, when the subject
-or evidence changes, review the changes, consequences, and still-open issues.
-
-A steelman-resolved objection or evidence-closed blocker may become one short
-`⚪` resolved line citing the closing evidence. Remove duplicate-pass suppression
-and formal rerun ledgers from direct chat. Caller retry or stop state belongs
-to the caller, not this method.
-
-## Direct-chat report
-
-Lead with the verdict: the canonical token, a concise reason, and the priority
-finding number when findings exist. Omit the number for `solid`.
-
-For a longer report, show one overview row per populated group:
-`🛑 blocker`, `🚧 decision-needed`, `💹 improvement`, and `⚪ resolved`.
-Include count and finding numbers. Number findings once across groups. Keep
-independently actionable issues separate; combine issues only with the same
-cause and remedy.
-
-Use no diagram unless structure helps. For a critical finding, put a local
-Mermaid diagram below the title only when it clarifies a distinct branching,
-sequence, conflict, or dependency. Do not repeat a table or overview with the
-same diagram. Localize labels. Do not make meaning depend on rendering or color.
-
-For each open finding, lead with the action or decision, then its cause, then
-its consequence:
-
-- Blocker or improvement:
-  English: **What I'd change**, **Problem: where it comes from**, **Why it matters**.
-  Italian: **Cosa cambierei**, **Problema: da dove nasce**, **Perché conta**.
-- Decision needed, including personal or value trade-offs:
-  English: **Decision needed**, **Problem: where it comes from**, **Why it matters**.
-  Italian: **Cosa va deciso**, **Problema: da dove nasce**, **Perché conta**.
-- Use stable equivalents in other chat languages.
-
-Include evidence strength inline and state what could disconfirm the finding.
-Use concise source references beside claims. Give critical findings separate
-blocks. Improvements may share a table.
-
-A resolved point is one line naming what closed it and the evidence. Mark
-out-of-scope suggestions. State material residual risk. End with a shared next
-step only when it reduces a real dependency. Add at most one closing question
-if a missing fact could change the verdict and is not already a decision
-finding.
+- On an explicit second opinion, run a complete pass and integrate new
+  evidence.
+- When the subject or evidence changes, review only the changes and their
+  consequences. Keep unchanged open findings to one line each.
