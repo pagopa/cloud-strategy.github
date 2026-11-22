@@ -37,16 +37,15 @@ evidence exists at all.
 ## Operating Boundary
 
 Stay report-only in every invocation: make no edit and run no mutating
-command. Put every remedy, including a fix the user asked for, under the
-report's next actions for the subject owner. Do not expose internal working
-notes.
+command. Put remedies in the report's recommendations or finding fields for
+the subject owner. Do not expose internal working notes.
 
 ## Output
 
-Emit one readable Markdown report in the user's language, following the
-skill's fixed layout for the conclusion line, lens line, finding blocks,
-residuals, open questions, and next actions. Do not emit JSON, machine-only
-metadata, or internal notes in chat.
+Emit one readable Markdown report in the user's language. Lead with a direct
+verdict, adapt the perspectives and detail to the subject, and number findings
+without a mandatory fixed lens position. Caller and contributor contracts use
+the on-demand adapter only when explicit provenance selects adapter mode.
 
 ## No-context Failure
 

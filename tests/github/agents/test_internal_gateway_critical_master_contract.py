@@ -1,3 +1,4 @@
+import json
 import re
 import tomllib
 from pathlib import Path
@@ -13,6 +14,10 @@ CODEX_PATH = REPO_ROOT / ".codex/agents/internal-gateway-critical-master.toml"
 COPILOT_PATH = REPO_ROOT / ".github/agents/internal-gateway-critical-master.agent.md"
 OPENCODE_PATH = REPO_ROOT / ".opencode/agents/internal-gateway-critical-master.md"
 CORE_SKILL_ENTRY = "- `internal-gateway-critical-master`"
+SKILL_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/SKILL.md"
+CALLER_ADAPTER_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/references/caller-adapter.md"
+REPORT_FORMATS_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/references/report-formats.md"
+EVAL_PACK_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/tests/evaluation/evals.json"
 
 
 def _parse_frontmatter(path: Path) -> tuple[dict, str]:
@@ -83,3 +88,28 @@ def test_internal_gateway_critical_master_opencode_native_contract() -> None:
         "list": "allow",
     }
     assert body.count(CORE_SKILL_ENTRY) == 1
+
+
+def test_internal_gateway_critical_master_redesign_contract() -> None:
+    skill = SKILL_PATH.read_text(encoding="utf-8")
+    body = skill.split("---", 2)[-1]
+
+    assert len([line for line in body.splitlines() if line.strip()]) <= 220
+    assert not REPORT_FORMATS_PATH.exists()
+    assert CALLER_ADAPTER_PATH.is_file()
+
+    pack = json.loads(EVAL_PACK_PATH.read_text(encoding="utf-8"))
+    case_ids = {case["id"] for case in pack["cases"]}
+    required_ids = {
+        "C-CODE-DIFF-CHALLENGE",
+        "C-DIFF-OPERATIONAL-FOCUS",
+        "C-SOLID-ZERO-FINDINGS",
+        "C-NEGOTIATION-OR-PERSONAL",
+        "C-REGULATED-DOMAIN",
+        "C-CALLER-IDEA-ADAPTER",
+        "C-CONTRIBUTOR-MODE",
+    }
+    assert required_ids <= case_ids
+
+    serialized = json.dumps(pack)
+    assert "references/report-formats.md" not in serialized
