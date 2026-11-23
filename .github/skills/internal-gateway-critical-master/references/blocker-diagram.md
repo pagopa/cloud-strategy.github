@@ -42,6 +42,19 @@ chosen option:
 
 Label the arrow with the decision and when it must be made.
 
+## Final syntax check
+
+Check the exact diagram after translating and editing labels, before sending
+the report.
+
+- **Local parser available:** Parse the final Mermaid source, not just the
+  Markdown fence. Fix any syntax error and parse it again. Use only tools
+  allowed in report-only mode; do not install a parser or upload the diagram.
+- **No local parser:** Check each quoted node, subgraph, and edge label for
+  its closing quote and delimiter: `A["label"]`, `subgraph Now["label"]`,
+  `-->|"label"|`. Check both `end` lines and the closing Markdown fence.
+  Rephrase labels with embedded double quotes. Mark syntax as unverified.
+
 ## Example
 
 ```mermaid

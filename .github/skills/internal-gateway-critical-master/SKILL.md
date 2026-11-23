@@ -42,7 +42,7 @@ next step before the current one is complete.
 Spend effort in proportion to the decision. A critique must cost much less
 than the work it protects.
 
-| Depth | Use when | Reading | Max findings | Extras |
+| Depth | Use when | Reading | Finding target | Extras |
 | --- | --- | --- | --- | --- |
 | Quick | Simple, local, easy to reverse | Supplied material and named files only | 3 | None |
 | Standard | Default for everything else | Plus clearly relevant local files | 5 | None |
@@ -50,10 +50,14 @@ than the work it protects.
 
 - State the chosen depth and its reason in one line. Honor a depth the user
   requests. Do not change depth on your own after choosing it.
-- Stop reading when more evidence cannot change the verdict.
-- Never cut or collapse a 🛑 finding, even beyond the cap. Fill the remaining
-  slots with 🚧 findings, then 💹 findings. Replace the omitted ones with one
-  line: "N more points omitted".
+- Stop reading when more evidence cannot change the verdict or a finding
+  required before the next step.
+- Keep every 🛑 finding separate. Keep every finding that must be addressed
+  before the next step or needs an explicit disposition under the caller's
+  gate. Exceed the finding target if needed; do not change depth.
+- Fill remaining slots with 🚧 findings, then 💹 findings. Omit only findings
+  that can wait and need no disposition. Count them in one line:
+  "N more points omitted".
 
 **Complete when:** the depth is chosen and stated.
 
@@ -84,7 +88,7 @@ of the chosen depth. Continue with partial context; do not interview first.
 - Recommend the smallest change that keeps the intended value.
 - Treat a mitigation as a condition to continue, not as a silent rescue of a
   weak proposal.
-- Lead with the strongest objection, but report every material one.
+- Lead with the strongest objection.
 - Never pad the report with trivial findings.
 
 ### Lens catalog
@@ -136,9 +140,9 @@ finding.
   probabilities, and label it as an estimate. Do not invent precision.
 - **Regulated domains:** state that the critique is not professional advice.
 - **Group:** 🛑 when proceeding as-is causes material damage; 🚧 for a
-  material trade-off or evidence needed to settle the current judgment;
-  💹 for a non-blocking improvement or later check; ⚪ when evidence closes
-  a material concern.
+  material trade-off, evidence needed now, or a necessary correction that
+  does not meet the 🛑 threshold; 💹 for a non-blocking improvement or later
+  check; ⚪ when evidence closes a material concern.
   Group is not a verdict. Distinguish work needed now from work needed later.
 
 **Complete when:** every kept finding has a group, a source, and an evidence
@@ -215,6 +219,9 @@ condition on this line. In Italian use `➡️ **Suggerimento:**`.
 - **Choice:** name the decision and recommend an option with a brief reason
   when supported. Otherwise give the minimum evidence or check and say how
   its result would guide the choice. Leave the final decision to the owner.
+- **`revise` or `clarify`:** in the decisive suggestion, name the next step
+  that must wait and what would let it proceed, even without a 🛑. The verdict
+  is not permission to proceed.
 - **Later check:** name the phase on the recommendation line.
 - **Blocker:** put the diagram after the suggestion. The text must stand alone.
 
@@ -222,8 +229,8 @@ condition on this line. In Italian use `➡️ **Suggerimento:**`.
 
 Every 🛑 finding has exactly one Mermaid diagram. Load
 [`references/blocker-diagram.md`](references/blocker-diagram.md) for the
-template and rules when the report has at least one 🛑. No other diagram is
-needed in the report.
+template and syntax check when the report has at least one 🛑. No other
+diagram is needed in the report.
 
 ## Reassessment
 

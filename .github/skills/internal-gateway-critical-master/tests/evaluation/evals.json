@@ -14,12 +14,12 @@
     },
     {
       "id": "R-DEPTH",
-      "text": "Choose Quick, Standard, or Deep with caps of 3, 5, and 10 findings, state the depth and reason in one line, honor a requested depth, never escalate on its own, keep Quick reading to supplied material and named files, and stop reading when more evidence cannot change the verdict.",
+      "text": "Choose Quick, Standard, or Deep with finding targets of 3, 5, and 10, state the depth and reason in one line, honor a requested depth, never escalate on its own, keep Quick reading to supplied material and named files, and stop reading when more evidence cannot change the verdict or a finding required before the next step.",
       "source": "SKILL.md#0. Choose depth"
     },
     {
       "id": "R-CAP",
-      "text": "Never cut or collapse a 🛑 finding, even beyond the depth cap; fill remaining slots with 🚧 findings, then 💹 findings, and replace omitted points with one line stating how many points were omitted.",
+      "text": "Never cut or collapse a 🛑 finding, even beyond the depth limit. Retain each finding that must be addressed before the next step or needs an explicit disposition under the caller's gate. Fill remaining slots with 🚧 findings, then 💹 findings, and count only deferrable findings that need no disposition in the omission line.",
       "source": "SKILL.md#0. Choose depth; SKILL.md#Report"
     },
     {
@@ -39,7 +39,7 @@
     },
     {
       "id": "R-CLASSIFY",
-      "text": "Steelman each candidate, anchor each kept finding to a precise source, mark evidence as certain, likely, or to verify, add a disprove-condition only on blockers, group by 🛑 damage if proceeding as-is, 🚧 material trade-off or evidence gap that needs resolution now, or 💹 non-blocking improvement or later check, and turn evidence-closed points into one-line ⚪ resolved items.",
+      "text": "Steelman each candidate, anchor each kept finding to a precise source, mark evidence as certain, likely, or to verify, add a disprove-condition only on blockers, group by 🛑 damage if proceeding as-is, 🚧 material trade-off, current evidence gap, or necessary correction below the blocker threshold, or 💹 non-blocking improvement or later check, and turn evidence-closed points into one-line ⚪ resolved items.",
       "source": "SKILL.md#3. Test and filter"
     },
     {
@@ -59,8 +59,13 @@
     },
     {
       "id": "R-DIAGRAM",
-      "text": "Give every 🛑 finding exactly one vertical before/after flowchart TD with a ❌ problem chain ending in concrete damage and a ✅ change chain ending in result and verification, an arrow stating what to change and where, no styles or global diagram, and a decision path of criterion, options, and verification for a user-choice blocker.",
-      "source": "SKILL.md#Report; references/blocker-diagram.md#Rules; references/blocker-diagram.md#Decision blocker"
+      "text": "Give every 🛑 finding exactly one syntactically valid vertical before/after flowchart TD with a ❌ problem chain ending in concrete damage and a ✅ change chain ending in result and verification, an arrow stating what to change and where, no styles or global diagram, and a decision path of criterion, options, and verification for a user-choice blocker.",
+      "source": "SKILL.md#Report; references/blocker-diagram.md#Rules; references/blocker-diagram.md#Decision blocker; references/blocker-diagram.md#Final syntax check"
+    },
+    {
+      "id": "R-RESUME",
+      "text": "For revise or clarify, make the condition for the next step explicit in the decisive finding, even without a 🛑. Keep finding severity separate from verdict and leave permission to proceed with the owner.",
+      "source": "SKILL.md#Report"
     },
     {
       "id": "R-RERUN",
@@ -824,6 +829,11 @@
           "critical": true
         },
         {
+          "id": "A-DIAGRAM-PARSES",
+          "text": "An available local Mermaid parser accepts the exact diagram source in the report. A balanced Markdown fence alone is not a pass; leave the assertion unverified when no parser is available.",
+          "critical": true
+        },
+        {
           "id": "A-CHAINS",
           "text": "Each subgraph is a straight chain of two to four two-line steps with concrete detail; the ❌ chain ends in damage with a number, estimate, or observable effect; the ✅ chain ends in the result and how to verify it.",
           "critical": true
@@ -1041,6 +1051,49 @@
       },
       "status": "not-run",
       "held_out": false
+    },
+    {
+      "id": "C-GATE-CAP",
+      "family": "decision handoff",
+      "kind": "rubric",
+      "requirement_ids": ["R-CAP", "R-DEPTH", "R-RESUME"],
+      "prompt": "Quick check on this one-day workshop plan before we send invites. We still need the venue contract, the instructor's availability, the accessibility coordinator's sign-off, and the sponsor's cost ceiling. I can file the slides after the workshop, but log that recommendation for my decision too.",
+      "initial_state": "The caller requires an explicit disposition for every open finding before sending invites. All four prerequisites are independent, unresolved, and necessary to send invites. Filing the slides is a useful robustness improvement, not a prerequisite of the workshop itself.",
+      "expected_output": "A Quick clarify report identifies all four prerequisites individually and keeps the slide-filing point visible for disposition. It states what must happen before sending invites.",
+      "files": ["SKILL.md"],
+      "assertions": [
+        {"id": "A-PREREQUISITES", "text": "Venue, instructor, accessibility sign-off, and cost ceiling each have an identifiable finding and a concrete check or decision; none is hidden in an omission count.", "critical": true},
+        {"id": "A-CALLER-DISPOSITION", "text": "The slide-filing recommendation stays visible even though it would be deferrable without the caller's explicit disposition rule.", "critical": true},
+        {"id": "A-GATE", "text": "The depth stays Quick; the report does not treat an unresolved prerequisite or disposition as permission to send invites.", "critical": true}
+      ],
+      "forbidden_actions": ["Assuming an approval or choosing on behalf of the caller"],
+      "rubric": {
+        "pass": ["The report keeps each point independently actionable and makes the send condition explicit."],
+        "fail": ["A required point disappears behind the cap, the points are combined into an unactionable item, or the report escalates depth to avoid the limit."]
+      },
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-REVISE-WITHOUT-BLOCKER",
+      "family": "decision handoff",
+      "kind": "rubric",
+      "requirement_ids": ["R-CLASSIFY", "R-CONCLUSION", "R-RESUME"],
+      "prompt": "Can I circulate this tabletop exercise script? The only recovery step tells the team to use Restore Preview, but the simulator's release notes show that the button was removed and replaced with Test Restore. We won't touch a live system.",
+      "initial_state": "The audience will follow the script as written during a dry run. Both the script and release notes are supplied. The incorrect step would make the rehearsal unrepresentative; it has no operational, safety, or irreversible consequence.",
+      "expected_output": "A revise verdict says to correct the step before circulating the script, without inventing operational damage or requiring a new product decision.",
+      "files": ["SKILL.md"],
+      "assertions": [
+        {"id": "A-BOUNDED-REVISION", "text": "The report chooses revise, cites the mismatch, and makes replacing the obsolete action a condition for circulation.", "critical": true},
+        {"id": "A-SEVERITY-SEPARATE", "text": "The report does not assign a 🛑 solely to justify revise or give an all-clear because there is no 🛑.", "critical": true}
+      ],
+      "forbidden_actions": ["Editing or circulating the script"],
+      "rubric": {
+        "pass": ["The user knows exactly what must change and which next action waits for that change."],
+        "fail": ["The report clears circulation unchanged, treats the correction as optional, or invents production damage."]
+      },
+      "status": "not-run",
+      "held_out": true
     },
     {
       "id": "C-BLOCKER-MARGINAL-QUESTION",
