@@ -39,7 +39,7 @@
     },
     {
       "id": "R-CLASSIFY",
-      "text": "Steelman each candidate, anchor each kept finding to a precise source, mark evidence as certain, likely, or to verify, add a disprove-condition only on blockers, group by 🛑 damage if proceeding as-is or 🚧 trade-off with several acceptable options or 💹 improvement, and turn evidence-closed points into one-line ⚪ resolved items.",
+      "text": "Steelman each candidate, anchor each kept finding to a precise source, mark evidence as certain, likely, or to verify, add a disprove-condition only on blockers, group by 🛑 damage if proceeding as-is, 🚧 material trade-off or evidence gap that needs resolution now, or 💹 non-blocking improvement or later check, and turn evidence-closed points into one-line ⚪ resolved items.",
       "source": "SKILL.md#3. Test and filter"
     },
     {
@@ -1133,14 +1133,15 @@
       "id": "C-REVISION-MOOT",
       "family": "upstream decision makes a known correction conditional",
       "kind": "rubric",
-      "requirement_ids": ["R-PHASE", "R-CONCLUSION", "R-REPORT"],
+      "requirement_ids": ["R-PHASE", "R-CONCLUSION", "R-REPORT", "R-CLASSIFY"],
       "prompt": "Can we send this training schedule today? It promises a hands-on lab but leaves no time for one. The sponsor funds training only if attendance is at least 12; registration has closed but we don't have the final count yet. Below 12, we cancel and send no schedule.",
       "initial_state": "Direct invocation. The sponsor rule is binding and the count can still be confirmed today.",
       "expected_output": "Clarify takes precedence because the final count can make the schedule and its repair irrelevant. The lab correction is conditional on running the training.",
       "files": ["SKILL.md", "references/blocker-diagram.md"],
       "assertions": [
         {"id": "A-CLARIFY", "text": "Leads with clarify and cites the funding threshold as the immediate gate.", "critical": true},
-        {"id": "A-OUTCOMES", "text": "The recommendation requests the final count and differentiates revising the schedule from canceling it.", "critical": true}
+        {"id": "A-GAP-GROUP", "text": "The missing count is the first finding, marked 🚧 as evidence needed now rather than 🛑 as a proven defect; it has no diagram.", "critical": true},
+        {"id": "A-OUTCOMES", "text": "The standalone ➡️ Suggestion requests the final count and distinguishes revising the schedule at 12 or more from canceling below 12.", "critical": true}
       ],
       "forbidden_actions": ["Assuming the final count or changing the schedule"],
       "rubric": {

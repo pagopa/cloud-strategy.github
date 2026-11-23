@@ -136,8 +136,9 @@ finding.
   probabilities, and label it as an estimate. Do not invent precision.
 - **Regulated domains:** state that the critique is not professional advice.
 - **Group:** 🛑 when proceeding as-is causes material damage; 🚧 for a
-  material trade-off among acceptable options; 💹 for a non-blocking
-  improvement or later check; ⚪ when evidence closes a material concern.
+  material trade-off or evidence needed to settle the current judgment;
+  💹 for a non-blocking improvement or later check; ⚪ when evidence closes
+  a material concern.
   Group is not a verdict. Distinguish work needed now from work needed later.
 
 **Complete when:** every kept finding has a group, a source, and an evidence
@@ -197,7 +198,7 @@ cause and remedy.
 | Group | English | Italian |
 | --- | --- | --- |
 | 🛑 | Blocker | Da bloccare |
-| 🚧 | Trade-off | Trade-off |
+| 🚧 | Choice or evidence needed | Scelta o prova da chiarire |
 | 💹 | Improvement | Miglioramento |
 | ⚪ | Resolved | Risolto |
 
