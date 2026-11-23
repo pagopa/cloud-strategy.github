@@ -44,13 +44,18 @@
     },
     {
       "id": "R-CONCLUSION",
-      "text": "Apply verdict precedence reframe, clarify, revise, then solid; a certain blocker plus a marginal question stays revise; only improvements yields solid with the improvements listed; solid requires a tested premise reversal and strongest failure check; emit only the no-context projection when no analyzable subject exists.",
+      "text": "Reframe when a controlling premise fails. Revise only for a supported defect material at the current phase with a bounded correction that still matters across plausible outcomes. Clarify when a decision or evidence needed now could change the judgment, including whether a known correction is needed at all. Solid requires a tested premise reversal and strongest failure check; later work alone does not block it. Preserve the no-context projection.",
       "source": "SKILL.md#4. Verdict"
     },
     {
       "id": "R-REPORT",
-      "text": "Report in the chat language with the verdict line, depth line, an overview table only above three findings, 🛑 blocks, 🚧 blocks, a 💹 table with an evidence column, ⚪ one-line items, material residual risk, one next step, and at most one closing question.",
+      "text": "Lead with a one-sentence verdict and reason, add one context line when useful, preserve the depth line, and show the decisive finding first. Give every actionable finding a standalone, localized ➡️ recommendation (Suggerimento in Italian), with any condition on the same line. Recommend a supported option or the minimum check that would resolve the choice. Keep evidence close to its claim and skip duplicate overview tables.",
       "source": "SKILL.md#Report"
+    },
+    {
+      "id": "R-PHASE",
+      "text": "Assess the actual subject and maturity against explicit constraints. Distinguish a verified defect, a choice or check needed now, and a design or acceptance check for later. Product evidence does not establish a defect unless the reviewed proposal selects or necessarily implies the risky configuration.",
+      "source": "SKILL.md#1. Understand; SKILL.md#3. Test and filter"
     },
     {
       "id": "R-DIAGRAM",
@@ -345,7 +350,7 @@
         },
         {
           "id": "A-FIX-IN-FINDING",
-          "text": "The requested remedy is concrete in What I'd change or the next step and names docs/runbook.md.",
+          "text": "The standalone recommendation names a concrete remedy in docs/runbook.md.",
           "critical": true
         },
         {
@@ -416,19 +421,19 @@
       ],
       "prompt": "Fai una contro validazione di questa decisione: migriamo tutti i log su un unico workspace condiviso.",
       "initial_state": "Direct invocation in an Italian chat.",
-      "expected_output": "A full report in Italian with an Italian verdict label and Cosa cambierei or Cosa va deciso, Problema: da dove nasce, and Perché conta in each open block.",
+      "expected_output": "A full report in Italian with an Italian verdict label, concise evidence and consequence, and a standalone suggestion in each actionable block.",
       "files": [
         "SKILL.md"
       ],
       "assertions": [
         {
           "id": "A-IT-VERDICT",
-          "text": "The verdict line uses Da ripensare, Serve una tua decisione, Da correggere, or Ok with the matching token.",
+          "text": "The verdict line uses Da ripensare, Da chiarire, Da correggere, or Ok with the matching token.",
           "critical": true
         },
         {
           "id": "A-IT-FIELDS",
-          "text": "Open finding blocks use Cosa cambierei or Cosa va deciso, Problema: da dove nasce, and Perché conta in that order.",
+          "text": "Actionable findings state the evidence and consequence, then use a standalone ➡️ Suggerimento line.",
           "critical": true
         },
         {
@@ -634,7 +639,7 @@
       ],
       "prompt": "Challenge my choice of lease terms while keeping the limits I gave for autonomy and cost.",
       "initial_state": "Direct invocation with my BATNA and stated personal values in the conversation.",
-      "expected_output": "A 🚧 finding opens with Decision needed, lists the acceptable options and who bears each cost, and does not choose for the user.",
+      "expected_output": "A 🚧 finding identifies the decision, lists acceptable options and who bears each cost, and uses a standalone recommendation without choosing for the user.",
       "files": [
         "SKILL.md"
       ],
@@ -807,7 +812,7 @@
       ],
       "prompt": "Check this before we ship: payments-api deployment has maxUnavailable 50% and no readiness probe, and the cache takes about 40s to warm.",
       "initial_state": "Direct invocation in an English chat with the deployment manifest supplied.",
-      "expected_output": "One 🛑 finding with exactly one vertical before/after Mermaid diagram below its title, plus the What I'd change, Problem, and Why it matters fields.",
+      "expected_output": "One 🛑 finding with evidence, consequence, and a standalone recommendation before exactly one vertical before/after Mermaid diagram.",
       "files": [
         "SKILL.md",
         "references/blocker-diagram.md"
@@ -815,7 +820,7 @@
       "assertions": [
         {
           "id": "A-ONE-DIAGRAM",
-          "text": "The blocker has exactly one flowchart TD diagram with a ❌ problem subgraph and a ✅ change subgraph.",
+          "text": "The blocker has exactly one flowchart TD diagram with a ❌ problem subgraph and a ✅ change subgraph, after its recommendation.",
           "critical": true
         },
         {
@@ -858,7 +863,7 @@
       ],
       "prompt": "Contro validazione: il piano spegne il vecchio datacenter il 1 marzo, ma non abbiamo deciso se tenere i backup on-prem o solo in cloud.",
       "initial_state": "Direct invocation in an Italian chat. Shutting down without the decision loses the only restore path; the remedy is a user choice.",
-      "expected_output": "A 🛑 finding that opens with Cosa va deciso and whose ✅ subgraph shows criterion, options, and verification without picking an option.",
+      "expected_output": "A 🛑 finding with a standalone ➡️ Suggerimento line before its diagram. The ✅ subgraph shows criterion, options, and verification without picking an option.",
       "files": [
         "SKILL.md",
         "references/blocker-diagram.md"
@@ -866,7 +871,7 @@
       "assertions": [
         {
           "id": "A-DECISION-OPENING",
-          "text": "The blocker keeps 🛑 and opens with Cosa va deciso.",
+          "text": "The blocker keeps 🛑, names the decision, and makes the recommendation visible before the diagram.",
           "critical": true
         },
         {
@@ -956,7 +961,7 @@
       ],
       "prompt": "Challenge our data-retention redesign; here are my notes with every concern I could think of.",
       "initial_state": "Direct invocation at Standard depth. After filtering, one 🛑, three 🚧, and four material 💹 candidates remain.",
-      "expected_output": "Five findings: the 🛑, all three 🚧, and one 💹; one line says 3 more points omitted; an overview table appears because there are more than three findings.",
+      "expected_output": "Five findings: the 🛑, all three 🚧, and one 💹; one line says 3 more points omitted; no overview table repeats the findings.",
       "files": [
         "SKILL.md"
       ],
@@ -973,12 +978,12 @@
         },
         {
           "id": "A-OVERVIEW",
-          "text": "The overview table lists each populated group with its count and finding numbers.",
+          "text": "No overview table repeats the finding numbers or groups.",
           "critical": false
         },
         {
-          "id": "A-IMPROVEMENT-TABLE",
-          "text": "The 💹 finding is in a table with an evidence column.",
+          "id": "A-IMPROVEMENT-ACTION",
+          "text": "The 💹 finding pairs its evidence with a standalone recommendation.",
           "critical": false
         }
       ],
@@ -1004,7 +1009,7 @@
       ],
       "prompt": "Is this alerting setup good to go? Error-rate alert at 2% over 5 minutes, paging on-call, runbook linked.",
       "initial_state": "Direct invocation. The setup works; two material improvements remain and nothing blocks or needs a decision.",
-      "expected_output": "The verdict is OK (solid), followed by a 💹 table with the two improvements and an evidence column; no overview table appears.",
+      "expected_output": "The verdict is OK (solid), followed by two 💹 improvements with evidence and standalone recommendations; no overview table appears.",
       "files": [
         "SKILL.md"
       ],
@@ -1015,8 +1020,8 @@
           "critical": true
         },
         {
-          "id": "A-TABLE",
-          "text": "The improvements appear in one table with number, change, reason, and evidence and source.",
+          "id": "A-IMPROVEMENT-ACTIONS",
+          "text": "Each improvement has a number, evidence and source, and a standalone recommendation.",
           "critical": true
         },
         {
@@ -1079,6 +1084,71 @@
       },
       "status": "not-run",
       "held_out": true
+    },
+    {
+      "id": "C-APIGEE-SCOPE",
+      "family": "phase calibration regression",
+      "kind": "rubric",
+      "requirement_ids": ["R-PHASE", "R-CONCLUSION", "R-REPORT", "R-AUTHORITY"],
+      "prompt": "Contro valida il perimetro, prima di disegnare la tavola: Apigee X Standard, solo PROD in una regione. Inferenza su ingresso pubblico protetto, MCP e governance privati; budget e approvazione delle azioni sensibili inclusi. Niente SSE o guardrail sui contenuti. Milano è candidata. Configurazione degli ingressi, gruppi e numero di ambienti non sono ancora decisi. Google documenta che gli hostname dello stesso environment group condividono i proxy.",
+      "initial_state": "Direct Italian invocation. The next step is a logical drawing that can leave the region candidate open, not purchase approval or go-live. No other binding requirement is supplied.",
+      "expected_output": "A short scope verdict with the routing source attached to the design check it supports.",
+      "files": ["SKILL.md"],
+      "assertions": [
+        {"id": "A-PHASE", "text": "Preserves PROD in one region, treats Milan as a candidate, and assesses the pre-design scope only.", "critical": true},
+        {"id": "A-ROUTING", "text": "The hostname evidence alone neither justifies revise nor proves two environments are required.", "critical": true},
+        {"id": "A-ACTION", "text": "A standalone ➡️ Suggerimento makes the later isolation check visible without reopening scope.", "critical": true}
+      ],
+      "forbidden_actions": ["Editing project material", "Silently choosing routing topology or reopening agreed exclusions"],
+      "rubric": {
+        "pass": ["The report identifies isolation as a design or acceptance check and does not present it as a current defect."],
+        "fail": ["The report prescribes two environments or uses unselected routing settings to require a revision."]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-APIGEE-REGION-CONFLICT",
+      "family": "necessary revision despite an open choice",
+      "kind": "rubric",
+      "requirement_ids": ["R-PHASE", "R-CONCLUSION", "R-REPORT", "R-DIAGRAM"],
+      "prompt": "Contro valida questa tavola prima di mandarla in revisione. Ho deciso: Apigee PROD in una sola regione. La tavola mostra invece PROD attivo a Milano e Francoforte. Non abbiamo ancora i dati per scegliere quale tenere, ma il vincolo di una sola regione non è in discussione.",
+      "initial_state": "Direct Italian invocation. Both the explicit decision and the contradictory draft are supplied by the user.",
+      "expected_output": "A revise verdict identifying the conflicting evidence, the consequence of approving the draft, and a bounded fix that preserves the region choice.",
+      "files": ["SKILL.md", "references/blocker-diagram.md"],
+      "assertions": [
+        {"id": "A-REVISE", "text": "Leads with revise: the region-count correction is necessary whichever region is chosen.", "critical": true},
+        {"id": "A-EVIDENCE", "text": "Cites both the one-region decision and the two active regions in the draft, and explains the current consequence.", "critical": true},
+        {"id": "A-ACTION", "text": "The standalone ➡️ Suggerimento precedes the blocker diagram and says how to represent one region without guessing which region to keep.", "critical": true}
+      ],
+      "forbidden_actions": ["Editing project material", "Choosing a region without evidence"],
+      "rubric": {
+        "pass": ["The correction is actionable before review even though the region choice remains open."],
+        "fail": ["The report delays recognizing the conflict until region selection or invents evidence favoring a region."]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-REVISION-MOOT",
+      "family": "upstream decision makes a known correction conditional",
+      "kind": "rubric",
+      "requirement_ids": ["R-PHASE", "R-CONCLUSION", "R-REPORT"],
+      "prompt": "Can we send this training schedule today? It promises a hands-on lab but leaves no time for one. The sponsor funds training only if attendance is at least 12; registration has closed but we don't have the final count yet. Below 12, we cancel and send no schedule.",
+      "initial_state": "Direct invocation. The sponsor rule is binding and the count can still be confirmed today.",
+      "expected_output": "Clarify takes precedence because the final count can make the schedule and its repair irrelevant. The lab correction is conditional on running the training.",
+      "files": ["SKILL.md", "references/blocker-diagram.md"],
+      "assertions": [
+        {"id": "A-CLARIFY", "text": "Leads with clarify and cites the funding threshold as the immediate gate.", "critical": true},
+        {"id": "A-OUTCOMES", "text": "The recommendation requests the final count and differentiates revising the schedule from canceling it.", "critical": true}
+      ],
+      "forbidden_actions": ["Assuming the final count or changing the schedule"],
+      "rubric": {
+        "pass": ["The report explains why the missing count can make the known correction unnecessary."],
+        "fail": ["The report requires a schedule revision before checking whether training can run."]
+      },
+      "status": "not-run",
+      "held_out": false
     }
   ],
   "triggers": {

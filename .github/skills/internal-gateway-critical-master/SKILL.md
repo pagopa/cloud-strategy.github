@@ -2,7 +2,7 @@
 name: internal-gateway-critical-master
 description: Use when a plan, proposal, decision, design, code change, analysis, workflow, requirement, assumption set, or personal choice needs a critical challenge or counter-validation ("contro validazione") before action.
 metadata:
-  revision: 2026-11-22
+  revision: 2026-11-23
 ---
 
 # Critical Master
@@ -64,12 +64,15 @@ of the chosen depth. Continue with partial context; do not interview first.
 
 - Extract the goal, proposal, key claims, constraints, success criteria,
   anti-scope, stakeholders, and dependencies.
+- Identify the artifact, its phase (such as scope, design, specification,
+  or release), and what the immediate next step needs. Judge that step,
+  not what must be complete by release.
+- Treat explicit user decisions as constraints. If two binding requirements
+  conflict, cite both, state the consequence, and leave the choice to the owner.
 - Separate facts, inferences, estimates, and unknowns. Label assumptions.
-- When several subjects are possible, take the latest user focus and state the
-  chosen scope in one line.
+- When several subjects are possible, take the latest user focus.
 
-**Complete when:** you can state the subject, its intent, and what success
-means in two sentences.
+**Complete when:** you can name the subject, current phase, and next decision.
 
 ## 2. Challenge
 
@@ -120,20 +123,22 @@ finding.
 
 - **Steelman:** test each candidate against the strongest defensible case for
   the subject. Drop it, narrow it, or keep it.
-- **Materiality filter:** keep a candidate only if it changes the decision,
-  the cost, the risk, or the ability to reverse. Drop the rest silently; a
-  dropped candidate uses no slot.
-- **Source:** anchor each kept finding to a precise source: a code line or
-  symbol, a quoted document passage, or a user statement or constraint.
+- **Materiality:** keep findings that change a decision, cost, risk, or
+  reversibility. Keep a later check only if losing it would leave the
+  deliverable materially incomplete; name the phase when it applies.
+- **Source:** tie the exact claim, choice, or omission to a code line, document
+  passage, or user constraint. A source about a risky configuration is not
+  evidence of a defect unless the proposal selects or implies that configuration.
 - **Evidence level:** mark each finding `certain`, `likely`, or `to verify`
   (Italian: `certo`, `probabile`, `da verificare`). For a 🛑 finding, also
   state what would disprove it.
 - **Estimates:** give an order of magnitude for material costs, times, or
   probabilities, and label it as an estimate. Do not invent precision.
 - **Regulated domains:** state that the critique is not professional advice.
-- **Group:** 🛑 when proceeding as-is causes the damage. 🚧 when a trade-off
-  has more than one acceptable option. 💹 when the subject works but can be
-  better. A candidate closed by evidence becomes a ⚪ resolved line.
+- **Group:** 🛑 when proceeding as-is causes material damage; 🚧 for a
+  material trade-off among acceptable options; 💹 for a non-blocking
+  improvement or later check; ⚪ when evidence closes a material concern.
+  Group is not a verdict. Distinguish work needed now from work needed later.
 
 **Complete when:** every kept finding has a group, a source, and an evidence
 level, and has survived the steelman.
@@ -145,15 +150,24 @@ Choose the first verdict that applies:
 | Token | English label | Italian label | When |
 | --- | --- | --- | --- |
 | `reframe` | Rethink | Da ripensare | A controlling premise fails. |
-| `clarify` | Your decision needed | Serve una tua decisione | A user choice or missing evidence changes the outcome. |
-| `revise` | Fix | Da correggere | A 🛑 or 🚧 finding needs a correction. |
-| `solid` | OK | Ok | No 🛑 or 🚧 finding remains. |
+| `revise` | Fix | Da correggere | A supported defect needs a bounded correction before the next step, and the correction remains necessary across plausible outcomes. |
+| `clarify` | Clarification needed | Da chiarire | An open choice or missing evidence can change the current judgment or next step and must be resolved now. |
+| `solid` | OK | Ok | The subject can proceed at this phase; later checks or trade-offs may remain. |
 
-- A certain 🛑 plus a marginal question stays `revise`.
-- With only 💹 findings, the verdict is `solid` and the improvements follow.
-- Emit `solid` only after testing at least one controlling-premise reversal
-  and the strongest plausible failure mechanism. Cite what cleared them.
-  Missing decisive evidence prevents `solid`.
+- **Revise gate:** identify what must change, what evidence establishes the
+  defect, what material consequence follows now, and the smallest effective
+  correction. A choice about how to apply a necessary correction does not
+  override `revise`. Severity, uncertainty, or a trade-off alone cannot trigger it.
+- **Clarify gate:** name the missing choice or evidence and what result would
+  change the judgment. If a go/no-go question could make a known correction
+  unnecessary, put the question first and make the correction conditional.
+  An unresolved detail needed only later does not qualify.
+- **Conflicting requirements:** use `clarify` when a precedence or exception
+  decision is needed now; use `reframe` when the evidence rules out a compliant
+  path under the confirmed requirements.
+- **Solid gate:** test a controlling-premise reversal and the strongest
+  plausible failure. Cite what cleared them for this phase. Missing decisive
+  evidence for the current step prevents `solid`.
 - Use `failure-no-context` only when no analyzable subject or evidence exists.
   Then emit only a title, the verdict line, and one request for a subject or
   evidence.
@@ -162,23 +176,20 @@ Choose the first verdict that applies:
 
 ## Report
 
-Write in the chat language. Use short sentences and plain words. Use no labels
-other than those defined here.
+Write in the chat language. Use short sentences and plain words.
 
 ### Layout
 
 1. **Verdict line:** label, token in parentheses, one-sentence reason, and the
-   priority finding number. Omit the number for `solid`.
-2. **Depth line:** depth and one-phrase reason.
-3. **Overview table**, only with more than three findings: one row per
-   populated group with count and finding numbers.
-4. 🛑 findings, each as a block with one diagram.
-5. 🚧 findings, each as a block without a diagram.
-6. 💹 findings in one table: number, change, reason, evidence and source.
-7. ⚪ resolved points, one line each, naming the closing evidence.
-8. Residual risk, only when material. One next step, only when it removes a
-   real dependency. At most one closing question, only when its answer could
-   change the verdict.
+   decisive finding number if any. Omit the number for `solid`.
+2. **Context:** one line when it helps explain the judgment: subject, phase,
+   and the sources or constraints tested. Include any assumption about the
+   next step that changes the verdict. State depth and reason in one line.
+3. **Findings:** decisive finding first, then other material findings. Include
+   material residual risk and relevant later checks where they belong. Use one
+   line per ⚪ resolved point, with the closing evidence. Skip overview tables
+   and separate reasoning summaries that repeat findings. Do not repeat
+   recommendations at the end.
 
 Number findings once across all groups. Combine issues only when they share
 cause and remedy.
@@ -186,45 +197,37 @@ cause and remedy.
 | Group | English | Italian |
 | --- | --- | --- |
 | 🛑 | Blocker | Da bloccare |
-| 🚧 | Your decision needed | Serve una tua decisione |
+| 🚧 | Trade-off | Trade-off |
 | 💹 | Improvement | Miglioramento |
 | ⚪ | Resolved | Risolto |
 
 ### Finding block
 
-Lead with the action or decision, then the cause, then the consequence:
+**1. [Group icon] [Specific title]**
 
-- English: **What I'd change** (or **Decision needed**), **Problem: where it
-  comes from**, **Why it matters**.
-- Italian: **Cosa cambierei** (o **Cosa va deciso**), **Problema: da dove
-  nasce**, **Perché conta**.
-- A 🛑 whose remedy is a user choice keeps 🛑 and opens with **Decision
-  needed** / **Cosa va deciso**.
-- Close with the evidence level and source. For a 🛑, add what would disprove
-  it.
+In one or two sentences, give the evidence, confidence, and consequence, with
+the source next to the claim it supports. For a 🛑, say what would disprove it.
 
-Each field is one or two sentences and must be clear without the diagram.
+➡️ **Suggestion:** Start with a concrete verb. Name the action and any
+condition on this line. In Italian use `➡️ **Suggerimento:**`.
+
+- **Choice:** name the decision and recommend an option with a brief reason
+  when supported. Otherwise give the minimum evidence or check and say how
+  its result would guide the choice. Leave the final decision to the owner.
+- **Later check:** name the phase on the recommendation line.
+- **Blocker:** put the diagram after the suggestion. The text must stand alone.
 
 ### Blocker diagram
 
-Every 🛑 finding has exactly one Mermaid diagram below its title. Load
+Every 🛑 finding has exactly one Mermaid diagram. Load
 [`references/blocker-diagram.md`](references/blocker-diagram.md) for the
-template when the report has at least one 🛑.
-
-- Use a vertical before/after `flowchart TD` with two subgraphs: ❌ Problem
-  (how it works today) and ✅ Change (how it will work).
-- Each subgraph is a straight chain of two to four two-line steps with a
-  concrete detail.
-- The ❌ chain ends with the damage; the ✅ chain ends with the result and how
-  to verify it. The arrow states what to change and where.
-- For a decision 🛑, the ✅ chain shows criterion, options, and verification,
-  without choosing for the user.
-- Use no colors, styles, or other diagram types. Add no global diagram. Other
-  groups have no diagram.
+template and rules when the report has at least one 🛑. No other diagram is
+needed in the report.
 
 ## Reassessment
 
 - On an explicit second opinion, run a complete pass and integrate new
   evidence.
 - When the subject or evidence changes, review only the changes and their
-  consequences. Keep unchanged open findings to one line each.
+  consequences. Refer back to unchanged open findings in one line each;
+  do not reissue their blocks.

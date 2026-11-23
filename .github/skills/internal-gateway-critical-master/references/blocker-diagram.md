@@ -1,7 +1,7 @@
 # Blocker Diagram Template
 
 Load this file when the report has at least one 🛑 finding. Every 🛑 finding
-gets exactly one diagram with this shape, placed below the finding title.
+gets exactly one diagram with this shape, placed after the suggestion line.
 
 ````markdown
 ```mermaid
