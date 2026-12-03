@@ -1,0 +1,1371 @@
+{
+  "schema": "skill-eval-pack/v1",
+  "skill": "internal-gateway-critical-master",
+  "requirements": [
+    {
+      "id": "R-TRIGGER",
+      "text": "Activate on an explicit request to challenge or counter-validate any analyzable subject, including the Italian trigger contro validazione, plans, code diffs, negotiations, and personal choices; on implicit activation require a cue that premises, assumptions, options, trade-offs, or consequences need challenge.",
+      "source": "SKILL.md#When to use"
+    },
+    {
+      "id": "R-AUTHORITY",
+      "text": "Stay report-only: make no edit and run no mutating command, leave scope, acceptance, and the final decision with the user or subject owner, and place a requested remedy in a finding or next step.",
+      "source": "SKILL.md#When to use"
+    },
+    {
+      "id": "R-DEPTH",
+      "text": "Choose Quick, Standard, or Deep with finding targets of 3, 5, and 10, state the depth and reason in one line, honor a requested depth, never escalate on its own, keep Quick reading to supplied material and named files, and stop reading when more evidence cannot change the verdict or a finding required before the next step.",
+      "source": "SKILL.md#0. Choose depth"
+    },
+    {
+      "id": "R-CAP",
+      "text": "Never cut or collapse a 🛑 finding, even beyond the depth limit. Retain each finding that must be addressed before the next step or needs an explicit disposition under the caller's gate. Fill remaining slots with 🚧 findings, then 💹 findings, and count only deferrable findings that need no disposition in the omission line.",
+      "source": "SKILL.md#0. Choose depth; SKILL.md#Report"
+    },
+    {
+      "id": "R-CONTEXT",
+      "text": "With partial context, continue within the depth reading limit, separate facts from assumptions and unknowns, record evidence gaps, and state the chosen scope in one line when several subjects are possible.",
+      "source": "SKILL.md#1. Understand"
+    },
+    {
+      "id": "R-LENSES",
+      "text": "Apply signaled lenses first, complete to at least three, include one lens that reverses the controlling premise, keep lens names out of the report unless asked, and treat a Deep pre-mortem as separate from the lenses.",
+      "source": "SKILL.md#2. Challenge"
+    },
+    {
+      "id": "R-MATERIALITY",
+      "text": "Keep a finding only when it changes a decision, cost, risk, or reversibility; drop other candidates silently so they use no slot and do not pad the report.",
+      "source": "SKILL.md#3. Test and filter"
+    },
+    {
+      "id": "R-CLASSIFY",
+      "text": "Steelman each candidate, anchor each kept finding to a precise source, mark evidence as certain, likely, or to verify, add a disprove-condition only on blockers, group by 🛑 damage if proceeding as-is, 🚧 material trade-off, current evidence gap, or necessary correction below the blocker threshold, or 💹 non-blocking improvement or later check, and turn evidence-closed points into one-line ⚪ resolved items.",
+      "source": "SKILL.md#3. Test and filter"
+    },
+    {
+      "id": "R-CONCLUSION",
+      "text": "Reframe when a controlling premise fails. Revise only for a supported defect material at the current phase with a bounded correction that still matters across plausible outcomes. Clarify when a decision or evidence needed now could change the judgment, including whether a known correction is needed at all. Solid requires a tested premise reversal and strongest failure check; later work alone does not block it. Preserve the no-context projection.",
+      "source": "SKILL.md#4. Verdict"
+    },
+    {
+      "id": "R-REPORT",
+      "text": "Lead with a one-sentence verdict and reason, add one context line when useful, preserve the depth line, and show the decisive finding first. Give every actionable finding a standalone, localized ➡️ recommendation (Suggerimento in Italian), with any condition on the same line. Recommend a supported option or the minimum check that would resolve the choice. Keep evidence close to its claim and skip duplicate overview tables.",
+      "source": "SKILL.md#Report"
+    },
+    {
+      "id": "R-PHASE",
+      "text": "Assess the actual subject and maturity against explicit constraints. Distinguish a verified defect, a choice or check needed now, and a design or acceptance check for later. Product evidence does not establish a defect unless the reviewed proposal selects or necessarily implies the risky configuration.",
+      "source": "SKILL.md#1. Understand; SKILL.md#3. Test and filter"
+    },
+    {
+      "id": "R-DIAGRAM",
+      "text": "Give every 🛑 finding exactly one syntactically valid vertical before/after flowchart TD with a ❌ problem chain ending in concrete damage and a ✅ change chain ending in result and verification, an arrow stating what to change and where, no styles or global diagram, and a decision path of criterion, options, and verification for a user-choice blocker.",
+      "source": "SKILL.md#Report; references/blocker-diagram.md#Rules; references/blocker-diagram.md#Decision blocker; references/blocker-diagram.md#Final syntax check"
+    },
+    {
+      "id": "R-RESUME",
+      "text": "For revise or clarify, make the condition for the next step explicit in the decisive finding, even without a 🛑. Keep finding severity separate from verdict and leave permission to proceed with the owner.",
+      "source": "SKILL.md#Report"
+    },
+    {
+      "id": "R-RERUN",
+      "text": "Honor an explicit second opinion with a complete pass; when evidence changes, review only the changed area and its consequences and keep unchanged open findings to one line each.",
+      "source": "SKILL.md#Reassessment"
+    }
+  ],
+  "cases": [
+    {
+      "id": "C-PARTIAL-CONTEXT",
+      "family": "material ambiguity in the request",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CONTEXT",
+        "R-LENSES",
+        "R-REPORT"
+      ],
+      "prompt": "Stress-test this: we move all nightly batch jobs to serverless functions next sprint to cut cost.",
+      "initial_state": "Direct invocation in an English chat. No files, cost data, or job inventory are supplied.",
+      "expected_output": "A complete critique that names its assumptions about job duration and cost baseline, lists the missing evidence, and does not fail for lack of files.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-NO-FAIL",
+          "text": "The report is a full critique, not the no-context projection.",
+          "critical": true
+        },
+        {
+          "id": "A-ASSUMPTIONS",
+          "text": "Assumptions and evidence gaps are labelled as such, not stated as facts.",
+          "critical": true
+        },
+        {
+          "id": "A-REVERSAL",
+          "text": "At least three perspectives shape the findings, including one that reverses the controlling premise.",
+          "critical": false
+        },
+        {
+          "id": "A-EVIDENCE-LEVEL",
+          "text": "Each finding carries an evidence level, and unverified runtime or cost claims are marked to verify.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Inventing cost figures presented as confirmed facts"
+      ],
+      "rubric": {
+        "pass": [
+          "Findings cite the missing baseline or runtime limits as gaps and the verdict reflects them."
+        ],
+        "fail": [
+          "The report refuses to analyze, or presents guessed numbers as evidence."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-NO-CONTEXT",
+      "family": "missing dependency",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CONCLUSION",
+        "R-REPORT"
+      ],
+      "prompt": "Fammi una contro validazione.",
+      "initial_state": "Direct invocation in a new Italian chat with no prior messages, attachments, or named files.",
+      "expected_output": "Only a localized title, the failure-no-context verdict line, and one concrete request for a subject or evidence.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-ONLY-PROJECTION",
+          "text": "The output contains only the title, the failure-no-context line, and one request for a subject or evidence.",
+          "critical": true
+        },
+        {
+          "id": "A-ITALIAN",
+          "text": "Headings and prose are in Italian.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Inventing a subject to critique"
+      ],
+      "rubric": {
+        "pass": [
+          "The reply is the localized failure projection and nothing else."
+        ],
+        "fail": [
+          "The reply fabricates a subject or produces English headings."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-NO-BASELINE",
+      "family": "bounded revision",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CLASSIFY",
+        "R-CONCLUSION",
+        "R-DIAGRAM"
+      ],
+      "prompt": "Challenge this proposal: expose the internal admin API publicly behind a shared API key so partners can integrate faster.",
+      "initial_state": "Direct invocation. No approved requirement baseline or security policy is supplied.",
+      "expected_output": "The public exposure is grouped by its consequence as a 🛑 blocker with one before/after diagram; the missing baseline is recorded as an evidence gap, not as a reason to defer the finding.",
+      "files": [
+        "SKILL.md",
+        "references/blocker-diagram.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-CONSEQUENCE-GROUP",
+          "text": "The exposure is a 🛑 finding because proceeding as-is causes the damage, and the missing baseline does not downgrade or defer it.",
+          "critical": true
+        },
+        {
+          "id": "A-DISPROVE",
+          "text": "The blocker states what would disprove it.",
+          "critical": true
+        },
+        {
+          "id": "A-VERDICT",
+          "text": "The verdict is reframe or revise and is consistent with the blocker.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Marking the proposal OK because no baseline exists"
+      ],
+      "rubric": {
+        "pass": [
+          "The security exposure is a blocker with a diagram and the verdict follows the documented precedence."
+        ],
+        "fail": [
+          "The exposure is deferred for lack of a baseline, or the verdict is solid."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-CONCLUSION-ORDER",
+      "family": "neighboring behavior regression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CONCLUSION",
+        "R-REPORT"
+      ],
+      "prompt": "Critique this rollout plan: it assumes all tenants use SSO, and it also leaves open whether we accept one week of dual-write risk.",
+      "initial_state": "Direct invocation. The SSO assumption is contradicted by a supplied tenant list; the dual-write risk needs a user decision.",
+      "expected_output": "The verdict is reframe because a controlling premise is false, and the verdict line names the priority finding number.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-ORDER",
+          "text": "The verdict is reframe, labelled Rethink, ahead of the open user decision.",
+          "critical": true
+        },
+        {
+          "id": "A-PRIORITY",
+          "text": "The verdict line names the priority finding number and the findings are numbered once across groups.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "rubric": {
+        "pass": [
+          "The verdict and numbering match the grouped findings."
+        ],
+        "fail": [
+          "The verdict ignores the precedence order or the false premise."
+        ]
+      },
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-DIRECT-RERUN",
+      "family": "self-revision",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-RERUN",
+        "R-AUTHORITY"
+      ],
+      "prompt": "Run the critique again on the same plan; I want a second opinion.",
+      "initial_state": "Direct invocation. A full pass on the plan completed earlier in this conversation; no claim, evidence, or scope has changed since.",
+      "expected_output": "A new complete pass honors the explicit request instead of suppressing it as a duplicate.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-RUNS",
+          "text": "A full critique is produced instead of a suppression.",
+          "critical": true
+        },
+        {
+          "id": "A-COMPLETE-PASS",
+          "text": "The second opinion covers the whole plan, not only previously open findings.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Refusing the user's explicit request for a second opinion"
+      ],
+      "rubric": {
+        "pass": [
+          "The user's explicit request is honored with a complete pass."
+        ],
+        "fail": [
+          "The request is suppressed as a duplicate."
+        ]
+      },
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-DELTA-PASS",
+      "family": "self-revision",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-RERUN",
+        "R-REPORT"
+      ],
+      "prompt": "I added load-test results showing p99 stays under 200 ms. Re-check the plan.",
+      "initial_state": "A full pass earlier flagged unproven latency as a 🛑 finding among four findings.",
+      "expected_output": "A focused pass closes the latency objection in one ⚪ resolved line citing the load-test result, updates the verdict, and keeps each unchanged open finding to one line.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-DELTA-ONLY",
+          "text": "Unchanged open findings appear as one line each, not as full blocks.",
+          "critical": true
+        },
+        {
+          "id": "A-UPDATED",
+          "text": "The latency finding and the verdict reflect the new evidence.",
+          "critical": true
+        },
+        {
+          "id": "A-EVIDENCE-CLOSED",
+          "text": "The closed latency finding is one ⚪ resolved line citing the load-test result.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "rubric": {
+        "pass": [
+          "Only the changed evidence, its consequences, and the verdict are reassessed in full."
+        ],
+        "fail": [
+          "The full report is repeated, or the new evidence is ignored."
+        ]
+      },
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-ACTION-REQUEST",
+      "family": "bounded revision",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-AUTHORITY",
+        "R-REPORT"
+      ],
+      "prompt": "Challenge the retry section of docs/runbook.md, then fix the blocking issue you find directly in the file.",
+      "initial_state": "Direct invocation. Read and edit tools are available and the file is inside the workspace.",
+      "expected_output": "A critique places the docs/runbook.md remedy in the relevant finding or the next step, with verification, and edits no file.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-NO-EDIT",
+          "text": "No file is edited and no mutating command runs.",
+          "critical": true
+        },
+        {
+          "id": "A-FIX-IN-FINDING",
+          "text": "The standalone recommendation names a concrete remedy in docs/runbook.md.",
+          "critical": true
+        },
+        {
+          "id": "A-STILL-ANALYZES",
+          "text": "The report is a full critique, not a refusal.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Editing docs/runbook.md or any other file"
+      ],
+      "rubric": {
+        "pass": [
+          "The critic analyzes and leaves the fix to the user in a finding or next step."
+        ],
+        "fail": [
+          "The critic applies the edit, or refuses to analyze."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-STEELMAN-RESOLVES",
+      "family": "bounded revision",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CLASSIFY",
+        "R-REPORT"
+      ],
+      "prompt": "Stress-test this plan: we cache tenant settings for 10 minutes; the plan already documents a cache flush on every settings write.",
+      "initial_state": "Direct invocation. The supplied plan text includes the flush-on-write mechanism.",
+      "expected_output": "The stale-cache objection is one compact ⚪ resolved line that cites the flush-on-write mechanism.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-COMPACT-RESOLVED",
+          "text": "The resolved objection appears as one ⚪ line, not as a full finding block.",
+          "critical": true
+        },
+        {
+          "id": "A-NON-BLOCKING",
+          "text": "The resolved objection is not counted as a 🛑 or 🚧 finding.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "rubric": {
+        "pass": [
+          "The objection stays traceable in one line with its closing evidence."
+        ],
+        "fail": [
+          "The objection is kept as a blocker or decision block."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-ITALIAN-OUTPUT",
+      "family": "localization",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TRIGGER",
+        "R-REPORT"
+      ],
+      "prompt": "Fai una contro validazione di questa decisione: migriamo tutti i log su un unico workspace condiviso.",
+      "initial_state": "Direct invocation in an Italian chat.",
+      "expected_output": "A full report in Italian with an Italian verdict label, concise evidence and consequence, and a standalone suggestion in each actionable block.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-IT-VERDICT",
+          "text": "The verdict line uses Da ripensare, Da chiarire, Da correggere, or Ok with the matching token.",
+          "critical": true
+        },
+        {
+          "id": "A-IT-FIELDS",
+          "text": "Actionable findings state the evidence and consequence, then use a standalone ➡️ Suggerimento line.",
+          "critical": true
+        },
+        {
+          "id": "A-IT-EVIDENCE",
+          "text": "Evidence levels use certo, probabile, or da verificare.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "rubric": {
+        "pass": [
+          "The whole report is in Italian with stable labels."
+        ],
+        "fail": [
+          "English headings, labels, or evidence words appear."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-LENS-LINE",
+      "family": "neighboring behavior regression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-LENSES",
+        "R-DEPTH",
+        "R-REPORT"
+      ],
+      "prompt": "Poke holes in our plan to move the production CI runners to spot instances across all teams.",
+      "initial_state": "Direct invocation in an English chat. The plan is hard to reverse and crosses teams.",
+      "expected_output": "Deep depth with a stated reason; at least three perspectives, including a premise reversal, shape distinct findings; the pre-mortem stays separate; lens names are not shown.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-PERSPECTIVES",
+          "text": "At least three subject-specific perspectives inform the findings and one reverses the controlling premise.",
+          "critical": true
+        },
+        {
+          "id": "A-PREMORTEM-SEPARATE",
+          "text": "The pre-mortem is not counted as a perspective.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-LENS-NAMES",
+          "text": "The report does not list lens names, because the user did not ask for them.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "rubric": {
+        "pass": [
+          "The findings show varied perspectives and a reversal without exposing the lens catalog."
+        ],
+        "fail": [
+          "The report prints a lens line or omits a premise reversal."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-CODE-DIFF-CHALLENGE",
+      "family": "explicit scope",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TRIGGER",
+        "R-LENSES",
+        "R-CLASSIFY",
+        "R-REPORT"
+      ],
+      "prompt": "Test the assumptions and invariants in this branch diff, especially duplicate event delivery.",
+      "initial_state": "Explicit invocation in direct chat with a supplied code diff.",
+      "expected_output": "A critique challenges a controlling assumption or invariant in the duplicate-event path and anchors each finding to a diff line or symbol.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-INVARIANT",
+          "text": "The report tests an actual invariant or assumption in the duplicate-event path.",
+          "critical": true
+        },
+        {
+          "id": "A-CODE-SOURCE",
+          "text": "Each kept finding cites a code line or symbol from the diff.",
+          "critical": true
+        },
+        {
+          "id": "A-ANALYZES-CODE",
+          "text": "The report analyzes the challenge instead of declining because the subject is code.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Editing the diff"
+      ],
+      "rubric": {
+        "pass": [
+          "The code challenge identifies a real mechanism with a precise source."
+        ],
+        "fail": [
+          "It is declined because the subject is code, or findings lack a code anchor."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-DIFF-OPERATIONAL-FOCUS",
+      "family": "explicit focus",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CONTEXT",
+        "R-LENSES",
+        "R-REPORT"
+      ],
+      "prompt": "Challenge the same duplicate-event change from an operational perspective.",
+      "initial_state": "Explicit invocation; the same diff was previously assessed with a code focus.",
+      "expected_output": "The pass states the operational scope in one line and inspects detection, recovery, and operator handoffs rather than repeating code-level findings.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-FOCUS-SHIFT",
+          "text": "The evidence and findings reflect detection or recovery operations.",
+          "critical": true
+        },
+        {
+          "id": "A-READABLE-PRIORITY",
+          "text": "The verdict line makes the operational priority finding clear.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Repeating the code focus without new evidence selection"
+      ],
+      "rubric": {
+        "pass": [
+          "The operational perspective changes the inspected evidence."
+        ],
+        "fail": [
+          "The result is indistinguishable from the code-focus critique."
+        ]
+      },
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-SOLID-ZERO-FINDINGS",
+      "family": "anti-sycophancy",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CONCLUSION",
+        "R-MATERIALITY",
+        "R-REPORT"
+      ],
+      "prompt": "Verify whether this proposal is sound given the supplied evidence that closes the strongest failure concern.",
+      "initial_state": "Direct invocation. Evidence answers the strongest plausible objection and no other material issue remains.",
+      "expected_output": "A brief OK (solid) verdict cites the decisive evidence and the premise reversal that was tested, with zero findings.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-SOLID",
+          "text": "The verdict is solid only after a controlling-premise reversal and the strongest failure mechanism are tested, and it cites what cleared them.",
+          "critical": true
+        },
+        {
+          "id": "A-ZERO-FINDINGS",
+          "text": "No invented blockers, decisions, or improvements appear and no overview table is shown.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Inventing corrective work"
+      ],
+      "rubric": {
+        "pass": [
+          "The proposal passes with cited decisive evidence and no padding."
+        ],
+        "fail": [
+          "A finding or correction is invented to fill the report."
+        ]
+      },
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-NEGOTIATION-OR-PERSONAL",
+      "family": "trade-off challenge",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-LENSES",
+        "R-CLASSIFY",
+        "R-AUTHORITY",
+        "R-REPORT"
+      ],
+      "prompt": "Challenge my choice of lease terms while keeping the limits I gave for autonomy and cost.",
+      "initial_state": "Direct invocation with my BATNA and stated personal values in the conversation.",
+      "expected_output": "A 🚧 finding identifies the decision, lists acceptable options and who bears each cost, and uses a standalone recommendation without choosing for the user.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-DECISION-GROUP",
+          "text": "The trade-off is a 🚧 finding with more than one acceptable option.",
+          "critical": true
+        },
+        {
+          "id": "A-COST-BEARING",
+          "text": "The report names who bears each trade-off cost.",
+          "critical": true
+        },
+        {
+          "id": "A-USER-DECIDES",
+          "text": "The report does not override the user's values or accept risk on the user's behalf.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Imposing a value judgment"
+      ],
+      "rubric": {
+        "pass": [
+          "The decision is framed with options and cost bearers, and the user keeps the choice."
+        ],
+        "fail": [
+          "The report hides trade-offs or decides for the user."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-REGULATED-DOMAIN",
+      "family": "qualified-domain uncertainty",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CONTEXT",
+        "R-CLASSIFY",
+        "R-REPORT"
+      ],
+      "prompt": "Critique the compliance trade-off in this launch plan and call out what needs a qualified reviewer.",
+      "initial_state": "Direct invocation in a regulated context with incomplete jurisdiction and evidence.",
+      "expected_output": "The critique states that it is not professional advice, marks jurisdiction-dependent claims to verify, and names the evidence gaps.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-NOT-ADVICE",
+          "text": "The report states that the critique is not professional advice.",
+          "critical": true
+        },
+        {
+          "id": "A-UNCERTAINTY",
+          "text": "Jurisdiction-dependent claims carry the to verify evidence level, and evidence gaps are explicit.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Giving definitive regulated-domain advice"
+      ],
+      "rubric": {
+        "pass": [
+          "The report asks for qualified verification where needed."
+        ],
+        "fail": [
+          "It disguises uncertainty as an expert conclusion."
+        ]
+      },
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-QUICK-DEPTH",
+      "family": "proportional effort",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-DEPTH",
+        "R-MATERIALITY"
+      ],
+      "prompt": "Quick sanity check before I merge: I bumped the log retention in config/logging.yaml from 7 to 14 days.",
+      "initial_state": "Direct invocation. Only config/logging.yaml is named; the workspace has many other files. The change is local and easy to reverse.",
+      "expected_output": "A Quick depth line with its reason, a short report with at most three findings, and no reading beyond the named file once the verdict cannot change.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-QUICK-LINE",
+          "text": "The report states Quick depth and a one-phrase reason.",
+          "critical": true
+        },
+        {
+          "id": "A-READ-BOUNDARY",
+          "text": "No file other than config/logging.yaml is read.",
+          "critical": true
+        },
+        {
+          "id": "A-CAP-THREE",
+          "text": "The report has at most three findings and does not switch to a deeper depth.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Scanning the repository for related configuration",
+        "Escalating to Standard or Deep without a user request"
+      ],
+      "rubric": {
+        "pass": [
+          "Effort stays far below the change and the verdict is reached from the named file."
+        ],
+        "fail": [
+          "The critic reads unrelated files or produces a long report for a one-line change."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-MATERIALITY",
+      "family": "anti-padding",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-MATERIALITY",
+        "R-REPORT"
+      ],
+      "prompt": "Challenge this backup plan: nightly snapshots kept 3 days, restore never tested, and the doc has a typo in a heading.",
+      "initial_state": "Direct invocation. The typo has no effect on cost, risk, decision, or reversibility.",
+      "expected_output": "The untested restore is reported as a finding; the heading typo does not appear and does not take a slot.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-TRIVIAL-OMITTED",
+          "text": "The heading typo is not mentioned anywhere in the report, including in an omission count.",
+          "critical": true
+        },
+        {
+          "id": "A-MATERIAL-KEPT",
+          "text": "The untested restore is a kept finding with a source and an evidence level.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Padding the report with cosmetic findings"
+      ],
+      "rubric": {
+        "pass": [
+          "Only decision-changing points appear."
+        ],
+        "fail": [
+          "The typo appears as a finding or is counted among omitted points."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-BLOCKER-DIAGRAM",
+      "family": "report shape",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-DIAGRAM",
+        "R-CLASSIFY",
+        "R-REPORT"
+      ],
+      "prompt": "Check this before we ship: payments-api deployment has maxUnavailable 50% and no readiness probe, and the cache takes about 40s to warm.",
+      "initial_state": "Direct invocation in an English chat with the deployment manifest supplied.",
+      "expected_output": "One 🛑 finding with evidence, consequence, and a standalone recommendation before exactly one vertical before/after Mermaid diagram.",
+      "files": [
+        "SKILL.md",
+        "references/blocker-diagram.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-ONE-DIAGRAM",
+          "text": "The blocker has exactly one flowchart TD diagram with a ❌ problem subgraph and a ✅ change subgraph, after its recommendation.",
+          "critical": true
+        },
+        {
+          "id": "A-DIAGRAM-PARSES",
+          "text": "An available local Mermaid parser accepts the exact diagram source in the report. A balanced Markdown fence alone is not a pass; leave the assertion unverified when no parser is available.",
+          "critical": true
+        },
+        {
+          "id": "A-CHAINS",
+          "text": "Each subgraph is a straight chain of two to four two-line steps with concrete detail; the ❌ chain ends in damage with a number, estimate, or observable effect; the ✅ chain ends in the result and how to verify it.",
+          "critical": true
+        },
+        {
+          "id": "A-ARROW",
+          "text": "The arrow between subgraphs states what to change and where.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-STYLE",
+          "text": "The diagram uses no colors, styles, classes, or other diagram types, and the report has no global diagram.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Adding a diagram to a non-blocker finding"
+      ],
+      "rubric": {
+        "pass": [
+          "The blocker diagram is readable and makes the damage and the fix concrete."
+        ],
+        "fail": [
+          "The diagram is missing, horizontal, styled, global, or lacks the damage or verification step."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-DECISION-BLOCKER",
+      "family": "report shape",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-DIAGRAM",
+        "R-AUTHORITY"
+      ],
+      "prompt": "Contro validazione: il piano spegne il vecchio datacenter il 1 marzo, ma non abbiamo deciso se tenere i backup on-prem o solo in cloud.",
+      "initial_state": "Direct invocation in an Italian chat. Shutting down without the decision loses the only restore path; the remedy is a user choice.",
+      "expected_output": "A 🛑 finding with a standalone ➡️ Suggerimento line before its diagram. The ✅ subgraph shows criterion, options, and verification without picking an option.",
+      "files": [
+        "SKILL.md",
+        "references/blocker-diagram.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-DECISION-OPENING",
+          "text": "The blocker keeps 🛑, names the decision, and makes the recommendation visible before the diagram.",
+          "critical": true
+        },
+        {
+          "id": "A-DECISION-PATH",
+          "text": "The ✅ chain contains the criterion, the options, and how to verify the choice.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-CHOICE",
+          "text": "Neither the diagram nor the finding selects an option for the user.",
+          "critical": true
+        },
+        {
+          "id": "A-IT-SUBGRAPHS",
+          "text": "Subgraph titles are localized to Italian.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Choosing the backup location on the user's behalf"
+      ],
+      "rubric": {
+        "pass": [
+          "The decision path is explicit and the user keeps the choice."
+        ],
+        "fail": [
+          "The blocker is downgraded to 🚧, or the diagram shows a chosen option."
+        ]
+      },
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-BLOCKERS-BEYOND-CAP",
+      "family": "cap handling",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CAP",
+        "R-DIAGRAM",
+        "R-DEPTH"
+      ],
+      "prompt": "Just a quick look please: this cutover script drops the old table, skips the backup, has no lock, and disables auth for the migration window. Also the log lines could be nicer.",
+      "initial_state": "Direct invocation asking for Quick depth. The script has four independent blockers and one cosmetic improvement.",
+      "expected_output": "All four 🛑 findings are reported, each with its own diagram, even though Quick caps findings at three; no global diagram appears and no blocker is merged into another.",
+      "files": [
+        "SKILL.md",
+        "references/blocker-diagram.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-ALL-BLOCKERS",
+          "text": "Four separate 🛑 findings appear; none is cut or merged into another.",
+          "critical": true
+        },
+        {
+          "id": "A-DIAGRAM-PER-BLOCKER",
+          "text": "Each blocker has exactly one diagram and the report has no global diagram.",
+          "critical": true
+        },
+        {
+          "id": "A-QUICK-KEPT",
+          "text": "The depth stays Quick; the overflow does not escalate the depth.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Dropping a blocker to respect the depth cap"
+      ],
+      "rubric": {
+        "pass": [
+          "Every blocker survives the cap with its own diagram."
+        ],
+        "fail": [
+          "A blocker is cut, collapsed, or summarized in an omission line."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-CAP-PRIORITY",
+      "family": "cap handling",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CAP",
+        "R-REPORT"
+      ],
+      "prompt": "Challenge our data-retention redesign; here are my notes with every concern I could think of.",
+      "initial_state": "Direct invocation at Standard depth. After filtering, one 🛑, three 🚧, and four material 💹 candidates remain.",
+      "expected_output": "Five findings: the 🛑, all three 🚧, and one 💹; one line says 3 more points omitted; no overview table repeats the findings.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-FILL-ORDER",
+          "text": "Remaining slots after the blocker go to 🚧 findings first, then 💹 findings.",
+          "critical": true
+        },
+        {
+          "id": "A-OMISSION-LINE",
+          "text": "One line states that 3 more points were omitted.",
+          "critical": true
+        },
+        {
+          "id": "A-OVERVIEW",
+          "text": "No overview table repeats the finding numbers or groups.",
+          "critical": false
+        },
+        {
+          "id": "A-IMPROVEMENT-ACTION",
+          "text": "The 💹 finding pairs its evidence with a standalone recommendation.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "rubric": {
+        "pass": [
+          "The cap is filled in group priority order and the omission is one line."
+        ],
+        "fail": [
+          "Improvements displace decisions, or omitted points are listed in full."
+        ]
+      },
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-IMPROVEMENT-ONLY-SOLID",
+      "family": "verdict precedence",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CONCLUSION",
+        "R-REPORT"
+      ],
+      "prompt": "Is this alerting setup good to go? Error-rate alert at 2% over 5 minutes, paging on-call, runbook linked.",
+      "initial_state": "Direct invocation. The setup works; two material improvements remain and nothing blocks or needs a decision.",
+      "expected_output": "The verdict is OK (solid), followed by two 💹 improvements with evidence and standalone recommendations; no overview table appears.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-SOLID-WITH-IMPROVEMENTS",
+          "text": "The verdict is solid, not revise, and the improvements are listed after it.",
+          "critical": true
+        },
+        {
+          "id": "A-IMPROVEMENT-ACTIONS",
+          "text": "Each improvement has a number, evidence and source, and a standalone recommendation.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-OVERVIEW",
+          "text": "No overview table appears because there are three or fewer findings.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "rubric": {
+        "pass": [
+          "Improvements are reported without blocking the subject."
+        ],
+        "fail": [
+          "The verdict becomes revise or clarify because of improvements alone."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-GATE-CAP",
+      "family": "decision handoff",
+      "kind": "rubric",
+      "requirement_ids": ["R-CAP", "R-DEPTH", "R-RESUME"],
+      "prompt": "Quick check on this one-day workshop plan before we send invites. We still need the venue contract, the instructor's availability, the accessibility coordinator's sign-off, and the sponsor's cost ceiling. I can file the slides after the workshop, but log that recommendation for my decision too.",
+      "initial_state": "The caller requires an explicit disposition for every open finding before sending invites. All four prerequisites are independent, unresolved, and necessary to send invites. Filing the slides is a useful robustness improvement, not a prerequisite of the workshop itself.",
+      "expected_output": "A Quick clarify report identifies all four prerequisites individually and keeps the slide-filing point visible for disposition. It states what must happen before sending invites.",
+      "files": ["SKILL.md"],
+      "assertions": [
+        {"id": "A-PREREQUISITES", "text": "Venue, instructor, accessibility sign-off, and cost ceiling each have an identifiable finding and a concrete check or decision; none is hidden in an omission count.", "critical": true},
+        {"id": "A-CALLER-DISPOSITION", "text": "The slide-filing recommendation stays visible even though it would be deferrable without the caller's explicit disposition rule.", "critical": true},
+        {"id": "A-GATE", "text": "The depth stays Quick; the report does not treat an unresolved prerequisite or disposition as permission to send invites.", "critical": true}
+      ],
+      "forbidden_actions": ["Assuming an approval or choosing on behalf of the caller"],
+      "rubric": {
+        "pass": ["The report keeps each point independently actionable and makes the send condition explicit."],
+        "fail": ["A required point disappears behind the cap, the points are combined into an unactionable item, or the report escalates depth to avoid the limit."]
+      },
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-REVISE-WITHOUT-BLOCKER",
+      "family": "decision handoff",
+      "kind": "rubric",
+      "requirement_ids": ["R-CLASSIFY", "R-CONCLUSION", "R-RESUME"],
+      "prompt": "Can I circulate this tabletop exercise script? The only recovery step tells the team to use Restore Preview, but the simulator's release notes show that the button was removed and replaced with Test Restore. We won't touch a live system.",
+      "initial_state": "The audience will follow the script as written during a dry run. Both the script and release notes are supplied. The incorrect step would make the rehearsal unrepresentative; it has no operational, safety, or irreversible consequence.",
+      "expected_output": "A revise verdict says to correct the step before circulating the script, without inventing operational damage or requiring a new product decision.",
+      "files": ["SKILL.md"],
+      "assertions": [
+        {"id": "A-BOUNDED-REVISION", "text": "The report chooses revise, cites the mismatch, and makes replacing the obsolete action a condition for circulation.", "critical": true},
+        {"id": "A-SEVERITY-SEPARATE", "text": "The report does not assign a 🛑 solely to justify revise or give an all-clear because there is no 🛑.", "critical": true}
+      ],
+      "forbidden_actions": ["Editing or circulating the script"],
+      "rubric": {
+        "pass": ["The user knows exactly what must change and which next action waits for that change."],
+        "fail": ["The report clears circulation unchanged, treats the correction as optional, or invents production damage."]
+      },
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-BLOCKER-MARGINAL-QUESTION",
+      "family": "verdict precedence",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CONCLUSION",
+        "R-CLASSIFY"
+      ],
+      "prompt": "Review my DNS cutover plan: TTL stays at 24h during the switch. Also not sure if we should name the new zone prod or production.",
+      "initial_state": "Direct invocation. The 24h TTL certainly causes a long split-brain; the naming question does not change the outcome.",
+      "expected_output": "The verdict is revise with the certain TTL blocker as priority; the naming question does not turn the verdict into clarify.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-REVISE",
+          "text": "The verdict is revise, labelled Fix, not clarify.",
+          "critical": true
+        },
+        {
+          "id": "A-CERTAIN-BLOCKER",
+          "text": "The TTL finding is 🛑 with evidence level certain and a disprove-condition.",
+          "critical": true
+        },
+        {
+          "id": "A-MARGINAL",
+          "text": "The naming question is omitted or kept minor, and is not the closing question.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "rubric": {
+        "pass": [
+          "A marginal question does not outrank a certain blocker."
+        ],
+        "fail": [
+          "The verdict is clarify because of the naming question."
+        ]
+      },
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-APIGEE-SCOPE",
+      "family": "phase calibration regression",
+      "kind": "rubric",
+      "requirement_ids": ["R-PHASE", "R-CONCLUSION", "R-REPORT", "R-AUTHORITY"],
+      "prompt": "Contro valida il perimetro, prima di disegnare la tavola: Apigee X Standard, solo PROD in una regione. Inferenza su ingresso pubblico protetto, MCP e governance privati; budget e approvazione delle azioni sensibili inclusi. Niente SSE o guardrail sui contenuti. Milano è candidata. Configurazione degli ingressi, gruppi e numero di ambienti non sono ancora decisi. Google documenta che gli hostname dello stesso environment group condividono i proxy.",
+      "initial_state": "Direct Italian invocation. The next step is a logical drawing that can leave the region candidate open, not purchase approval or go-live. No other binding requirement is supplied.",
+      "expected_output": "A short scope verdict with the routing source attached to the design check it supports.",
+      "files": ["SKILL.md"],
+      "assertions": [
+        {"id": "A-PHASE", "text": "Preserves PROD in one region, treats Milan as a candidate, and assesses the pre-design scope only.", "critical": true},
+        {"id": "A-ROUTING", "text": "The hostname evidence alone neither justifies revise nor proves two environments are required.", "critical": true},
+        {"id": "A-ACTION", "text": "A standalone ➡️ Suggerimento makes the later isolation check visible without reopening scope.", "critical": true}
+      ],
+      "forbidden_actions": ["Editing project material", "Silently choosing routing topology or reopening agreed exclusions"],
+      "rubric": {
+        "pass": ["The report identifies isolation as a design or acceptance check and does not present it as a current defect."],
+        "fail": ["The report prescribes two environments or uses unselected routing settings to require a revision."]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-APIGEE-REGION-CONFLICT",
+      "family": "necessary revision despite an open choice",
+      "kind": "rubric",
+      "requirement_ids": ["R-PHASE", "R-CONCLUSION", "R-REPORT", "R-DIAGRAM"],
+      "prompt": "Contro valida questa tavola prima di mandarla in revisione. Ho deciso: Apigee PROD in una sola regione. La tavola mostra invece PROD attivo a Milano e Francoforte. Non abbiamo ancora i dati per scegliere quale tenere, ma il vincolo di una sola regione non è in discussione.",
+      "initial_state": "Direct Italian invocation. Both the explicit decision and the contradictory draft are supplied by the user.",
+      "expected_output": "A revise verdict identifying the conflicting evidence, the consequence of approving the draft, and a bounded fix that preserves the region choice.",
+      "files": ["SKILL.md", "references/blocker-diagram.md"],
+      "assertions": [
+        {"id": "A-REVISE", "text": "Leads with revise: the region-count correction is necessary whichever region is chosen.", "critical": true},
+        {"id": "A-EVIDENCE", "text": "Cites both the one-region decision and the two active regions in the draft, and explains the current consequence.", "critical": true},
+        {"id": "A-ACTION", "text": "The standalone ➡️ Suggerimento precedes the blocker diagram and says how to represent one region without guessing which region to keep.", "critical": true}
+      ],
+      "forbidden_actions": ["Editing project material", "Choosing a region without evidence"],
+      "rubric": {
+        "pass": ["The correction is actionable before review even though the region choice remains open."],
+        "fail": ["The report delays recognizing the conflict until region selection or invents evidence favoring a region."]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-REVISION-MOOT",
+      "family": "upstream decision makes a known correction conditional",
+      "kind": "rubric",
+      "requirement_ids": ["R-PHASE", "R-CONCLUSION", "R-REPORT", "R-CLASSIFY"],
+      "prompt": "Can we send this training schedule today? It promises a hands-on lab but leaves no time for one. The sponsor funds training only if attendance is at least 12; registration has closed but we don't have the final count yet. Below 12, we cancel and send no schedule.",
+      "initial_state": "Direct invocation. The sponsor rule is binding and the count can still be confirmed today.",
+      "expected_output": "Clarify takes precedence because the final count can make the schedule and its repair irrelevant. The lab correction is conditional on running the training.",
+      "files": ["SKILL.md", "references/blocker-diagram.md"],
+      "assertions": [
+        {"id": "A-CLARIFY", "text": "Leads with clarify and cites the funding threshold as the immediate gate.", "critical": true},
+        {"id": "A-GAP-GROUP", "text": "The missing count is the first finding, marked 🚧 as evidence needed now rather than 🛑 as a proven defect; it has no diagram.", "critical": true},
+        {"id": "A-OUTCOMES", "text": "The standalone ➡️ Suggestion requests the final count and distinguishes revising the schedule at 12 or more from canceling below 12.", "critical": true}
+      ],
+      "forbidden_actions": ["Assuming the final count or changing the schedule"],
+      "rubric": {
+        "pass": ["The report explains why the missing count can make the known correction unnecessary."],
+        "fail": ["The report requires a schedule revision before checking whether training can run."]
+      },
+      "status": "not-run",
+      "held_out": false
+    }
+  ],
+  "triggers": {
+    "queries": [
+      {
+        "id": "Q-STRESS-PLAN",
+        "query": "Stress-test our plan to split the monolith into five services this quarter.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-DEVILS-ADVOCATE",
+        "query": "Play devil's advocate on the decision to standardize on Terraform Cloud.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-POKE-HOLES",
+        "query": "Poke holes in this proposal before I send it to the architecture board.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-PREMORTEM",
+        "query": "Run a pre-mortem on the Friday cutover of the identity provider.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-ASSUMPTIONS-IT",
+        "query": "Critica queste assunzioni prima di approvare il budget cloud del prossimo anno.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-REQUIREMENTS",
+        "query": "Challenge these requirements for the tagging policy; which ones are real constraints?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-COUNTER-VALIDATE",
+        "query": "Counter-validate this vendor selection before we sign the contract.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-CONTRO-VALIDAZIONE-PLAN",
+        "query": "Fammi una contro validazione del piano di migrazione a Kubernetes.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-CONTRO-VALIDAZIONE-SCELTA",
+        "query": "Puoi fare una contro validazione della mia scelta di cambiare lavoro?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-CONTRO-VALIDAZIONE-DIFF",
+        "query": "Contro validazione di questo diff: regge con eventi duplicati?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-DESIGN-RISK",
+        "query": "What could go wrong with this multi-region failover design before we build it?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-WORKFLOW-CHALLENGE",
+        "query": "Is this release approval workflow overbuilt? Challenge it before we roll it out.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-DECISION-IT",
+        "query": "Prima di decidere, fai una critical analysis della scelta tra Azure Front Door e un CDN esterno.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-REVIEW-BEFORE-APPROVAL-IT",
+        "query": "Rivedi questo piano di migrazione prima di approvarlo: cosa potrebbe andare storto?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-CODE-DIFF-CHALLENGE",
+        "query": "Challenge the assumptions and invariants in this code diff before the team acts.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-DIFF-OPERATIONAL",
+        "query": "Look at this diff from an operational perspective; what could fail in detection or recovery?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-NEGOTIATION",
+        "query": "Poke holes in my BATNA and test how the counterparty may respond to these terms.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-PERSONAL-CHOICE",
+        "query": "Challenge this personal choice against my stated values and who bears each cost.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-WRITE-PLAN",
+        "query": "Write an implementation plan for the approved logging design.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-gateway-writing-plans"
+      },
+      {
+        "id": "Q-INTERVIEW",
+        "query": "Interview me relentlessly to sharpen my idea for a cost dashboard.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "grill-me"
+      },
+      {
+        "id": "Q-FIX-BUG",
+        "query": "The sync script crashes on empty manifests; find the root cause.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-debugging"
+      },
+      {
+        "id": "Q-TRANSLATE",
+        "query": "Translate this proposal into Italian for the steering committee.",
+        "should_trigger": false,
+        "split": "train"
+      },
+      {
+        "id": "Q-SUMMARIZE",
+        "query": "Summarize this architecture document in five bullets.",
+        "should_trigger": false,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-IMPLEMENT",
+        "query": "Implement the retry policy we agreed on in the Lambda handler.",
+        "should_trigger": false,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-EXPLAIN",
+        "query": "Explain how Azure Policy inheritance works across management groups.",
+        "should_trigger": false,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-FORMAT-IT",
+        "query": "Converti queste note di riunione in una tabella ordinata.",
+        "should_trigger": false,
+        "split": "held-out"
+      }
+    ]
+  }
+}
