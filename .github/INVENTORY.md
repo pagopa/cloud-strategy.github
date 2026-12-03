@@ -61,7 +61,6 @@ This file is the exact path inventory for the live GitHub Copilot catalog in thi
 - `.github/skills/awesome-copilot-secret-scanning/SKILL.md`
 - `.github/skills/awesome-copilot-security-review/SKILL.md`
 - `.github/skills/grill-me/SKILL.md`
-- `.github/skills/grilling/SKILL.md`
 - `.github/skills/internal-agent-creator/SKILL.md`
 - `.github/skills/internal-aws-lambda/SKILL.md`
 - `.github/skills/internal-aws/SKILL.md`
@@ -210,10 +209,9 @@ These vendor-prefixed imported document skills remain support-only depth for rep
 - `.github/skills/awesome-copilot-secret-scanning/SKILL.md`
 - `.github/skills/awesome-copilot-security-review/SKILL.md`
 
-### mattpocock/skills — ref d1478fcb140d · tag v1.3.2 · 2026-10-29 · 25 skills
+### mattpocock/skills — ref d1478fcb140d · tag v1.3.2 · 2026-10-29 · 24 skills
 
 - `.github/skills/grill-me/SKILL.md`
-- `.github/skills/grilling/SKILL.md`
 - `.github/skills/mattpocock-ask-matt/SKILL.md`
 - `.github/skills/mattpocock-code-review/SKILL.md`
 - `.github/skills/mattpocock-codebase-design/SKILL.md`

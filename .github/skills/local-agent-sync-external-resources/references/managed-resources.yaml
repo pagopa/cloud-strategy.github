@@ -12,7 +12,7 @@ version: 1
 # | antonbabenko-terraform-skill | antonbabenko/terraform-skill | 9c1e92d962a5 | - | 2026-10-24 | 1 |
 # | atlassian-mcp-server | atlassian/atlassian-mcp-server | 37e57a78b193 | - | 2026-10-29 | 1 |
 # | github-awesome-copilot | github/awesome-copilot | f38fb6cf039b | - | 2026-09-07 | 10 |
-# | mattpocock-skills | mattpocock/skills | d1478fcb140d | v1.3.2 | 2026-10-29 | 25 |
+# | mattpocock-skills | mattpocock/skills | d1478fcb140d | v1.3.2 | 2026-10-29 | 24 |
 # | obra-superpowers | obra/superpowers | 8ca22dba9a94 | v6.4.2 | 2026-09-25 | 12 |
 # | openai-skills-curated | openai/skills | 49f948faa925 | - | 2026-06-23 | 2 |
 # | openai-skills-retained-doc | openai/skills | 49f948faa925 | - | 2026-06-23 | 1 |
@@ -231,17 +231,9 @@ sources:
       - upstream: skills/engineering/wizard
         local: .github/skills/mattpocock-wizard
         canonical_name: mattpocock-wizard
-      - upstream: skills/productivity/grill-me
+      - upstream: skills/productivity/grilling
         local: .github/skills/grill-me
         canonical_name: grill-me
-      - upstream: skills/productivity/grilling
-        local: .github/skills/grilling
-        canonical_name: grilling
-        invocation_policy:
-          copilot:
-            disable_model_invocation: true
-          codex:
-            allow_implicit_invocation: false
       - upstream: skills/productivity/handoff
         local: .github/skills/mattpocock-handoff
         canonical_name: mattpocock-handoff

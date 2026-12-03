@@ -793,11 +793,24 @@ _LOCAL_TRACKER_CONVENTIONS = """\
   Templates stay in `.specs/_templates/` and `.issues/_templates/`.
 - Use configured `Status:` roles and append comments under `## Comments`."""
 _MATTPOCOCK_GRILL_ME_SKILL = "grill-me"
-_MATTPOCOCK_GRILLING_SKILL = "grilling"
-_MATTPOCOCK_GRILLING_MERGE_FILES = frozenset(
-    {"SKILL.md", "agents/openai.yaml"}
-)
-_MATTPOCOCK_GRILLING_ALIAS_BODY = "Run a `/grill-me` session.\n"
+_MATTPOCOCK_GRILL_WITH_DOCS_BODY = """
+## Interview
+
+Use `/grill-me` to resolve the design. Probe ambiguous domain terms and
+boundary cases during the interview. Keep tentative answers in chat.
+
+## Documentation
+
+After the user confirms shared understanding, use `/internal-knowledge` to
+identify the canonical glossary or legacy context and any warranted ADR.
+Let it resolve the repository layout and apply its authoring checks.
+Show the exact files and proposed changes. Write only the explicitly
+approved batch; agreement on the design does not authorize file changes.
+
+If `/internal-knowledge` is unavailable or its checks block a write, report
+why and keep the resolved content in chat. Do not start a migration, create
+an alternate glossary, or write a separate interview checkpoint.
+"""
 _MATTPOCOCK_GRILL_ME_SCOPE_CONVERGENCE_START = (
     "<!-- local-sync:grill-me-scope-convergence:start -->"
 )
@@ -857,7 +870,6 @@ _MATTPOCOCK_RETAINED_PATHS = {
         "SKILL.md",
     ): (("./tmp/codebase-improve/", "./tmp/.codebase-improve/"),),
 }
-_MATTPOCOCK_GRILLING_REDIRECT_EXCLUSIONS = frozenset({"grill-me", "grilling"})
 _DOMAIN_LOCAL_ADR_TREE_RE = re.compile(
     r"(?m)^(?P<indent>[│ ]+)[├└]── GLOSSARY\.md\n"
     r"(?P=indent)[├└]── docs/adr/[^\n]*(?:\n|$)"
@@ -1337,98 +1349,6 @@ def _normalize_mattpocock_tracker_paths(content: str) -> str:
     return "".join(sections)
 
 
-def _redirect_mattpocock_grilling_consumers(
-    canonical_name: str,
-    content: str,
-) -> str:
-    if canonical_name in _MATTPOCOCK_GRILLING_REDIRECT_EXCLUSIONS:
-        return content
-    return _SLASH_SKILL_REF_RE.sub(
-        lambda match: "/grill-me"
-        if match.group("name") == "grilling"
-        else match.group(0),
-        content,
-    )
-
-
-def _merge_mattpocock_grilling_into_grill_me(
-    resources: ManagedResources,
-    candidate: Path,
-) -> tuple[str, ...]:
-    matt_assets = {
-        asset.canonical_name: asset
-        for asset in resources.assets
-        if asset.source == _MATTPOCOCK_SOURCE
-    }
-    wrapper_asset = matt_assets.get(_MATTPOCOCK_GRILL_ME_SKILL)
-    engine_asset = matt_assets.get(_MATTPOCOCK_GRILLING_SKILL)
-    if wrapper_asset is None and engine_asset is None:
-        return ()
-    if wrapper_asset is None or engine_asset is None:
-        raise ValueError(
-            "grill-me and grilling must both be declared for Matt skill composition."
-        )
-
-    wrapper_path = candidate / wrapper_asset.local / "SKILL.md"
-    engine_dir = candidate / engine_asset.local
-    engine_path = engine_dir / "SKILL.md"
-    if not wrapper_path.exists() and not engine_path.exists():
-        return ()
-    if not wrapper_path.is_file():
-        raise ValueError("grill-me SKILL.md is required for Matt skill composition.")
-    if not engine_path.is_file():
-        raise ValueError("grilling SKILL.md is required for Matt skill composition.")
-
-    bundled_resources = {
-        path.relative_to(engine_dir).as_posix()
-        for path in engine_dir.rglob("*")
-        if path.is_file()
-    }
-    unsupported_resources = sorted(
-        bundled_resources - _MATTPOCOCK_GRILLING_MERGE_FILES
-    )
-    if unsupported_resources:
-        raise ValueError(
-            "grilling has unsupported bundled resources for grill-me composition: "
-            + ", ".join(unsupported_resources)
-        )
-
-    wrapper_content = wrapper_path.read_text(encoding="utf-8")
-    engine_content = engine_path.read_text(encoding="utf-8")
-    wrapper_frontmatter = _SKILL_FRONTMATTER_BLOCK_RE.match(wrapper_content)
-    engine_frontmatter = _SKILL_FRONTMATTER_BLOCK_RE.match(engine_content)
-    if wrapper_frontmatter is None:
-        raise ValueError("grill-me SKILL.md must contain YAML frontmatter.")
-    if engine_frontmatter is None:
-        raise ValueError("grilling SKILL.md must contain YAML frontmatter.")
-
-    engine_body = engine_content[engine_frontmatter.end() :]
-    if not engine_body.strip():
-        raise ValueError("grilling SKILL.md must contain a non-empty body.")
-    wrapper_body = wrapper_content[wrapper_frontmatter.end() :]
-    if engine_body == _MATTPOCOCK_GRILLING_ALIAS_BODY:
-        if not wrapper_body.strip() or "/grilling" in wrapper_body:
-            raise ValueError(
-                "grilling cannot be reduced to an alias before grill-me composition."
-            )
-        engine_body = wrapper_body
-
-    shared_body = _enforce_mattpocock_grill_me_scope_convergence_contract(
-        engine_body
-    )
-    merged_content = wrapper_content[: wrapper_frontmatter.end()] + shared_body
-    merged_engine_content = engine_content[: engine_frontmatter.end()] + shared_body
-    changed: list[str] = []
-
-    if merged_content != wrapper_content:
-        wrapper_path.write_text(merged_content, encoding="utf-8")
-        changed.append(wrapper_path.relative_to(candidate).as_posix())
-    if merged_engine_content != engine_content:
-        engine_path.write_text(merged_engine_content, encoding="utf-8")
-        changed.append(engine_path.relative_to(candidate).as_posix())
-    return tuple(changed)
-
-
 def _enforce_mattpocock_grill_me_scope_convergence_contract(
     content: str,
 ) -> str:
@@ -1648,10 +1568,6 @@ def normalize_candidate(
                         ),
                         content,
                     )
-                if asset.source == _MATTPOCOCK_SOURCE:
-                    content = _redirect_mattpocock_grilling_consumers(
-                        asset.canonical_name, content
-                    )
                 backtick_references = backtick_references_by_source.get(asset.source, {})
                 if backtick_references:
                     content = _BACKTICK_SKILL_REF_RE.sub(
@@ -1688,15 +1604,18 @@ def normalize_candidate(
                         _SPEC_TRACKER_RE,
                         _SPEC_TRACKER_CONTRACT,
                     )
-                if (
-                    asset.canonical_name == "mattpocock-grill-with-docs"
-                    and relative_path == "SKILL.md"
-                ):
-                    content = re.sub(
-                        r'(["`])domain-modeling\1',
-                        r"\1mattpocock-domain-modeling\1",
-                        content,
-                    )
+                if relative_path == "SKILL.md":
+                    if asset.canonical_name == "mattpocock-grill-with-docs":
+                        frontmatter = _SKILL_FRONTMATTER_BLOCK_RE.match(content)
+                        if frontmatter is None:
+                            raise ValueError("grill-with-docs requires YAML frontmatter.")
+                        content = frontmatter.group() + _MATTPOCOCK_GRILL_WITH_DOCS_BODY
+                    elif asset.canonical_name == _MATTPOCOCK_GRILL_ME_SKILL:
+                        content = _enforce_mattpocock_grill_me_scope_convergence_contract(
+                            content
+                        )
+                    else:
+                        content = content.replace('"grilling"', "`/grill-me`")
                 if asset.canonical_name == "mattpocock-domain-modeling":
                     if relative_path == "SKILL.md":
                         content = _DOMAIN_LOCAL_ADR_TREE_RE.sub(
@@ -1840,12 +1759,6 @@ def normalize_candidate(
                     relative = metadata_path.relative_to(candidate).as_posix()
                     if relative not in changed:
                         changed.append(relative)
-
-    for merged_path in _merge_mattpocock_grilling_into_grill_me(
-        resources, candidate
-    ):
-        if merged_path not in changed:
-            changed.append(merged_path)
 
     return tuple(sorted(changed))
 

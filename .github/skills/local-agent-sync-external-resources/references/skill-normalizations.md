@@ -19,20 +19,15 @@ declared source.
   Rewrite exact backtick names only; preserve compound names and unmanaged
   bundles. Verify fresh upstream input and repeat-run stability with
   `tests/scripts/test_candidate.py -k restores_retro_reference`.
-- The `mattpocock-skills` source imports all 25 direct `engineering/` and
-  `productivity/` bundles from the pinned release. Keep `grill-me` and
-  `grilling` unprefixed; prefix the other 23 canonical names with
-  `mattpocock-`.
-- Redirect Matt consumer references from `/grilling` to `/grill-me` only after
-  canonical reference rewriting. Build the canonical `grill-me` skill with its
-  own frontmatter and metadata plus the `grilling` body, so the interview needs
-  no second skill invocation. Publish the same normalized interview body,
-  including the scope and convergence guardrail and its chat-only round
-  delivery rule (no `ask_user` or popup question tools), in `grilling`. Preserve each
-  skill's own frontmatter, metadata, and invocation policy; neither entrypoint
-  delegates to the other. Expand an already-normalized legacy `grilling` alias
-  from the self-contained `grill-me` body. Fail candidate creation if the
-  engine adds resources that are not merged.
+- The `mattpocock-skills` source imports 24 bundles from the pinned release.
+  Import the self-contained `skills/productivity/grilling` bundle directly as
+  `grill-me`; omit the upstream redirect wrapper and do not publish a second
+  interview entrypoint. Prefix the other 23 canonical names with `mattpocock-`.
+- Use canonical slash reference rewriting to route `/grilling` to
+  `/grill-me`. In Matt `SKILL.md` files, also redirect the exact double-quoted
+  tool argument `"grilling"` to `/grill-me`. Keep `wayfinder:grilling` ticket
+  labels unchanged. Apply the scope and convergence guardrail only to
+  `grill-me`, including its chat-only round delivery rule.
 - References to undeclared skills remain unchanged and are reported as
   unresolved dependencies.
 
@@ -50,9 +45,7 @@ declared source.
   `copilot.disable_model_invocation` and `codex.allow_implicit_invocation`;
   do not hardcode per-asset exceptions.
 - Apply Copilot and Codex invocation policies independently for each Matt
-  asset. Keep `grill-me` model-invocable and make `grilling` user-invoked, so
-  skills that must interview the user load the self-contained canonical
-  entrypoint.
+  asset. Keep `grill-me` model-invocable as the canonical interview entrypoint.
 - Keep Codex model invocation allowed for `mattpocock-implement`,
   `mattpocock-research`, `mattpocock-setup-matt-pocock-skills`,
   `mattpocock-to-spec`, `mattpocock-to-tickets`, `mattpocock-handoff`, and
@@ -244,9 +237,11 @@ published parity, not model publication, retention or migration compliance.
 
 - Target only `mattpocock-skills` and the three files below. Preserve invocation
   policy, the source pin, neighboring bundles, and other bundle resources.
-- In `mattpocock-grill-with-docs/SKILL.md`, replace the exact quoted or
-  backtick-delimited `domain-modeling` dependency with
-  `mattpocock-domain-modeling`. Leave the other dependency unchanged.
+- In `mattpocock-grill-with-docs/SKILL.md`, preserve normalized frontmatter and
+  replace the upstream dispatch body with the local two-stage workflow:
+  use `/grill-me` for the interview, then `/internal-knowledge` for canonical
+  documentation after shared understanding is confirmed. Require explicit
+  approval for the proposed batch. Do not write a separate checkpoint.
 - In `mattpocock-domain-modeling/SKILL.md`, remove context-local `docs/adr/`
   tree leaves adjacent to a same-indent `GLOSSARY.md` leaf, preserving the
   glossary and the central `docs/adr/` example. Match paths and tree delimiters,
@@ -261,7 +256,7 @@ published parity, not model publication, retention or migration compliance.
   `local-sync:domain-adr-format` note at the end. Prefer the consumer's ADR
   format, include body `Area:` metadata when required, and keep new records and
   numbering central under `docs/adr/`, with approval before writing.
-- Run `tests/scripts/test_candidate.py -k 'restores_grill_with_docs_domain_dependency or restores_domain_knowledge_contracts'`
+- Run `tests/scripts/test_candidate.py -k 'restores_grill_with_docs_workflow or self_contained_interview or restores_domain_knowledge_contracts'`
   for fresh upstream restoration, stale-note replacement, publication parity,
   preserved neighboring content and invocation policy, and repeat-run stability.
   Then run the full native sync suite. These tests establish transformation

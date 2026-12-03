@@ -119,19 +119,9 @@ def _mattpocock_resources() -> ManagedResources:
         ),
         ManagedAsset(
             source="mattpocock-skills",
-            upstream="skills/productivity/grill-me",
+            upstream="skills/productivity/grilling",
             local=".github/skills/grill-me",
             canonical_name="grill-me",
-        ),
-        ManagedAsset(
-            source="mattpocock-skills",
-            upstream="skills/productivity/grilling",
-            local=".github/skills/grilling",
-            canonical_name="grilling",
-            invocation_policy=InvocationPolicy(
-                copilot_disable_model_invocation=True,
-                codex_allow_implicit_invocation=False,
-            ),
         ),
     )
     source = ManagedSource(
@@ -1509,7 +1499,7 @@ def test_normalization_restores_retro_reference_after_refresh(
     assert normalize_candidate(resources, candidate) == ()
 
 
-def test_normalization_restores_grill_with_docs_domain_dependency(
+def test_normalization_restores_grill_with_docs_workflow(
     tmp_path: Path,
     repo_root: Path,
 ) -> None:
@@ -1535,22 +1525,18 @@ def test_normalization_restores_grill_with_docs_domain_dependency(
     neighbor.write_text(neighbor_text, encoding="utf-8")
 
     assert normalize_candidate(resources, candidate) == (local,)
-    assert skill.read_text(encoding="utf-8") == (
-        "---\ndisable-model-invocation: true\n"
-        "name: mattpocock-grill-with-docs\n---\n"
-        'Call the Skill tool twice, for "grilling" and '
-        '"mattpocock-domain-modeling".\n'
-    )
-    dependency = next(
-        asset for asset in resources.assets
-        if asset.canonical_name == "mattpocock-domain-modeling"
-    )
-    dependency_frontmatter = yaml.safe_load(
-        (repo_root / dependency.local / "SKILL.md")
-        .read_text(encoding="utf-8").split("---", 2)[1]
-    )
-    assert dependency_frontmatter["name"] == dependency.canonical_name
-    assert dependency_frontmatter.get("disable-model-invocation") is not True
+    content = skill.read_text(encoding="utf-8")
+    assert content.split("---", 2)[2] == (
+        repo_root / local
+    ).read_text(encoding="utf-8").split("---", 2)[2]
+    assert "/grill-me" in content
+    assert "/internal-knowledge" in content
+    assert '"grilling"' not in content
+    assert "domain-modeling" not in content
+    assert yaml.safe_load(content.split("---", 2)[1]) == {
+        "disable-model-invocation": True,
+        "name": "mattpocock-grill-with-docs",
+    }
     assert neighbor.read_text(encoding="utf-8") == neighbor_text
     assert normalize_candidate(resources, candidate) == ()
 
@@ -1610,23 +1596,21 @@ def test_normalization_restores_domain_knowledge_contracts(
     assert normalize_candidate(resources, candidate) == ()
 
 
-def test_normalization_builds_identical_self_contained_interview_bodies(
+def test_normalization_keeps_one_self_contained_interview_and_redirects_calls(
     tmp_path: Path,
 ) -> None:
     candidate = tmp_path / "candidate"
     wrapper = candidate / ".github/skills/grill-me/SKILL.md"
-    engine = candidate / ".github/skills/grilling/SKILL.md"
+    caller = candidate / ".github/skills/mattpocock-tdd/SKILL.md"
     wrapper.parent.mkdir(parents=True)
-    engine.parent.mkdir(parents=True)
+    caller.parent.mkdir(parents=True)
     wrapper.write_text(
-        "---\nname: grill-me\n"
-        "description: Public interview entrypoint.\n"
-        "disable-model-invocation: true\n---\n"
-        'Call the Skill tool with "grilling" and then use `/grilling`.\n',
+        "---\nname: grilling\n---\nInterview the user without legacy bulk fields.\n",
         encoding="utf-8",
     )
-    engine.write_text(
-        "---\nname: grilling\n---\nInterview the user without legacy bulk fields.\n",
+    caller.write_text(
+        '---\nname: tdd\n---\nCall "grilling" or `/grilling` for a '
+        '`wayfinder:grilling` ticket.\n',
         encoding="utf-8",
     )
 
@@ -1636,7 +1620,7 @@ def test_normalization_builds_identical_self_contained_interview_bodies(
     assert first_changed
     assert second_changed == ()
     wrapper_content = wrapper.read_text(encoding="utf-8")
-    engine_content = engine.read_text(encoding="utf-8")
+    assert not (candidate / ".github/skills/grilling").exists()
     assert "Interview the user without legacy bulk fields.\n" in wrapper_content
     scope_start = "<!-- local-sync:grill-me-scope-convergence:start -->"
     scope_end = "<!-- local-sync:grill-me-scope-convergence:end -->"
@@ -1645,111 +1629,13 @@ def test_normalization_builds_identical_self_contained_interview_bodies(
     assert "/grill-me" not in wrapper_content
     assert "disable-model-invocation" not in wrapper_content
     assert "/grilling" not in wrapper_content
-    assert "disable-model-invocation: true" in engine_content
-    assert engine_content.split("---\n", 2)[2] == wrapper_content.split("---\n", 2)[2]
-    assert "name: grilling\n" in engine_content
-    assert "/grill-me" not in engine_content
-    assert "/grilling" not in engine_content
-    engine_metadata = yaml.safe_load(
-        (engine.parent / "agents/openai.yaml").read_text(encoding="utf-8")
+    assert "Call `/grill-me` or `/grill-me` for a `wayfinder:grilling` ticket." in (
+        caller.read_text(encoding="utf-8")
     )
-    assert engine_metadata["policy"]["allow_implicit_invocation"] is False
     assert "local-sync:guided-questions" not in wrapper_content
     assert "local-sync:mattpocock-git-autonomy" not in wrapper_content
-    assert "local-sync:mattpocock-git-autonomy" not in engine_content
     for legacy_field in ("Recommendation", "Why", "Default if accepted"):
         assert legacy_field not in wrapper_content
-        assert legacy_field not in engine_content
-
-
-def test_normalization_expands_legacy_grilling_alias_to_shared_interview_body(
-    tmp_path: Path,
-) -> None:
-    candidate = tmp_path / "candidate"
-    wrapper = candidate / ".github/skills/grill-me/SKILL.md"
-    engine = candidate / ".github/skills/grilling/SKILL.md"
-    engine_metadata = candidate / ".github/skills/grilling/agents/openai.yaml"
-    wrapper.parent.mkdir(parents=True)
-    engine.parent.mkdir(parents=True)
-    engine_metadata.parent.mkdir(parents=True)
-    wrapper.write_text(
-        "---\nname: grill-me\n---\nImported grill-me body remains.\n",
-        encoding="utf-8",
-    )
-    engine.write_text(
-        "---\n"
-        "disable-model-invocation: true\n"
-        "name: grilling\n"
-        "---\n"
-        "Run a `/grill-me` session.\n",
-        encoding="utf-8",
-    )
-    engine_metadata.write_text(
-        "interface:\n"
-        "  display_name: Grilling\n"
-        "  short_description: Grilling\n"
-        "policy:\n"
-        "  allow_implicit_invocation: false\n",
-        encoding="utf-8",
-    )
-
-    first_changed = normalize_candidate(_mattpocock_resources(), candidate)
-    second_changed = normalize_candidate(_mattpocock_resources(), candidate)
-
-    assert set(first_changed) == {
-        ".github/skills/grill-me/SKILL.md",
-        ".github/skills/grilling/SKILL.md",
-    }
-    assert second_changed == ()
-    wrapper_content = wrapper.read_text(encoding="utf-8")
-    assert "Imported grill-me body remains.\n" in wrapper_content
-    assert (
-        wrapper_content.count("<!-- local-sync:grill-me-scope-convergence:start -->")
-        == 1
-    )
-    assert (
-        wrapper_content.count("<!-- local-sync:grill-me-scope-convergence:end -->") == 1
-    )
-    engine_content = engine.read_text(encoding="utf-8")
-    assert engine_content.split("---\n", 2)[2] == wrapper_content.split("---\n", 2)[2]
-    assert "disable-model-invocation: true\n" in engine_content
-    assert "name: grilling\n" in engine_content
-    assert "/grill-me" not in engine_content
-
-
-def test_normalization_rejects_missing_grilling_engine(tmp_path: Path) -> None:
-    candidate = tmp_path / "candidate"
-    wrapper = candidate / ".github/skills/grill-me/SKILL.md"
-    wrapper.parent.mkdir(parents=True)
-    wrapper.write_text(
-        "---\nname: grill-me\ndescription: Public interview entrypoint.\n---\n"
-        "Run a `/grilling` session.\n",
-        encoding="utf-8",
-    )
-
-    with pytest.raises(ValueError, match="grilling SKILL.md is required"):
-        normalize_candidate(_mattpocock_resources(), candidate)
-
-
-def test_normalization_rejects_unmerged_grilling_resources(tmp_path: Path) -> None:
-    candidate = tmp_path / "candidate"
-    wrapper = candidate / ".github/skills/grill-me/SKILL.md"
-    engine = candidate / ".github/skills/grilling/SKILL.md"
-    wrapper.parent.mkdir(parents=True)
-    engine.parent.mkdir(parents=True)
-    wrapper.write_text(
-        "---\nname: grill-me\ndescription: Public interview entrypoint.\n---\n"
-        "Run a `/grilling` session.\n",
-        encoding="utf-8",
-    )
-    engine.write_text(
-        "---\nname: grilling\n---\nInterview the user.\n",
-        encoding="utf-8",
-    )
-    (engine.parent / "examples.md").write_text("Example.\n", encoding="utf-8")
-
-    with pytest.raises(ValueError, match="unsupported bundled resources.*examples.md"):
-        normalize_candidate(_mattpocock_resources(), candidate)
 
 
 def test_normalization_removes_unsupported_invocation_field_from_all_mattpocock_skills(
@@ -1807,7 +1693,6 @@ def test_normalization_removes_unsupported_invocation_field_from_all_mattpocock_
         frontmatter = yaml.safe_load(content.split("---", 2)[1])
         assert set(frontmatter) == {"name", "description"}
         assert "/mattpocock-domain-modeling" in content
-
 
 def test_normalization_removes_unsupported_invocation_field_from_all_managed_skills(
     tmp_path: Path,
@@ -2523,7 +2408,8 @@ def test_grill_with_docs_normalizes_to_mattpocock_wrapper_delegating_to_grill_me
     content = wrapper.read_text(encoding="utf-8")
     assert "name: mattpocock-grill-with-docs" in content
     assert "/grill-me" in content
-    assert "/mattpocock-domain-modeling" in content
+    assert "/internal-knowledge" in content
+    assert "/mattpocock-domain-modeling" not in content
     assert "/grilling" not in content
     assert "/mattpocock-grill-with-docs session" not in content
 

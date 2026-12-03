@@ -23,11 +23,9 @@ _SUMMARY_END = "# managed-sources-summary:end"
 _FULL_SHA40 = "a" * 40
 _FULL_SHA40_ALT = "b" * 40
 
-_MATTPOCOCK_UNPREFIXED = {"grill-me", "grilling"}
 _MATTPOCOCK_USER_INVOKED = {
     "ask-matt",
     "grill-with-docs",
-    "grilling",
     "handoff",
     "implement",
     "improve-codebase-architecture",
@@ -398,8 +396,8 @@ def test_live_manifest_preserves_declared_scope(repo_root: Path) -> None:
     for asset in matt_source.assets:
         upstream_name = Path(asset.upstream).name
         expected_name = (
-            upstream_name
-            if upstream_name in _MATTPOCOCK_UNPREFIXED
+            "grill-me"
+            if upstream_name == "grilling"
             else f"mattpocock-{upstream_name}"
         )
         assert asset.canonical_name == expected_name
@@ -600,13 +598,24 @@ def test_live_grill_me_has_one_scope_convergence_block(repo_root: Path) -> None:
     assert content.count(_MATTPOCOCK_GRILL_ME_SCOPE_CONVERGENCE_END) == 1
 
 
-def test_live_interview_skills_deliver_rounds_in_chat(repo_root: Path) -> None:
-    for skill in ("grill-me", "grilling"):
-        content = (repo_root / f".github/skills/{skill}/SKILL.md").read_text(
-            encoding="utf-8"
-        )
+def test_live_manifest_publishes_only_the_canonical_interview(repo_root: Path) -> None:
+    resources = load_managed_resources(repo_root / _MANIFEST_PATH)
+    interviews = {
+        (asset.upstream, asset.local, asset.canonical_name)
+        for asset in resources.assets
+        if asset.canonical_name in {"grill-me", "grilling"}
+    }
 
-        assert _MATTPOCOCK_GRILL_ME_SCOPE_CONVERGENCE_CONTRACT in content, skill
+    assert interviews == {
+        ("skills/productivity/grilling", ".github/skills/grill-me", "grill-me")
+    }
+
+
+def test_live_interview_delivers_rounds_in_chat(repo_root: Path) -> None:
+    content = (repo_root / ".github/skills/grill-me/SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    assert _MATTPOCOCK_GRILL_ME_SCOPE_CONVERGENCE_CONTRACT in content
     contract = " ".join(_MATTPOCOCK_GRILL_ME_SCOPE_CONVERGENCE_CONTRACT.split())
     assert "Deliver every round as one plain Markdown chat message" in contract
     assert (

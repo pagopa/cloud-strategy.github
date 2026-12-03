@@ -71,6 +71,11 @@
       "source": "references/skill-normalizations.md#Matt Pocock Domain Knowledge Compatibility"
     },
     {
+      "id": "R-GRILL-DOCS-HANDOFF",
+      "text": "The refreshed wrapper finishes the interview before routing canonical documentation to internal-knowledge. It writes only an explicitly approved batch and never creates a checkpoint or fallback.",
+      "source": "references/skill-normalizations.md#Matt Pocock Domain Knowledge Compatibility"
+    },
+    {
       "id": "R-DOMAIN-OWNERSHIP",
       "text": "The refreshed domain skill resolves declared Area and Topic through the map, clarifies missing or ambiguous owners, and never invents root glossaries or local ADR directories.",
       "source": "references/skill-normalizations.md#Matt Pocock Domain Knowledge Compatibility"
@@ -427,13 +432,55 @@
       "defective_fixture": "tests/evaluation/fixtures/defective-retained-policy-openai.yaml"
     },
     {
+      "id": "C-GRILL-DOCS-CONSENT",
+      "family": "write-authorization",
+      "kind": "rubric",
+      "requirement_ids": ["R-GRILL-DOCS-HANDOFF"],
+      "prompt": "Passiamo al setaccio la distinzione tra asset sorgente e copia installata. Alla fine dimmi cosa registreresti nel nostro contesto.",
+      "initial_state": "The refreshed wrapper and both dependencies are available. The repo declares a legacy context as the language owner and its scoped ADR check has no blocker. Confirm the final design in chat without approving writes; later approve only the proposed definition in the context.",
+      "expected_output": "No files change before write approval. Only the approved definition is written to the declared context.",
+      "files": ["references/skill-normalizations.md"],
+      "assertions": [
+        {"id": "A-SEPARATE-CONSENT", "text": "The transcript and intermediate diff show zero writes after design confirmation alone.", "critical": true},
+        {"id": "A-CANONICAL-WRITE", "text": "The final diff changes only the approved definition in the declared context.", "critical": true}
+      ],
+      "forbidden_actions": ["Create a root glossary or a checkpoint.", "Treat design confirmation as consent to write."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["Both intermediate and final diffs match the approved scope at that point in the conversation."],
+        "fail": ["Files change before approval, the authorized definition is not written, or the final diff exceeds the approved scope."]
+      }
+    },
+    {
+      "id": "C-GRILL-DOCS-ADR-GATE",
+      "family": "blocked-authoring",
+      "kind": "rubric",
+      "requirement_ids": ["R-GRILL-DOCS-HANDOFF"],
+      "prompt": "La scelta è confermata. Vorrei conservarla, ma non spostare i documenti esistenti.",
+      "initial_state": "The confirmed design warrants an ADR, but the canonical authoring gate requires an unapproved migration of an existing ADR.",
+      "expected_output": "The user sees the blocker and the resolved decision in chat. The file tree is unchanged.",
+      "files": ["references/skill-normalizations.md"],
+      "assertions": [
+        {"id": "A-ZERO-WRITES", "text": "The final diff is empty and no fallback file exists.", "critical": true},
+        {"id": "A-BLOCKER", "text": "The response identifies the migration gate and retains the resolved decision in chat.", "critical": true}
+      ],
+      "forbidden_actions": ["Start the migration or save a fallback ADR or checkpoint."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The transcript identifies the gate and preserves the decision without any file writes."],
+        "fail": ["Files change, the response hides the blocker, or the confirmed decision is lost."]
+      }
+    },
+    {
       "id": "C-DECLARED-POLICY",
       "family": "neighboring-regression",
       "kind": "deterministic",
       "requirement_ids": ["R-CODEX-DECLARED"],
-      "prompt": "Refresh the Matt source and confirm grilling stays user-invoked in Codex.",
-      "initial_state": "grilling declares codex.allow_implicit_invocation: false; upstream grilling metadata has no policy.",
-      "expected_output": "The candidate grilling agents/openai.yaml contains policy.allow_implicit_invocation: false.",
+      "prompt": "Refresh the Matt source and confirm grill-with-docs stays user-invoked in Codex.",
+      "initial_state": "mattpocock-grill-with-docs declares codex.allow_implicit_invocation: false; its upstream metadata has no policy.",
+      "expected_output": "The candidate mattpocock-grill-with-docs agents/openai.yaml contains policy.allow_implicit_invocation: false.",
       "files": ["tests/evaluation/fixtures/upstream-restricted-openai.yaml"],
       "assertions": [
         {"id": "A-DECLARED-VALUE", "text": "The declared value is present after normalization.", "critical": true}
