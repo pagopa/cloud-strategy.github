@@ -509,3 +509,21 @@ def test_missing_vault_root_exit_two(tmp_path: Path) -> None:
     assert proc.returncode == 2
     assert proc.stdout == ""
     assert "vault root" in proc.stderr.lower()
+
+
+def test_defective_readme_fixture_is_detected_without_writes(tmp_path: Path) -> None:
+    valid_vault(tmp_path)
+    fixture = Path(__file__).parent / "evaluation/fixtures/defective-vault-readme.md.txt"
+    write(tmp_path / "domains/finops/README.md", fixture.read_text(encoding="utf-8"))
+    before = snapshot(tmp_path)
+
+    proc, data = compact(tmp_path)
+
+    assert proc.returncode == 1
+    assert {
+        "missing-or-invalid-status",
+        "obsidian-wikilink",
+        "broken-link",
+        "missing-ancestor-link",
+    } <= codes(data)
+    assert snapshot(tmp_path) == before

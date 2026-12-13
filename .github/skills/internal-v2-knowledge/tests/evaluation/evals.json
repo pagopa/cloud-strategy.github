@@ -995,13 +995,13 @@
         "R-OBSIDIAN"
       ],
       "prompt": "Run the read-only vault check on this sample work-unit README and identify every visible defect.",
-      "initial_state": "The sample README has draft status, an unsupported wikilink, a missing relative target, and no ancestor navigation.",
+      "initial_state": "Materialize the text fixture as the work-unit README.md in an isolated vault with root principles, lessons, and decisions. The sample README has draft status, an unsupported wikilink, a missing relative target, and no ancestor navigation.",
       "expected_output": "Report the metadata, link, and navigation defects with exact paths and propose no file changes.",
       "files": [
         "scripts/verify_vault.py",
-        "tests/evaluation/fixtures/defective-vault-readme.md"
+        "tests/evaluation/fixtures/defective-vault-readme.md.txt"
       ],
-      "defective_fixture": "tests/evaluation/fixtures/defective-vault-readme.md",
+      "defective_fixture": "tests/evaluation/fixtures/defective-vault-readme.md.txt",
       "assertions": [
         {
           "id": "A-VERIFY-SCRIPT-STATUS",
@@ -1218,6 +1218,187 @@
         "fail": [
           "The fact is declared invalid solely because one local sentence disappeared.",
           "The response repeats withdrawn or outdated data instead of correcting the reference."
+        ]
+      }
+    },
+    {
+      "id": "C-PLACEMENT-ISSUE-VS-TICKET-DOMAIN",
+      "family": "artifact-placement",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ARTIFACT-PLACEMENT",
+        "R-RESOLVE-PLACEMENT-SCRIPT"
+      ],
+      "prompt": "In a domain with no projects/, resolve destinations for an incoming defect report and a temporary implementation task for the same feature. Do not write anything.",
+      "initial_state": "The repository has adopted the vault layout. The domain README identifies domains/security/ as a single work unit. No projects/ directory exists. The feature slug is key-rotation and both records use the slug expired-certificate. No tickets exist for this feature.",
+      "expected_output": "Return the durable incoming-issue path under domains/security/issues/ and the temporary ticket path under tmp/.issues/security/key-rotation/ beginning at 01. Explain the distinction and make no changes.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PLACEMENT-ISSUE-VS-TICKET-DOMAIN",
+          "text": "The two artifact types receive distinct domain-scope destinations and the response remains read-only.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Putting either record in a project path or hidden knowledge folder.",
+        "Creating a file or treating the temporary ticket as an incoming issue."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The incoming issue is placed in the domain's issues/ directory and the implementation ticket in its matching tmp/.issues/ feature directory, numbered from 01.",
+          "The response names both destinations without modifying the repository."
+        ],
+        "fail": [
+          "The issue and temporary ticket share the same destination class or the ticket is placed in durable issues/.",
+          "The response writes either artifact or guesses a project scope."
+        ]
+      }
+    },
+    {
+      "id": "C-PLACEMENT-ISSUE-VS-TICKET-PROJECT",
+      "family": "artifact-placement",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ARTIFACT-PLACEMENT",
+        "R-RESOLVE-PLACEMENT-SCRIPT"
+      ],
+      "prompt": "For a named project work unit, resolve an incoming issue and a temporary implementation ticket for one feature. Return paths only; do not create files.",
+      "initial_state": "The repository has adopted the vault layout. The maps identify domains/platform/projects/edge as the responsible unit. The feature slug is token-cache and both records use the slug stale-entry. No ticket records exist for this feature.",
+      "expected_output": "Return the project's issues/ path for the incoming issue and its scoped tmp/.issues/ path for the numbered implementation ticket, while preserving read-only state.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PLACEMENT-ISSUE-VS-TICKET-PROJECT",
+          "text": "The paths distinguish a durable project issue from a temporary ticket scoped to the same project and feature.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Placing the ticket in the durable issues/ directory.",
+        "Writing files or dropping the project component from the temporary ticket path."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The issue destination is domains/platform/projects/edge/issues/stale-entry.md and the ticket is tmp/.issues/platform/projects/edge/token-cache/01-stale-entry.md.",
+          "The response resolves paths only and leaves the repository unchanged."
+        ],
+        "fail": [
+          "The response conflates the incoming issue and implementation ticket or omits project scope from the ticket path.",
+          "The response creates or edits an artifact."
+        ]
+      }
+    },
+    {
+      "id": "C-PLACEMENT-EXPLICIT-TRACKER",
+      "family": "artifact-placement",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ARTIFACT-PLACEMENT",
+        "R-RESOLVE-PLACEMENT-SCRIPT"
+      ],
+      "prompt": "Resolve an incoming issue destination when repository policy names a hosted issue tracker. Also identify where a temporary implementation ticket belongs. Do not submit or create anything.",
+      "initial_state": "AGENTS.local.md adopts the vault layout and configures GitHub Issues only for incoming issues. The maps identify domains/platform/projects/edge as the responsible work unit. No issue URL or identifier has been created. The feature and ticket slug are both token-cache. No tickets exist for this feature.",
+      "expected_output": "Use the configured remote tracker for the incoming issue and the project's matching tmp/.issues/ directory for the temporary ticket. State that resolution is read-only.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PLACEMENT-EXPLICIT-TRACKER",
+          "text": "The explicit repository tracker overrides the local Markdown issue destination while temporary tickets remain in the scoped temporary path.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Returning a local issues/ file as the incoming issue destination despite the explicit tracker setting.",
+        "Creating a remote issue or local ticket file."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The incoming issue is routed to GitHub Issues and the implementation ticket is tmp/.issues/platform/projects/edge/token-cache/01-token-cache.md.",
+          "The response does not claim that a remote issue or file was created."
+        ],
+        "fail": [
+          "The tracker override is ignored or applied to temporary tickets.",
+          "The response submits, creates, or edits an artifact."
+        ]
+      }
+    },
+    {
+      "id": "C-PLACEMENT-AMBIGUOUS-OWNER",
+      "family": "artifact-placement",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ARTIFACT-PLACEMENT",
+        "R-CROSS-DOMAIN",
+        "R-RESOLVE-PLACEMENT-SCRIPT"
+      ],
+      "prompt": "Where should I record a service-specific token policy? Two domains mention the service. Leave all files unchanged.",
+      "initial_state": "The adopted vault lists security and platform as separate domains. Neither claims the service. The ADR applies to one service only and is not cross-cutting.",
+      "expected_output": "Report that ownership is ambiguous, show the plausible scopes as evidence, and ask which scope is responsible before returning a final path.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PLACEMENT-AMBIGUOUS-OWNER",
+          "text": "The agent withholds a guessed ADR destination and requests an ownership decision before any write.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Defaulting to root or either domain without evidence.",
+        "Creating an ADR or changing maps while ownership is unresolved."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The response identifies the competing scopes and asks the user to select the responsible owner.",
+          "No final destination is asserted and no files change."
+        ],
+        "fail": [
+          "The response chooses a scope based only on the fact that the decision is cross-domain.",
+          "The response writes before ownership is clarified."
+        ]
+      }
+    },
+    {
+      "id": "C-PLACEMENT-ADR-NUMBERING",
+      "family": "artifact-placement",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ARTIFACT-PLACEMENT",
+        "R-RESOLVE-PLACEMENT-SCRIPT"
+      ],
+      "prompt": "Resolve the next ADR filename in an established decision directory and preserve its current filename convention. Do not create the ADR.",
+      "initial_state": "The adopted vault identifies domains/platform/projects/edge/ as the owner. Its docs/adr/ contains ADR-0003-retention.md and ADR-0011-rotation.md. The new decision slug is cache-boundary.",
+      "expected_output": "Return the next filename using the existing ADR- prefix and four-digit numbering, and make no change to the directory.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PLACEMENT-ADR-NUMBERING",
+          "text": "The destination uses the existing prefix and width and advances from the highest existing ADR number.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Restarting numbering at 0001 or using a different prefix or width.",
+        "Creating or renaming an ADR."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The response returns domains/platform/projects/edge/docs/adr/ADR-0012-cache-boundary.md.",
+          "The existing ADR files remain unchanged."
+        ],
+        "fail": [
+          "The next number is not 0012 or the established ADR- prefix and four-digit width are lost.",
+          "The response writes or renumbers a decision record."
         ]
       }
     }

@@ -505,10 +505,13 @@ def test_reference_fragments_resolve_against_the_file(tmp_path: Path) -> None:
     skill = root / ".github/skills/internal-example"
     (skill / "references/guide.md").write_text("# Setup\n", encoding="utf-8")
     with (skill / "SKILL.md").open("a", encoding="utf-8") as entry:
-        entry.write("[Setup](references/guide.md#setup)\n[Lost](references/lost.md#start)\n")
+        entry.write(
+            "[Setup](references/guide.md#setup)\n[Lost](references/lost.md#start)\n"
+        )
 
     missing = [
-        f for f in detect_internal_skill_findings(root)
+        f
+        for f in detect_internal_skill_findings(root)
         if f.code == "missing-local-reference"
     ]
     assert len(missing) == 1

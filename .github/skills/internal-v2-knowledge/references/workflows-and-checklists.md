@@ -19,7 +19,7 @@ redistribute knowledge. These workflows write only after explicit approval.
 - [Analysis fidelity](#analysis-fidelity)
 - [Correction and removal decision matrix](#correction-and-removal-decision-matrix)
 - [Pre-deletion review](#pre-deletion-review)
-- [Manual deletion after Q40](#manual-deletion-after-q40)
+- [Manual deletion audit](#manual-deletion-audit)
 - [Manual Graphify preflight](#manual-graphify-preflight)
 - [Graph state semantics](#graph-state-semantics)
 - [Graphify hard stops](#graphify-hard-stops)
@@ -35,12 +35,7 @@ Preparation is a read-only detection step followed by an approval proposal.
 3. Detect whether each domain has a `projects/` directory.
 4. Detect existing principles and lessons. Propose neither file until its first
    approved entry.
-5. Run the repository validator when it exists:
-
-   ```bash
-   scripts/verify_vault.py --format compact
-   ```
-
+5. Run the [vault verifier](#verify-and-reorder-workflow) when available.
 6. If the script is unavailable or unsuitable, inspect the shape directly.
    Report the evidence used for every proposed path.
 7. Build the proposal. Include exact paths and layout evidence.
@@ -70,10 +65,10 @@ Layout declaration:
 - <AGENTS.local.md or AGENTS.md>: link [Artifact placement](<relative-link>)
 
 PRINCIPLES.md:
-- Not proposed. No approved first principle.
+- <approved first principle and path, or reason for omission>
 
 LESSONS.md:
-- Not proposed. No approved first lesson.
+- <approved first lesson and path, or reason for omission>
 
 Excluded setup:
 - No setup markers.
@@ -84,17 +79,9 @@ Approval needed:
 Approve this exact batch before any write.
 ```
 
-The proposal must use exact repository-relative paths. It must identify existing
-and missing paths. It must never propose:
-
-- The repository root as a project.
-- A `knowledge/` wrapper.
-- A third project level.
-- Setup markers or automatic migration.
-- Automatic upgrades.
-- Rollback machinery in the proposed layout.
-- Empty `PRINCIPLES.md` or `LESSONS.md`.
-- Movement of work content from a domain with projects before approval.
+Use repository-relative paths. Distinguish existing and missing files.
+Include the root map, at least one domain, work-unit README paths, and exclusions.
+Preserve existing native assets and reject empty placeholders.
 
 Use `AGENTS.local.md` for the layout declaration when that file exists.
 Otherwise use root `AGENTS.md`. The declaration must link to the readable
@@ -102,49 +89,30 @@ Otherwise use root `AGENTS.md`. The declaration must link to the readable
 
 ## Prepare idempotency
 
-Prepare is repeatable.
+Compare the detected paths and evidence with the applied layout. When they
+match and inputs are unchanged, return the following without writing a marker,
+checkpoint, or queue entry.
 
-1. Record the detected paths and evidence.
-2. Compare that state with the already applied layout.
-3. If the inputs and evidence are unchanged, return:
-
-   ```text
-   No preparation proposal.
-   No writes.
-   Reason: unchanged inputs and existing layout already match.
-   ```
-
-4. Do not emit setup markers, checkpoint records, or a queue to represent the
-   no-op.
-
-Unchanged inputs mean no evidence, no paths, and no layout changes. Such a
-repeat produces zero proposal and zero writes.
+```text
+No preparation proposal.
+No writes.
+Reason: unchanged inputs and existing layout already match.
+```
 
 ## Verify and reorder workflow
 
 Verification is read-only. It checks and proposes only.
 
-Run the compact report:
+Run the verifier from the skill directory, passing the absolute vault path.
 
 ```bash
-scripts/verify_vault.py --format compact
+python3 scripts/verify_vault.py "<vault-root>"
 ```
-
-Use the options below to reduce output or debug a validator:
-
-```bash
-scripts/verify_vault.py --format compact --summary-only
-scripts/verify_vault.py --format compact --scope <path>
-scripts/verify_vault.py --format compact --max-findings <count>
-scripts/verify_vault.py --format compact --debug
-```
-
-Option behavior:
 
 | Option | Use |
 | --- | --- |
 | `--summary-only` | Return totals and omit the detailed finding list. |
-| `--scope <path>` | Restrict validation to one exact repository path. |
+| `--scope <path>` | Restrict validation to a relative domain or project path. |
 | `--max-findings <count>` | Limit the compact findings returned. |
 | `--debug` | Add validator diagnostics when a result is unclear. |
 
@@ -160,7 +128,7 @@ Verification order:
 4. Check the link target, not the graph or generated copy.
 5. Run the validator and inspect any defects it reports.
 6. Produce exact defects and a read-only reorganization proposal.
-7. Wait for explicit approval before moving or changing any file.
+7. End verification without writes. Any correction requires a separate approved batch.
 
 ## Verification defect checklist
 
@@ -188,7 +156,6 @@ Report every applicable defect.
 - [ ] Domain-without-project README front matter contains `status`.
 - [ ] Status is `active`, `paused`, or `closed`.
 - [ ] `NOW.md` exists only in active work units.
-- [ ] `NOW.md` is absent from closed work units.
 - [ ] `last_verified` is valid and not stale for checked durable analyses.
 - [ ] `GLOSSARY.md` is not empty if it exists.
 - [ ] `PRINCIPLES.md` and `LESSONS.md` do not exist when empty.
@@ -395,11 +362,11 @@ script. Never manually edit the generated copy.
 
 ## Correction and removal decision matrix
 
-| Situation | Traceable replacement | True deletion | Local note removal of one source-backed fact (Q44) | Post-manual-deletion audit (Q40) |
+| Situation | Traceable replacement | True deletion | Local note removal of one source-backed fact | Post-manual-deletion audit |
 | --- | --- | --- | --- | --- |
-| Keep old version | Yes | No | Not necessary if one local note only removes | No recreation |
+| Keep old version | Yes | No | No separate version for a local omission | No recreation |
 | Add forward and backward links | Yes | No | When replacing or correcting a reference | Report detectable residues only |
-| Accepted decision body or number | Never change | Protected; do not delete | Do not change an accepted decision unless an approved replacement is used | Do not restore or present withdrawn data as current |
+| Accepted decision body or number | Never change | Protected; do not delete | Keep the accepted record intact and link any approved successor | Do not restore or present withdrawn data as current |
 | Original source | Keep protected | Keep protected | Keep source; correct the reference if needed | Report if source support was lost or remains |
 | `archive/` copy | Optional | Never | No archive copy for true deletion | Never recreate deleted content |
 | Other sources support same fact | Keep fact and explain scope | Stop if protected or unverifiable copies prevent erasure | Remove only the unsupported local presentation; fact may remain elsewhere | Report unsupported claims and remaining supporting sources |
@@ -466,7 +433,7 @@ Stop if a protected source or an unverifiable copy prevents defensible erasure.
 Do not claim complete deletion without proof. Verify remaining links after
 approved changes and report residues.
 
-## Manual deletion after Q40
+## Manual deletion audit
 
 An agent does not undo a manual deletion.
 
@@ -487,33 +454,18 @@ agent must not claim it found every residue.
 
 ## Manual Graphify preflight
 
-Graphify is a manual, separate workflow. It never runs automatically.
-
-Run preflight from inside the work unit:
-
-```bash
-scripts/graphify_preflight.py <work-unit> --format compact
-```
-
-Useful options:
+Warn that note text will go to a language model. Obtain manual-run consent
+and check the work unit's `.graphifyignore`. From the skill directory, pass
+the absolute work-unit path to the read-only helper.
 
 ```bash
-scripts/graphify_preflight.py <work-unit> --format compact --list-all
-scripts/graphify_preflight.py <work-unit> --format compact --confidential offers/
-scripts/graphify_preflight.py <work-unit> --format compact --debug
+python3 scripts/graphify_preflight.py "<work-unit>" --list-all
 ```
 
-Before preflight:
-
-1. Warn the user that note text will be sent to a language model.
-2. Confirm manual run consent.
-3. Check the work unit `.graphifyignore`.
-4. Verify effective file selection, not only ignore-file presence.
-5. List every selected file when the output supports `--list-all`.
-6. Stop if excluded, confidential, data, or generated content cannot be proven
-   absent.
-
-Never use Obsidian export. Obsidian reads Markdown directly.
+Repeat `--confidential <pattern>` to identify sensitive paths.
+A match in the selection blocks the run. `--max-files <count>` limits the
+preview only. Show the complete selection and check the [hard stops](#graphify-hard-stops)
+before requesting approval for submission.
 
 ## Graph state semantics
 

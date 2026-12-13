@@ -5,7 +5,9 @@ from pathlib import Path
 
 import yaml
 
-FENCED_BLOCK_PATTERN = re.compile(r"^`{3}[^\n]*\n.*?^`{3}[ \t]*$", re.MULTILINE | re.DOTALL)
+FENCED_BLOCK_PATTERN = re.compile(
+    r"^`{3}[^\n]*\n.*?^`{3}[ \t]*$", re.MULTILINE | re.DOTALL
+)
 FRONTMATTER_PATTERN = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?", re.DOTALL)
 
 

@@ -29,52 +29,29 @@ The repository root is the only vault. It is never a project.
 
 ### Scenario A: single-domain workspace
 
-Use this shape when a domain has no `projects/` directory. The domain is the
-work unit.
+Without `projects/`, the domain itself owns all work. The root holds the
+map and shared knowledge. This active domain can have its own local graph.
 
 ```text
-billing-platform/
+domains/billing-ops/
 ├── README.md
-├── AGENTS.md
-├── PRINCIPLES.md
-├── LESSONS.md
-├── docs/
-│   └── adr/
-│       └── 0001-billing-ownership.md
-├── tmp/
-└── domains/
-    └── billing-ops/
-        ├── README.md
-        ├── NOW.md
-        ├── GLOSSARY.md
-        ├── cost-review.md
-        ├── sources/
-        │   └── 2026-12-01-invoice-export.csv
-        ├── specs/
-        │   └── quarter-close/
-        │       └── spec.md
-        ├── issues/
-        │   └── export-lag.md
-        ├── docs/
-        │   └── adr/
-        │       └── 0001-retain-quarterly-export.md
-        ├── generated/
-        ├── archive/
-        ├── .graphifyignore
-        └── graphify-out/
-            ├── graph.json
-            ├── graph.html
-            └── GRAPH_REPORT.md
+├── NOW.md
+├── GLOSSARY.md
+├── cost-review.md
+├── sources/2026-12-01-invoice-export.csv
+├── specs/quarter-close/spec.md
+├── issues/export-lag.md
+├── docs/adr/0001-retain-quarterly-export.md
+├── generated/
+├── archive/
+├── .graphifyignore
+└── graphify-out/
 ```
-
-`domains/billing-ops/` owns sources, analyses, specifications, issues, and
-active-state records. `NOW.md` remains only because this work unit is active.
-The root does not hold work content.
 
 ### Scenario B: multi-domain workspace
 
-This domain has no projects. This other domain has shared knowledge and one
-heavy project.
+`cloud-finops` works directly in its domain. `platform-network` keeps shared
+knowledge in the domain and delegates work to its project.
 
 ```text
 cloud-strategy/
@@ -153,59 +130,29 @@ ADR decisions, and its own graph.
 
 ### Scenario C: software repository
 
-Native repository paths remain in place. The `domains/` tree holds navigation
-and work records only.
+Keep application code, tests, generators, and CI in place. The project owns
+the specification, source evidence, and generated results. This excerpt
+shows where the native paths and knowledge records meet.
 
 ```text
 gateway-service/
-├── README.md
-├── AGENTS.md
-├── PRINCIPLES.md
-├── LESSONS.md
-├── src/
-│   └── api/
-├── tests/
-│   └── api/
-├── scripts/
-│   └── build_scorecard.py
-├── .github/
-│   └── workflows/
-│       └── ci.yml
-├── docs/
-│   └── adr/
-│       └── 0001-api-contract.md
-├── tmp/
-└── domains/
-    └── platform-api/
+├── src/api/
+├── tests/api/
+├── scripts/build_scorecard.py
+├── .github/workflows/ci.yml
+├── docs/adr/0001-api-contract.md
+└── domains/platform-api/
+    ├── README.md
+    ├── docs/adr/0001-versioning.md
+    └── projects/request-routing/
         ├── README.md
-        ├── GLOSSARY.md
-        ├── PRINCIPLES.md
-        ├── LESSONS.md
-        ├── docs/
-        │   └── adr/
-        │       └── 0001-versioning.md
-        └── projects/
-            └── request-routing/
-                ├── README.md
-                ├── NOW.md
-                ├── sources/
-                │   └── 2026-12-01-routing-brief.md
-                ├── specs/
-                │   └── route-policy/
-                │       └── spec.md
-                ├── docs/
-                │   └── adr/
-                │       └── 0001-route-fallback.md
-                ├── generated/
-                │   └── route-coverage.md
-                └── archive/
-                    └── 2026-11-15-route-plan.md
+        ├── NOW.md
+        ├── sources/2026-12-01-routing-brief.md
+        ├── specs/route-policy/spec.md
+        ├── docs/adr/0001-route-fallback.md
+        ├── generated/route-coverage.md
+        └── archive/2026-11-15-route-plan.md
 ```
-
-Do not create a `knowledge/` wrapper, a third project level, or hidden
-dot-folders for human content. Implementation tickets do not replace
-durable specifications. Keep project knowledge in `domains/platform-api/`,
-not in `src/`, `tests/`, `scripts/`, or `.github/`.
 
 ## Fixed and free names
 
@@ -220,7 +167,7 @@ must be introduced in the responsible README.
 | `docs/adr/` | Fixed | Store one numbered decision record per accepted decision. |
 | `_template/` | Fixed collection marker | Live only inside a collection folder. Define required fields and copy it to new items. |
 | `specs/` | Fixed optional | Create inside a work unit only when it uses local specifications. |
-| `issues/` | Fixed optional | Create inside a work unit only when it uses local tickets. |
+| `issues/` | Fixed optional | Store durable incoming issues in the responsible work unit. Temporary implementation tickets belong under `tmp/.issues/` at the vault root. |
 | `README.md` | Required in every scope | Describe the scope, parent, and children or free content. |
 | `NOW.md` | Conditional in work units | Keep only while `status: active`. Remove or move it when status changes. |
 | `GLOSSARY.md` | Optional | Define terms at the responsible root, domain, or project scope. |
@@ -299,7 +246,7 @@ This domain owns navigation and shared knowledge. Project work stays below
 | [Egress Procurement](projects/egress-procurement/README.md) | active |
 | [Peering Review](projects/peering-review/README.md) | paused |
 
-The [Landing Zone](projects/landing-zone/README.md) project is
+The [Transit Hub](projects/transit-hub/README.md) project is
 `⚠ also in: platform-design`.
 
 ## Shared knowledge
