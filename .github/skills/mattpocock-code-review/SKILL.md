@@ -94,40 +94,33 @@ Reporting them separately stops one axis from masking the other.
 This contract overrides conflicting storage defaults, publication destinations,
 and spec lookup instructions above.
 
-- Read applicable repository policy and `docs/agents/issue-tracker.md` before
-  publishing or locating records. Preserve intentional custom paths and remote
-  workflows; an old standard-default declaration is not a custom exception.
-- Local defaults: specs use `.specs/<area>/<topic>/<feature>/spec.md`;
-  implementation tickets use `tmp/.issues/<area>/<topic>/<feature>/<NN>-<slug>.md`,
-  numbered from `01` per feature, with a link to their durable source.
-  Incoming issues stay durable under `.issues/`; templates stay in
-  `.specs/_templates/` and `.issues/_templates/`.
-- Scope: use the nearest common approved Area/Topic. Omit Topic for Area-wide
-  work and Area for cross-Area work or when no Areas are declared. Keep
-  `Area:` with all affected values and `Topic:` when applicable. Uncertain
-  applicability blocks publication; report it without inventing scope or
-  starting a new interview. Feature directories are leaves, not scope parents;
-  resolve path collisions before writing. Create no empty scope trees.
-- Discovery: recursively scan `.specs/**/spec.md`, configured incoming issue
-  records under `.issues/`, and `tmp/.issues/**/*.md` for configured `Status:`
-  roles. Exclude every `_`-prefixed path segment, templates and examples.
-  Implementation frontiers include only the selected feature's tickets.
-- Retention: keep specs, incoming issues and templates eligible for version
-  control; report conflicting ignore rules. Ticket comments and execution state
-  in `tmp/` are temporary. Requirements and acceptance criteria must already
-  have an authorized durable spec or equivalent source; otherwise propose it
-  and stop until approved. Durable records must not depend on temporary tickets
-  to retain their meaning. Never stage, commit or delete records automatically.
-- Migration: old standard-default records require migration before affected
-  tracker writes, even when a guide still declares the old default. Obtain
-  approval for each source, destination, removal and reference repair, preserve
-  state and content, and retain unique requirements durably before moving
-  implementation tickets into `tmp/`. Without approval, stop affected writes.
-  Read-only operations only report the requirement; unrelated docs stay unblocked.
-  Preserve genuine custom paths and remote trackers; do not modify Wayfinder
-  or plans in `tmp/.plans/`.
-- Readers honor an explicit source reference first, then configured lookup;
-  default spec lookup is recursive under `.specs/`, never inferred from folder
-  existence. Report ambiguous matches. Do not duplicate remote records locally,
-  create `tracker/` or `docs/.specs/`, or copy specs into ticket directories.
+- Read applicable repository policy and any relevant configuration, including
+  `docs/agents/issue-tracker.md` for tracker records when present. Honor explicit
+  references and configured paths or trackers first. Ask before writing when
+  those destinations conflict.
+- For layout adoption, read root `AGENTS.local.md` when present, otherwise
+  root `AGENTS.md`. A directory name or installed skill does not declare adoption.
+- If the selected policy declares the knowledge layout, resolve placement
+  through `internal-v2-knowledge` for the artifact type and responsible scope.
+  Use the policy's placement reference or read the available skill's
+  **Artifact placement** section directly when invocation is unavailable.
+  If the contract or scope cannot be resolved, report the gap before writing.
+- If no policy declares the layout, use the local defaults below without
+  requiring a knowledge skill.
+- Without a configured tracker or adopted knowledge layout, use local
+  Markdown without running Setup. Setup must record existing placement
+  references and tracker choices before proposing any new configuration.
+  Store specs at `.specs/<feature>/spec.md`, incoming issues at
+  `.issues/<slug>.md`, and implementation tickets at
+  `tmp/.issues/<feature>/<NN>-<slug>.md`. Insert the declared Area and Topic
+  before the feature for specs and tickets when they apply. In the local
+  fallback, use the requested triage role as `Status:` when no labels are
+  configured.
+- Search the selected destinations for existing records, recursively within
+  the default spec directory for local fallback. Exclude templates, examples
+  and paths with underscore-prefixed segments. Report ambiguous matches.
+- Start ticket numbering at `01` per feature. Link each ticket to the approved
+  durable spec or equivalent source for requirements and acceptance criteria.
+  Preserve record bodies, numbers and references. Do not stage, commit, delete,
+  move or duplicate existing records automatically.
 <!-- local-sync:spec-tracker-paths:end -->

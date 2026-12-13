@@ -713,6 +713,9 @@ _MATTPOCOCK_TRACKER_SKILLS = frozenset(
 _MATTPOCOCK_TRACKER_PATH_RE = re.compile(
     r"(?<![A-Za-z0-9_./-])(?:\./)?(?:\.scratch|tracker)/"
 )
+_MATTPOCOCK_WAYFINDING_PATH_RE = re.compile(
+    r"(?<![A-Za-z0-9_./-])(?:\./)?(?:\.scratch|\.issues|tracker)/"
+)
 _MATTPOCOCK_SPEC_PATH_RE = re.compile(
     r"""(?<![A-Za-z0-9_./-])(?:\./)?(?:tmp/)?\.issues/(?P<feature>[^\s/`"']+(?:/[^\s/`"']+){0,2})/spec\.md"""
     r"(?![A-Za-z0-9_.-])"
@@ -734,43 +737,38 @@ _SPEC_TRACKER_RE = re.compile(
     re.escape(_SPEC_TRACKER_START) + r".*?" + re.escape(_SPEC_TRACKER_END),
     re.DOTALL,
 )
-_SPEC_TRACKER_BODY = """\
-- Read applicable repository policy and `docs/agents/issue-tracker.md` before
-  publishing or locating records. Preserve intentional custom paths and remote
-  workflows; an old standard-default declaration is not a custom exception.
-- Local defaults: specs use `.specs/<area>/<topic>/<feature>/spec.md`;
-  implementation tickets use `tmp/.issues/<area>/<topic>/<feature>/<NN>-<slug>.md`,
-  numbered from `01` per feature, with a link to their durable source.
-  Incoming issues stay durable under `.issues/`; templates stay in
-  `.specs/_templates/` and `.issues/_templates/`.
-- Scope: use the nearest common approved Area/Topic. Omit Topic for Area-wide
-  work and Area for cross-Area work or when no Areas are declared. Keep
-  `Area:` with all affected values and `Topic:` when applicable. Uncertain
-  applicability blocks publication; report it without inventing scope or
-  starting a new interview. Feature directories are leaves, not scope parents;
-  resolve path collisions before writing. Create no empty scope trees.
-- Discovery: recursively scan `.specs/**/spec.md`, configured incoming issue
-  records under `.issues/`, and `tmp/.issues/**/*.md` for configured `Status:`
-  roles. Exclude every `_`-prefixed path segment, templates and examples.
-  Implementation frontiers include only the selected feature's tickets.
-- Retention: keep specs, incoming issues and templates eligible for version
-  control; report conflicting ignore rules. Ticket comments and execution state
-  in `tmp/` are temporary. Requirements and acceptance criteria must already
-  have an authorized durable spec or equivalent source; otherwise propose it
-  and stop until approved. Durable records must not depend on temporary tickets
-  to retain their meaning. Never stage, commit or delete records automatically.
-- Migration: old standard-default records require migration before affected
-  tracker writes, even when a guide still declares the old default. Obtain
-  approval for each source, destination, removal and reference repair, preserve
-  state and content, and retain unique requirements durably before moving
-  implementation tickets into `tmp/`. Without approval, stop affected writes.
-  Read-only operations only report the requirement; unrelated docs stay unblocked.
-  Preserve genuine custom paths and remote trackers; do not modify Wayfinder
-  or plans in `tmp/.plans/`.
-- Readers honor an explicit source reference first, then configured lookup;
-  default spec lookup is recursive under `.specs/`, never inferred from folder
-  existence. Report ambiguous matches. Do not duplicate remote records locally,
-  create `tracker/` or `docs/.specs/`, or copy specs into ticket directories."""
+_ARTIFACT_PLACEMENT = """\
+- Read applicable repository policy and any relevant configuration, including
+  `docs/agents/issue-tracker.md` for tracker records when present. Honor explicit
+  references and configured paths or trackers first. Ask before writing when
+  those destinations conflict.
+- For layout adoption, read root `AGENTS.local.md` when present, otherwise
+  root `AGENTS.md`. A directory name or installed skill does not declare adoption.
+- If the selected policy declares the knowledge layout, resolve placement
+  through `internal-v2-knowledge` for the artifact type and responsible scope.
+  Use the policy's placement reference or read the available skill's
+  **Artifact placement** section directly when invocation is unavailable.
+  If the contract or scope cannot be resolved, report the gap before writing.
+- If no policy declares the layout, use the local defaults below without
+  requiring a knowledge skill."""
+_SPEC_TRACKER_BODY = f"""\
+{_ARTIFACT_PLACEMENT}
+- Without a configured tracker or adopted knowledge layout, use local
+  Markdown without running Setup. Setup must record existing placement
+  references and tracker choices before proposing any new configuration.
+  Store specs at `.specs/<feature>/spec.md`, incoming issues at
+  `.issues/<slug>.md`, and implementation tickets at
+  `tmp/.issues/<feature>/<NN>-<slug>.md`. Insert the declared Area and Topic
+  before the feature for specs and tickets when they apply. In the local
+  fallback, use the requested triage role as `Status:` when no labels are
+  configured.
+- Search the selected destinations for existing records, recursively within
+  the default spec directory for local fallback. Exclude templates, examples
+  and paths with underscore-prefixed segments. Report ambiguous matches.
+- Start ticket numbering at `01` per feature. Link each ticket to the approved
+  durable spec or equivalent source for requirements and acceptance criteria.
+  Preserve record bodies, numbers and references. Do not stage, commit, delete,
+  move or duplicate existing records automatically."""
 _SPEC_TRACKER_CONTRACT = f"""\
 {_SPEC_TRACKER_START}
 ## Local specification and tracker paths
@@ -781,16 +779,13 @@ and spec lookup instructions above.
 {_SPEC_TRACKER_BODY}
 {_SPEC_TRACKER_END}"""
 _LOCAL_TRACKER_INTRO = """\
-Keep requirements in durable `.specs/`, incoming issues and reusable templates
-in durable `.issues/`, and implementation tickets in disposable `tmp/.issues/`."""
+Use the repository's placement contract for local specs, incoming issues and
+temporary implementation tickets. Where no placement is configured, use the
+local defaults below."""
 _LOCAL_TRACKER_CONVENTIONS = """\
-- Specs: `.specs/<area>/<topic>/<feature>/spec.md`.
-- Implementation tickets: `tmp/.issues/<area>/<topic>/<feature>/<NN>-<slug>.md`,
-  numbered from `01` per feature; link each ticket to its durable source.
-- Omit Topic for Area-wide work and Area for cross-Area work or no declared
-  Areas. Use only approved scopes; never invent an Area or Topic.
-- Incoming issues keep their configured durable home under `.issues/`.
-  Templates stay in `.specs/_templates/` and `.issues/_templates/`.
+- For local defaults, use `.specs/<feature>/spec.md`, `.issues/<slug>.md`,
+  and `tmp/.issues/<feature>/<NN>-<slug>.md`. Insert declared Area and Topic
+  before the feature for specs and tickets when they apply.
 - Use configured `Status:` roles and append comments under `## Comments`."""
 _MATTPOCOCK_GRILL_ME_SKILL = "grill-me"
 _MATTPOCOCK_GRILL_WITH_DOCS_BODY = """
@@ -801,15 +796,16 @@ boundary cases during the interview. Keep tentative answers in chat.
 
 ## Documentation
 
-After the user confirms shared understanding, use `/internal-knowledge` to
-identify the canonical glossary or legacy context and any warranted ADR.
-Let it resolve the repository layout and apply its authoring checks.
-Show the exact files and proposed changes. Write only the explicitly
-approved batch; agreement on the design does not authorize file changes.
+After the user confirms shared understanding, use the applicable Matt Pocock
+skill directly: `/mattpocock-to-spec` for specifications,
+`/mattpocock-to-tickets` for implementation tickets, and
+`/mattpocock-domain-modeling` for glossaries and decisions. If the agent cannot
+invoke a named skill, read its available `SKILL.md` and apply its instructions.
+Use the applicable skill's placement rules to resolve the proposed paths.
 
-If `/internal-knowledge` is unavailable or its checks block a write, report
-why and keep the resolved content in chat. Do not start a migration, create
-an alternate glossary, or write a separate interview checkpoint.
+Show the exact files and proposed changes. Write only the explicitly approved
+batch; agreement on the design does not authorize file changes. Do not migrate
+existing records or write a separate interview checkpoint.
 """
 _MATTPOCOCK_GRILL_ME_SCOPE_CONVERGENCE_START = (
     "<!-- local-sync:grill-me-scope-convergence:start -->"
@@ -887,15 +883,11 @@ _DOMAIN_KNOWLEDGE_CONTRACT = f"""\
 This contract overrides conflicting placement, inference, creation, and inline
 writing instructions above and in [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md).
 
-- Resolve ownership first: read the repository's declared Area and Topic and
-  follow their exact entry in `GLOSSARY-MAP.md`. Resolve links relative to the
-  map, not by guessing directory names. Topic names are not globally unique:
-  the same Topic in two Areas has two distinct owners.
-- Missing or ambiguous owner: ask before any dependent write when the map,
-  Area, Topic, or linked glossary is missing, ambiguous, or contradictory.
-  Never invent an Area, Topic, or root glossary as a fallback. Use a root
-  `GLOSSARY.md` only when the repository explicitly declares it canonical.
-  Preserve declared legacy homes without migration or duplicate definitions.
+{_ARTIFACT_PLACEMENT}
+- In local fallback, follow explicit glossary map entries, resolving their
+  links relative to the map. Preserve existing legacy glossary homes. With no
+  declared map or existing home, use `GLOSSARY.md` at the repository root.
+  Ask before writing when a declared map has missing or ambiguous ownership.
 - Obtain write approval: show the exact files and proposed changes, then
   obtain explicit approval for that bounded batch before creating or editing
   a glossary, map, or ADR. Agreement on terminology or shared understanding is
@@ -909,11 +901,10 @@ writing instructions above and in [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md).
   `Status: placeholder` while required content remains incomplete. Remove the
   notice only when the glossary is substantively complete and that promotion
   is part of the approved batch. Add only resolved, authorized terms; never
-  invent definitions to fill a placeholder.
-- Keep ADRs central: create new records only in `docs/adr/`, including
-  Area-scoped decisions. Follow [ADR-FORMAT.md](./ADR-FORMAT.md), use the
-  repository's ADR format and required Area metadata, and keep one central
-  numbering sequence. Do not create context-local or Area-local ADR folders.
+  invent definitions to fill a placeholder. New documents do not use managed
+  region markers; preserve existing custom content and markers when present.
+- Use [ADR-FORMAT.md](./ADR-FORMAT.md) for placement and numbering. The
+  local default directory is `docs/adr/` at the repository root.
 {_DOMAIN_KNOWLEDGE_END}"""
 _DOMAIN_ADR_START = "<!-- local-sync:domain-adr-format:start -->"
 _DOMAIN_ADR_END = "<!-- local-sync:domain-adr-format:end -->"
@@ -927,15 +918,15 @@ _DOMAIN_ADR_CONTRACT = f"""\
 
 This contract overrides conflicting format or metadata guidance above.
 
-- Read `docs/adr/README.md` and the repository's declared ADR template or
-  existing convention first. Preserve its headings, metadata, status,
-  language, and section order. Use the minimal template above only when the
-  repository has no established ADR format.
-- When the declared layout requires it, include `Area: <area>` in the body;
-  name all affected Areas for a cross-Area decision.
-- Create every new ADR in `docs/adr/`. Scan that central directory for the
-  highest existing number and increment it; never restart numbering per Area
-  or Topic, or create a local ADR folder. Do not migrate legacy records.
+{_ARTIFACT_PLACEMENT}
+- The local fallback is repository-root `docs/adr/`. Follow the established
+  filename convention or use `<NNNN>-<slug>.md` in the resolved directory.
+- Read the resolved directory's `README.md`, template or existing convention.
+  Preserve its headings, metadata, status, language and section order. Use the
+  minimal template above only when the scope has no established ADR format.
+- Number new records within the resolved directory without changing
+  existing decision bodies or numbers. Do not create duplicate records or
+  migrate existing decisions.
 - Before any write, obtain explicit approval for the proposed files and
   changes. Agreement on a decision alone does not authorize recording it.
 {_DOMAIN_ADR_END}"""
@@ -1331,6 +1322,13 @@ def _normalize_local_tracker_template(content: str) -> str:
             "Unrecognized local tracker template: expected one title and "
             "one conventions section and one publication section."
         )
+    content = re.sub(
+        r"(?ms)^## Wayfinding operations\n.*?(?=^## |\Z)",
+        lambda match: _MATTPOCOCK_WAYFINDING_PATH_RE.sub(
+            "tmp/.wayfinder/", match[0]
+        ),
+        content,
+    )
     return content.rstrip() + "\n"
 
 

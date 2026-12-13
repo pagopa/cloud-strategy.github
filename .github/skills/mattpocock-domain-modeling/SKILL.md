@@ -77,15 +77,23 @@ If any of the three is missing, skip the ADR. Use the format in [ADR-FORMAT.md](
 This contract overrides conflicting placement, inference, creation, and inline
 writing instructions above and in [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md).
 
-- Resolve ownership first: read the repository's declared Area and Topic and
-  follow their exact entry in `GLOSSARY-MAP.md`. Resolve links relative to the
-  map, not by guessing directory names. Topic names are not globally unique:
-  the same Topic in two Areas has two distinct owners.
-- Missing or ambiguous owner: ask before any dependent write when the map,
-  Area, Topic, or linked glossary is missing, ambiguous, or contradictory.
-  Never invent an Area, Topic, or root glossary as a fallback. Use a root
-  `GLOSSARY.md` only when the repository explicitly declares it canonical.
-  Preserve declared legacy homes without migration or duplicate definitions.
+- Read applicable repository policy and any relevant configuration, including
+  `docs/agents/issue-tracker.md` for tracker records when present. Honor explicit
+  references and configured paths or trackers first. Ask before writing when
+  those destinations conflict.
+- For layout adoption, read root `AGENTS.local.md` when present, otherwise
+  root `AGENTS.md`. A directory name or installed skill does not declare adoption.
+- If the selected policy declares the knowledge layout, resolve placement
+  through `internal-v2-knowledge` for the artifact type and responsible scope.
+  Use the policy's placement reference or read the available skill's
+  **Artifact placement** section directly when invocation is unavailable.
+  If the contract or scope cannot be resolved, report the gap before writing.
+- If no policy declares the layout, use the local defaults below without
+  requiring a knowledge skill.
+- In local fallback, follow explicit glossary map entries, resolving their
+  links relative to the map. Preserve existing legacy glossary homes. With no
+  declared map or existing home, use `GLOSSARY.md` at the repository root.
+  Ask before writing when a declared map has missing or ambiguous ownership.
 - Obtain write approval: show the exact files and proposed changes, then
   obtain explicit approval for that bounded batch before creating or editing
   a glossary, map, or ADR. Agreement on terminology or shared understanding is
@@ -99,9 +107,8 @@ writing instructions above and in [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md).
   `Status: placeholder` while required content remains incomplete. Remove the
   notice only when the glossary is substantively complete and that promotion
   is part of the approved batch. Add only resolved, authorized terms; never
-  invent definitions to fill a placeholder.
-- Keep ADRs central: create new records only in `docs/adr/`, including
-  Area-scoped decisions. Follow [ADR-FORMAT.md](./ADR-FORMAT.md), use the
-  repository's ADR format and required Area metadata, and keep one central
-  numbering sequence. Do not create context-local or Area-local ADR folders.
+  invent definitions to fill a placeholder. New documents do not use managed
+  region markers; preserve existing custom content and markers when present.
+- Use [ADR-FORMAT.md](./ADR-FORMAT.md) for placement and numbering. The
+  local default directory is `docs/adr/` at the repository root.
 <!-- local-sync:domain-knowledge:end -->

@@ -385,6 +385,15 @@ def test_normalization_restores_spec_tracker_contract(
     assert content.endswith(end + "\n")
     assert "Obsolete storage rules." not in content
     assert "New upstream guidance must survive." in content
+    for destination in (
+        ".specs/<feature>/spec.md",
+        ".issues/<slug>.md",
+        "tmp/.issues/<feature>/<NN>-<slug>.md",
+    ):
+        assert f"`{destination}`" in content
+    assert "`internal-v2-knowledge`" in content
+    assert "Artifact placement" in content
+    assert "domains/<domain>" not in content
     published = (repo_root / local).read_text(encoding="utf-8")
     assert content[content.index(start):] == published[published.index(start):]
     assert neighbor.read_text(encoding="utf-8") == "Use custom/tasks/ and custom/specs/.\n"
@@ -406,6 +415,12 @@ def test_normalization_produces_unambiguous_local_tracker_template(
     original = (
         bundle / "tests/evaluation/fixtures/upstream-local-tracker-template.md"
     ).read_text(encoding="utf-8")
+    original = original.replace(
+        "Keep the upstream blocking and frontier instructions.",
+        "Map: `.scratch/<effort>/map.md`.\n"
+        "Child ticket: `.scratch/<effort>/issues/NN-<slug>.md`.\n"
+        "Frontier: scan `.scratch/<effort>/issues/`.\n",
+    )
     if changed_wording:
         original = original.replace(
             "Issues and specs are stored together under `tracker/`.",
@@ -1536,9 +1551,12 @@ def test_normalization_restores_grill_with_docs_workflow(
         repo_root / local
     ).read_text(encoding="utf-8").split("---", 2)[2]
     assert "/grill-me" in content
-    assert "/internal-knowledge" in content
+    assert "/mattpocock-domain-modeling" in content
+    assert "/mattpocock-to-spec" in content
+    assert "/mattpocock-to-tickets" in content
+    assert "internal-knowledge" not in content
     assert '"grilling"' not in content
-    assert "domain-modeling" not in content
+    assert '"domain-modeling"' not in content
     assert yaml.safe_load(content.split("---", 2)[1]) == {
         "disable-model-invocation": True,
         "name": "mattpocock-grill-with-docs",
@@ -1597,6 +1615,11 @@ def test_normalization_restores_domain_knowledge_contracts(
         assert "└── docs/adr/" not in content
         assert "│   └── adr/" in content
         assert "Use `GLOSSARY-FORMAT.md`." in content
+        assert "`GLOSSARY.md` at the repository root" in content
+    assert "`docs/adr/`" in content
+    assert "`internal-v2-knowledge`" in content
+    assert "Artifact placement" in content
+    assert "domains/<domain>" not in content
     assert neighbor.read_text(encoding="utf-8") == neighbor_text
     assert unmanaged.read_text(encoding="utf-8") == original
     assert normalize_candidate(resources, candidate) == ()
@@ -2414,8 +2437,11 @@ def test_grill_with_docs_normalizes_to_mattpocock_wrapper_delegating_to_grill_me
     content = wrapper.read_text(encoding="utf-8")
     assert "name: mattpocock-grill-with-docs" in content
     assert "/grill-me" in content
-    assert "/internal-knowledge" in content
-    assert "/mattpocock-domain-modeling" not in content
+    assert "/mattpocock-domain-modeling" in content
+    assert "/mattpocock-to-spec" in content
+    assert "/mattpocock-to-tickets" in content
+    assert "internal-knowledge" not in content
+    assert "/internal-v2-knowledge" not in content
     assert "/grilling" not in content
     assert "/mattpocock-grill-with-docs session" not in content
 

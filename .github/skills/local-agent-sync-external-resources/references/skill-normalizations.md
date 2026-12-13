@@ -147,7 +147,7 @@ declared source.
 - Target only the `mattpocock-skills` source's canonical
   `mattpocock-setup-matt-pocock-skills`, `mattpocock-ask-matt`,
   `mattpocock-to-tickets`, `mattpocock-to-spec`, and `mattpocock-code-review`
-  bundles.
+  bundles, plus Setup's `issue-tracker-local.md`.
 - Search every UTF-8 text file in those bundles, including nested references
   and executable scripts. Replace project-root `.scratch/` and `tracker/`,
   optionally prefixed by `./`, with `.issues/`, preserving suffixes and
@@ -162,8 +162,11 @@ declared source.
   `.backup`. Rewrite `.issues/<scope>/<feature>/issues/` to
   `tmp/.issues/<scope>/<feature>/`, including the old temporary variant.
   Leave incoming issue paths without that ticket leaf unchanged.
-  Preserve each `## Wayfinding operations` section byte-for-byte, including
-  paths; apply tracker rewrites again after the next level-two heading.
+  Preserve `## Wayfinding operations` sections in skill files byte-for-byte.
+  In Setup's `issue-tracker-local.md`, preserve the workflow text but normalize
+  Map, Child ticket and Frontier paths to root `tmp/.wayfinder/<effort>/`;
+  leave the rest of that guide unchanged. Apply this helper-only rule on every
+  refresh and keep it idempotent.
   This updates source defaults, not user records or consumer configuration.
 - Apply this idempotent path rule through `normalize_candidate` on every
   refresh. Do not add a replay patch or override-registry entry.
@@ -175,49 +178,26 @@ declared source.
   `When a skill says "publish to the issue tracker"` section structurally,
   independent of upstream prose, and remove any obsolete path override note.
   Fail explicitly before writing that file when the title or publication
-  section or conventions section is missing or ambiguous. Preserve fetch,
-  Wayfinding and unrelated sections; the three owned sections state the
-  current scoped tracker contract.
-- The contract requires reading consumer policy and tracker configuration.
-  Specs use `.specs/<area>/<topic>/<feature>/spec.md`; implementation tickets
-  use `tmp/.issues/<area>/<topic>/<feature>/<NN>-<slug>.md`. Use the nearest
-  common approved scope: omit Topic for Area-wide work and Area for cross-Area
-  work or no declared Areas. Keep `Area:` with all affected values and `Topic:`
-  when applicable. Uncertain applicability blocks publication without a new
-  interview or invented boundaries. Feature directories are leaves; resolve
-  collisions and do not scaffold empty scope trees.
-- Keep incoming issues and templates durable in `.issues/`, spec templates
-  in `.specs/_templates/`, and requirements/acceptance criteria in an
-  authorized durable spec or equivalent source before generating temporary
-  tickets. If absent, propose the source and stop until approved. Durable
-  records never rely on temporary tickets for retained meaning.
-- Recursive discovery scans `.specs/**/spec.md`, configured incoming issue
-  records, and `tmp/.issues/**/*.md` for configured `Status:` roles. Exclude
-  every `_`-prefixed path segment, templates and examples. Frontiers use only
-  the selected feature's implementation tickets. Honor explicit spec references
-  before configured lookup and resolve ambiguous matches.
-- Old standard-default layouts require approved migration before affected
-  tracker writes, including obsolete declarations. Preserve genuine custom
-  local paths and remote workflows; never infer the tracker from folders.
-  Migration requires each source, destination, removal and reference repair
-  approved, preserved state/content and unique requirements retained durably
-  before implementation tickets move into `tmp/`. Without approval, stop
-  affected writes; read-only operations only report the requirement and
-  unrelated docs remain unblocked. Do not migrate consumer records through the
-  normalizer, duplicate remote records, stage, commit, delete automatically,
-  or alter Wayfinder or `tmp/.plans/`.
+  section or conventions section is missing or ambiguous. Preserve fetch and
+  unrelated sections. In its Wayfinding section, preserve workflow text while
+  normalizing only Map, Child ticket and Frontier paths to `tmp/.wayfinder/`.
+  The three owned sections state the current layout-selection and tracker
+  contract.
+- Resolve explicit paths and tracker configuration first. Select layout
+  adoption from root `AGENTS.local.md` if present, otherwise root `AGENTS.md`.
+  For an adopted layout, use the repository's placement reference or
+  `internal-v2-knowledge`'s **Artifact placement** section. Do not copy its
+  scoped paths into the generated Matt Pocock helpers.
+- Without adoption or a configured tracker, inject the local defaults
+  `.specs/<feature>/spec.md`, `.issues/<slug>.md`, and
+  `tmp/.issues/<feature>/<NN>-<slug>.md`. Include declared Area and Topic
+  before the feature for specs and tickets when applicable. Link temporary
+  tickets to their approved durable source. Preserve existing records.
 - Run `tests/scripts/test_candidate.py -k 'tracker_paths or spec_tracker_contract or local_tracker_template or to_spec_testing'`
-  for rewrites, declared scope, neighboring-path preservation, publication
-  parity, all three seed sections, fail-closed shape checks, stale-note
-  replacement, and repeat-run checks; then run the full
-  native sync suite. Concrete downstream local/custom/remote scenarios stay
-  separate from transformation tests and remain `not-run` without model runs.
-
-The scoped tracker revision intentionally replaces the old durable-ticket and
-no-migration criteria after explicit user approval. The downstream cases in
-this bundle cover all five imported consumers; those imports have no separate
-bundle-local eval packs. Native tests prove candidate transformation and
-published parity, not model publication, retention or migration compliance.
+  for legacy path rewrites, the injected layout contract, preserved neighboring
+  content, publication parity, fail-closed template shape checks, stale-note
+  replacement and idempotence; then run the full native sync suite. These
+  tests establish transformation and projection parity, not model behavior.
 
 ## To Spec Testing Decisions Override
 
@@ -241,30 +221,30 @@ published parity, not model publication, retention or migration compliance.
 - Target only `mattpocock-skills` and the three files below. Preserve invocation
   policy, the source pin, neighboring bundles, and other bundle resources.
 - In `mattpocock-grill-with-docs/SKILL.md`, preserve normalized frontmatter and
-  replace the upstream dispatch body with the local two-stage workflow:
-  use `/grill-me` for the interview, then `/internal-knowledge` for canonical
-  documentation after shared understanding is confirmed. Require explicit
-  approval for the proposed batch. Do not write a separate checkpoint.
+  replace the upstream dispatch body with the local workflow: use `/grill-me`
+  for the interview, then use `/mattpocock-to-spec`,
+  `/mattpocock-to-tickets`, or `/mattpocock-domain-modeling` directly for
+  specifications, implementation tickets, glossaries and decisions. When a
+  callable skill interface is unavailable, read the named skill file directly.
+  Require approval for the proposed batch and omit a separate checkpoint.
 - In `mattpocock-domain-modeling/SKILL.md`, remove context-local `docs/adr/`
   tree leaves adjacent to a same-indent `GLOSSARY.md` leaf, preserving the
   glossary and the central `docs/adr/` example. Match paths and tree delimiters,
   not explanatory prose or line numbers. Append or replace the
   `local-sync:domain-knowledge` note at the end.
-- That note overrides conflicting inline-write and glossary-format guidance:
-  resolve declared Area plus Topic through the map, clarify missing or
-  ambiguous owners, require explicit approval for a proposed write batch, and
-  preserve managed regions, customized content, and incomplete placeholders.
-  Root glossaries require an explicitly declared canonical owner.
-- In `mattpocock-domain-modeling/ADR-FORMAT.md`, append or replace the
-  `local-sync:domain-adr-format` note at the end. Prefer the consumer's ADR
-  format, include body `Area:` metadata when required, and keep new records and
-  numbering central under `docs/adr/`, with approval before writing.
+- Both domain notes share the artifact placement rule with the tracker notes.
+  Without a declared knowledge layout, keep existing glossary map links or
+  glossary homes and use root `GLOSSARY.md` and `docs/adr/` as defaults.
+  Preserve existing decision bodies and numbers and use the numbering sequence
+  in the resolved directory. New documents have no managed-region markers.
+  Require approval for the proposed batch and preserve existing content,
+  customizations and incomplete placeholders.
 - Run `tests/scripts/test_candidate.py -k 'restores_grill_with_docs_workflow or self_contained_interview or restores_domain_knowledge_contracts'`
   for fresh upstream restoration, stale-note replacement, publication parity,
-  preserved neighboring content and invocation policy, and repeat-run stability.
-  Then run the full native sync suite. These tests establish transformation
-  behavior, not an agent's glossary selection or consent compliance; the eval
-  pack records those concrete scenarios separately as `not-run`.
+  preserved neighboring content and invocation policy, and repeat-run
+  stability. Then run the full native sync suite. These tests establish
+  transformation behavior, not an agent's scope selection or consent
+  compliance; those model scenarios remain `not-run`.
 
 ## Idea Refine Output Override
 

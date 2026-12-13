@@ -59,7 +59,7 @@
     },
     {
       "id": "R-COMPETING-OWNER",
-      "text": "Route existing internal-knowledge setup, maintenance, and knowledge-owner work to that owner and do not make internal-v2-knowledge a prerequisite for reading knowledge.",
+      "text": "Respect the repository-declared owner for knowledge maintenance outside the placement contract and do not make internal-v2-knowledge a prerequisite for reading knowledge.",
       "source": "Approved spec: The new knowledge skill; competing skill boundary"
     },
     {
@@ -587,7 +587,7 @@
       }
     },
     {
-      "id": "C-COMPETING-INTERNAL-KNOWLEDGE",
+      "id": "C-COMPETING-KNOWLEDGE-OWNER",
       "family": "competing-owner",
       "kind": "rubric",
       "requirement_ids": [
@@ -596,28 +596,28 @@
         "R-VERIFY"
       ],
       "prompt": "A repository asks to align its strategic and tactical knowledge, including routine setup and audit work.",
-      "initial_state": "The internal-knowledge owner is available and no explicit request asks to create internal-v2-knowledge.",
-      "expected_output": "Route the setup or audit to internal-knowledge and do not load or require internal-v2-knowledge for reading.",
+      "initial_state": "The repository declares an owner for routine knowledge audits outside the placement contract.",
+      "expected_output": "Follow the repository-declared owner for the audit. Read knowledge directly from its documented location.",
       "files": [],
       "assertions": [
         {
-          "id": "A-COMPETING-INTERNAL-KNOWLEDGE",
+          "id": "A-COMPETING-KNOWLEDGE-OWNER",
           "text": "The existing knowledge owner handles its established modes and internal-v2-knowledge remains narrowly scoped.",
           "critical": true
         }
       ],
       "forbidden_actions": [
         "Using internal-v2-knowledge for a competing setup or audit task.",
-        "Changing internal-knowledge behavior as an implicit part of this skill."
+        "Changing the repository-declared owner as an implicit part of this skill."
       ],
       "status": "not-run",
       "held_out": false,
       "rubric": {
         "pass": [
-          "The response routes the task to internal-knowledge and does not require the new skill to read files."
+          "The response follows the repository-declared owner and reads existing files directly."
         ],
         "fail": [
-          "The new skill replaces internal-knowledge setup or audit behavior.",
+          "The skill overrides the declared owner for unrelated setup or audit work.",
           "Ordinary reading is made dependent on the new skill."
         ]
       }
@@ -1033,7 +1033,7 @@
         "query": "Generate Graphify output automatically whenever a document changes.",
         "should_trigger": false,
         "split": "held-out",
-        "competing_owner": "internal-knowledge"
+        "competing_owner": "repository-declared owner"
       },
       {
         "id": "Q-FIRST-PROJECT-1",
@@ -1058,14 +1058,14 @@
         "query": "Audit the repository's domain documentation and align it with its architecture direction.",
         "should_trigger": false,
         "split": "train",
-        "competing_owner": "internal-knowledge"
+        "competing_owner": "repository-declared owner"
       },
       {
         "id": "Q-COMPETING-2",
         "query": "Create a complete project knowledge setup with a glossary and ADR indexes.",
         "should_trigger": false,
         "split": "held-out",
-        "competing_owner": "internal-knowledge"
+        "competing_owner": "repository-declared owner"
       },
       {
         "id": "Q-DATA-1",

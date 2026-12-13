@@ -16,11 +16,12 @@ accepted decisions.
 - Propose capture, correction, replacement, removal, or redistribution of
   evidence-backed knowledge.
 - Locate existing decisions, principles, lessons, sources, and work units.
+- Resolve an artifact destination for a caller without writing files.
 
 ## When not to use
 
-- Route repository setup, knowledge audits, or alignment to
-  `/internal-knowledge`.
+- Follow the repository's declared owner for knowledge maintenance outside
+  this placement contract.
 - Route Markdown-only wording or Mermaid-only changes to their owning skills.
 - Route code, tests, generators, custom trackers, CI, or Graphify implementation
   to their native owners.
@@ -58,12 +59,41 @@ accepted decisions.
 - Cross-domain specifications and requests have one responsible-unit home.
   If ownership is unclear, ask before writing.
 
+### Artifact placement
+
+A caller provides the artifact type, feature or record slug where relevant,
+and any known owner or source reference. Resolve explicit repository paths
+and trackers first. Use the root, domain and project README maps to identify
+the responsible unit. A project unit is `domains/<domain>/projects/<project>/`.
+A domain without projects is its own unit at `domains/<domain>/`.
+
+| Artifact | Destination |
+| --- | --- |
+| Specification | `<unit>/specs/<feature>/spec.md` |
+| Incoming issue | `<unit>/issues/<slug>.md` |
+| Implementation ticket for a project | `tmp/.issues/<domain>/projects/<project>/<feature>/<NN>-<slug>.md` |
+| Implementation ticket for a domain without projects | `tmp/.issues/<domain>/<feature>/<NN>-<slug>.md` |
+| Glossary | `GLOSSARY.md` at the responsible project, domain or root scope |
+| ADR | `docs/adr/<NNNN>-<slug>.md` at the responsible project, domain or root scope |
+
+Use the root scope for repository-wide terms and cross-cutting decisions. Honor
+the existing numbering and filename convention in the resolved ADR directory.
+Number new implementation tickets from `01` per feature and link them to their
+durable source. Resolve requests across domains to one responsible unit.
+
+Return the destination relative to the repository root, or the configured
+remote tracker, and the evidence for the owner. Ask if ownership is ambiguous.
+Resolution is read-only. The caller handles content, publication and approvals.
+
 ## Prepare
 
 1. Detect the existing root, domains, work units, README files, and exclusions.
 2. Propose the root map, root `AGENTS.md`, at least one domain, work-unit README
    files, and applicable Obsidian and Graphify exclusions.
-3. Include the exact paths and evidence for every proposed change.
+3. Include the exact paths and evidence for every proposed change. In the
+   root layout declaration, link to the readable **Artifact placement**
+   contract. Use `AGENTS.local.md` for the declaration when that file exists,
+   otherwise use `AGENTS.md`.
 4. Propose `PRINCIPLES.md` or `LESSONS.md` only for an approved first entry.
 5. Apply only the explicitly approved batch. If no approval is given, stop.
 

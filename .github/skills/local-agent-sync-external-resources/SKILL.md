@@ -90,11 +90,11 @@ For paths, search the declared target bundle and apply bounded path
 replacements without depending on surrounding prose or line numbers. Record
 the scope, search rule, destination, and checks in the normalization reference
 and candidate normalizer so every later refresh reapplies them.
-The local tracker normalization keeps scoped specs and incoming issues durable,
-and implementation tickets temporary under `tmp/.issues/`. It rewrites legacy
-standard paths only in the five declared Matt Pocock bundles, preserves
-Wayfinding sections, and restores scope, recursive discovery, source retention
-and approved-migration gates. Genuine custom and remote trackers stay unchanged.
+The Matt Pocock placement normalization preserves configured paths and trackers,
+resolves declared knowledge layouts through the read-only artifact placement
+contract, and injects explicit local fallbacks for repositories without that
+layout. The knowledge contract owns scoped destinations.
+Existing records are not moved or migrated.
 The plan-output normalization keeps implementation plans in `tmp/.plans/`
 with one embedded task list and automatic checkpoints. The two retired
 Superpowers plan skills are no longer imported; their authorized callers route

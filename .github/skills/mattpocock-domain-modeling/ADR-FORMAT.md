@@ -51,15 +51,27 @@ If a decision is easy to reverse, skip it: you'll just reverse it. If it's not s
 
 This contract overrides conflicting format or metadata guidance above.
 
-- Read `docs/adr/README.md` and the repository's declared ADR template or
-  existing convention first. Preserve its headings, metadata, status,
-  language, and section order. Use the minimal template above only when the
-  repository has no established ADR format.
-- When the declared layout requires it, include `Area: <area>` in the body;
-  name all affected Areas for a cross-Area decision.
-- Create every new ADR in `docs/adr/`. Scan that central directory for the
-  highest existing number and increment it; never restart numbering per Area
-  or Topic, or create a local ADR folder. Do not migrate legacy records.
+- Read applicable repository policy and any relevant configuration, including
+  `docs/agents/issue-tracker.md` for tracker records when present. Honor explicit
+  references and configured paths or trackers first. Ask before writing when
+  those destinations conflict.
+- For layout adoption, read root `AGENTS.local.md` when present, otherwise
+  root `AGENTS.md`. A directory name or installed skill does not declare adoption.
+- If the selected policy declares the knowledge layout, resolve placement
+  through `internal-v2-knowledge` for the artifact type and responsible scope.
+  Use the policy's placement reference or read the available skill's
+  **Artifact placement** section directly when invocation is unavailable.
+  If the contract or scope cannot be resolved, report the gap before writing.
+- If no policy declares the layout, use the local defaults below without
+  requiring a knowledge skill.
+- The local fallback is repository-root `docs/adr/`. Follow the established
+  filename convention or use `<NNNN>-<slug>.md` in the resolved directory.
+- Read the resolved directory's `README.md`, template or existing convention.
+  Preserve its headings, metadata, status, language and section order. Use the
+  minimal template above only when the scope has no established ADR format.
+- Number new records within the resolved directory without changing
+  existing decision bodies or numbers. Do not create duplicate records or
+  migrate existing decisions.
 - Before any write, obtain explicit approval for the proposed files and
   changes. Agreement on a decision alone does not authorize recording it.
 <!-- local-sync:domain-adr-format:end -->
