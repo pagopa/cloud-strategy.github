@@ -50,9 +50,21 @@ would break those tests. Execute both the contract and its test block; successfu
 compilation alone does not prove the assertions detect those defects.
 
 Use a small controlled defective variant when a test's sensitivity is disputed.
-Keep it in test fixtures or temporary output. Do not introduce a mandatory
-mutation or property-testing dependency. Property-based tests are useful when
-an actual invariant and input domain warrant them and the framework is available.
+Keep it in test fixtures or temporary output.
+
+## Choose tools for an invariant
+
+| Need | Tool and adoption condition |
+| --- | --- |
+| Known boundaries or a small set of cases | Use the existing runner and table-driven cases. |
+| A property across many meaningful inputs | Use [Hypothesis](https://hypothesis.readthedocs.io/en/latest/quickstart.html) with the existing runner when generated cases add coverage. State the invariant and generate inputs from the relevant domain. |
+| Reusable preconditions or postconditions at runtime | Consider [icontract](https://icontract.readthedocs.io/en/latest/introduction.html) when ordinary checks become repetitive. Confirm when checks are enabled under the deployed runtime. |
+| Symbolic search for counterexamples | Consider [CrossHair](https://crosshair.readthedocs.io/en/latest/limitations.html) for a deterministic function with supported operations and an explicit property. A search that finds nothing is inconclusive. |
+| Formal proof of a specified rule | Consider [Nagini](https://github.com/marcoeilers/nagini) when proof is required and the rule fits the supported typed Python subset. |
+
+Add a dependency only when the property, the gap in existing checks, and the
+expected value justify its maintenance. Use the repository's dependency manager
+and lock workflow.
 
 ## Validation and speed
 

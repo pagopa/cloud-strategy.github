@@ -52,6 +52,9 @@ consumer named in the request.
 - Separate domain, service, persistence, transport, or framework concerns when
   separation improves observable coupling, reuse, or testability. Do not impose
   a fixed folder tree or generic catch-all modules without that evidence.
+- Give each shared domain rule one decision point. Pass the input values it
+  needs explicitly, and let its consumers share the decision while owning
+  their own input and output mapping.
 - Keep imported-module logs neutral, structured, or framework-native. Return
   typed results, events, DTOs, or framework responses from core code.
 - Keep human-facing rendering at a CLI adapter boundary and keep JSON, API
@@ -78,11 +81,14 @@ consumer named in the request.
 - Name a representative defect each test detects. Use independent expected
   results and meaningful success, error, and boundary cases; verify invariants
   and effects instead of private structure or coverage percentages.
+- Check existing coverage of the proposed defect at the relevant boundary.
+  Extend an existing case table when the gap is another case of the same rule.
 - Mock true external boundaries. Keep decisions and internal collaborators
   real; isolate mutable state and keep fixtures small with explicit cleanup.
 - Run focused tests first, then relevant integration and declared compatibility
   checks. Measure comparable timings before adding speed machinery or claiming
-  gains. Load [Testing recipes](references/testing.md) when authoring tests.
+  gains. Load [Testing recipes](references/testing.md) when authoring tests
+  or choosing tools for an invariant.
 - Run the repository-declared syntax check, focused native test command, and
   configured linter for changed behavior. For dependency changes, run the
   declared manager's canonical frozen or locked validation.

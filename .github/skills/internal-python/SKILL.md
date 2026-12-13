@@ -72,6 +72,9 @@ linter-owned diagnostics to the configured tooling.
   a new suite when no framework is declared; do not migrate a working suite as
   part of an unrelated change.
 - Name the changed contract and a representative defect each new test detects.
+  Apply the duplication check from /internal-tdd before adding coverage: run
+  an existing check if it detects the defect, extend it for a missing case of
+  the same rule, or add a focused check for a distinct gap.
   Derive expected results independently and cover meaningful success, error,
   and boundary cases. Assert observable results and effects, not private layout.
 - Keep mutable state isolated and mock only true external boundaries. Test pure

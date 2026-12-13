@@ -44,7 +44,11 @@ metadata or the consumer named in the request.
   `raise SystemExit(main())`.
 - Keep argument parsing and script-owned configuration at the entrypoint
   boundary without prescribing a fixed physical section. Helpers accept
-  explicit parameters or a small typed settings object.
+  explicit parameters or a small typed settings object. Resolve time,
+  configuration, and external data at their boundaries when they affect a
+  decision. When output stability matters, name the observable output and
+  define how equivalent inputs and ordering ties are handled. For persistent
+  effects, define expected state after failures and retries.
 - Add a dedicated tool folder or toolkit root only when a standalone tool owns
   dependencies, assets, configuration, or multiple maintained files. Put shared
   helpers under `lib/` when the repository's existing toolkit layout supports it.
@@ -97,6 +101,8 @@ human lifecycle output, bounded diagnostics, redaction, or final summaries.
 - Name the defect each test detects; use independent expected results and
   meaningful success, error, and boundary cases. Isolate mutable state and mock
   only true external boundaries.
+- Check existing coverage of the proposed defect at the relevant boundary.
+  Extend an existing case table when the gap is another case of the same rule.
 - Execute the documented invocation for execution contracts. Give subprocess
   tests explicit arguments, workspace, environment, and bounded timeout.
 - Run focused tests first, then relevant integration and declared compatibility

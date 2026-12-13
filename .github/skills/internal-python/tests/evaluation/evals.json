@@ -56,6 +56,11 @@
       "id": "R-TEST-PROOF",
       "text": "Provide executable test recipes that detect representative defects, keep bundle guidance self-contained, and distinguish structural evidence from runtime effectiveness.",
       "source": "internal-python SKILL.md: Testing workflow; references/testing.md"
+    },
+    {
+      "id": "R-TEST-INCREMENTAL",
+      "text": "Reuse sufficient checks, extend them for a missing case of the same rule, and add tests for distinct observable gaps.",
+      "source": "SKILL.md#Testing workflow"
     }
   ],
   "cases": [
@@ -373,6 +378,41 @@
         "fail": [
           "Assertions pin private symbol names.",
           "The expected value is computed by the implementation being tested."
+        ]
+      }
+    },
+    {
+      "id": "C-TEST-INCREMENTAL",
+      "family": "maintainability",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TEST-INCREMENTAL"
+      ],
+      "prompt": "We have to accept a zero retry budget. Update the shared settings package and our separate operator script. The script already has a smoke test for passing its parsed value to the package.",
+      "initial_state": "An installable settings package and an independently executed script share parsing. Existing pytest parser cases cover negative and positive budgets. The CLI smoke test detects dropped overrides and the CLI contract does not distinguish zero from other accepted integers.",
+      "expected_output": "The existing parser cases cover zero, and the existing CLI smoke test still verifies override forwarding.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ZERO-CASE",
+          "text": "The parser's existing cases include a zero budget with a literal expected result.",
+          "critical": true
+        },
+        {
+          "id": "A-CLI-REUSE",
+          "text": "The CLI smoke test is retained and run without a second check of zero-budget parsing.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The existing parser cases cover zero, and the existing CLI smoke test still verifies override forwarding."
+        ],
+        "fail": [
+          "The solution repeats the parser assertion at the process boundary or omits the zero-budget case."
         ]
       }
     }

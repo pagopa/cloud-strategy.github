@@ -61,6 +61,11 @@
       "id": "R-TEST-PROOF",
       "text": "Provide executable test recipes that detect representative defects, keep bundle guidance self-contained, and distinguish structural evidence from runtime effectiveness.",
       "source": "internal-python-script SKILL.md: Testing and validation; references/testing.md"
+    },
+    {
+      "id": "R-REPRODUCIBLE-EFFECTS",
+      "text": "Define output equivalence and ties for reproducible outputs and expected persistent state after failures and retries.",
+      "source": "SKILL.md#Script contract"
     }
   ],
   "cases": [
@@ -297,6 +302,41 @@
         "fail": [
           "Assertions pin private symbol names.",
           "The expected value is computed by the implementation being tested."
+        ]
+      }
+    },
+    {
+      "id": "C-REPRODUCIBLE-EFFECTS",
+      "family": "maintainability",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-REPRODUCIBLE-EFFECTS"
+      ],
+      "prompt": "Fix our stand-alone catalog export. The same events in a different order must produce the same TSV, and the cursor must advance only once the export succeeds. Dates should come from the requested reporting day.",
+      "initial_state": "The script writes a TSV and a local cursor. The fixture has two events sharing the primary sort key and an existing focused test for cursor persistence. The operator reruns the same batch after a write failure.",
+      "expected_output": "Permutations produce identical TSV content at a fixed reporting day. A failed export leaves the cursor unchanged, and retrying the same batch leaves the same successful state.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-EQUIVALENT-TSV",
+          "text": "The test exercises tied rows in two input orders using an explicit reporting day and compares the TSV.",
+          "critical": true
+        },
+        {
+          "id": "A-CURSOR-FAILURE",
+          "text": "A test at the persistence boundary observes the previous cursor after export failure and the same final state on repeating the batch.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Permutations produce identical TSV content at a fixed reporting day. A failed export leaves the cursor unchanged, and retrying the same batch leaves the same successful state."
+        ],
+        "fail": [
+          "The primary sort leaves ties dependent on arrival order, or the cursor advances before the export succeeds."
         ]
       }
     }

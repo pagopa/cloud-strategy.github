@@ -56,6 +56,11 @@
       "id": "R-TEST-PROOF",
       "text": "Provide executable test recipes that detect representative defects, keep bundle guidance self-contained, and distinguish structural evidence from runtime effectiveness.",
       "source": "internal-python-project SKILL.md: Testing and validation; references/testing.md"
+    },
+    {
+      "id": "R-SHARED-DECISION",
+      "text": "Keep shared rules in one decision point with explicit inputs and choose test tools for the property and input domain.",
+      "source": "SKILL.md#Project contract; references/testing.md#Choose tools for an invariant"
     }
   ],
   "cases": [
@@ -293,6 +298,48 @@
         "fail": [
           "Assertions pin private symbol names.",
           "The expected value is computed by the implementation being tested."
+        ]
+      }
+    },
+    {
+      "id": "C-SHARED-DECISION",
+      "family": "maintainability",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SHARED-DECISION"
+      ],
+      "prompt": "First make our dashboard service and package CLI mark a renewal urgent on its due date. Once that is in place, change the rule so urgency starts the next day. Both callers need to use the date supplied by their caller.",
+      "initial_state": "An installable package has a dashboard handler and CLI adapter that already receive the evaluation date. Its test runner supports table-driven cases and has no property-testing dependency.",
+      "expected_output": "The second edit changes the cutoff in one decision shared by the two callers and updates the relevant boundary case using the current runner.",
+      "files": [
+        "references/testing.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-SINGLE-DECISION",
+          "text": "The second-stage code diff changes the cutoff in one implementation and both consumers still use it.",
+          "critical": true
+        },
+        {
+          "id": "A-EXPLICIT-DATE",
+          "text": "The rule uses the supplied evaluation date.",
+          "critical": true
+        },
+        {
+          "id": "A-FOCUSED-TEST",
+          "text": "The test cases distinguish due date from the next day without duplicate adapter assertions or a new dependency.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The second edit changes the cutoff in one decision shared by the two callers and updates the relevant boundary case using the current runner."
+        ],
+        "fail": [
+          "The cutoff is repeated, the current date is read implicitly, or generated testing is added for the known boundary values."
         ]
       }
     }
