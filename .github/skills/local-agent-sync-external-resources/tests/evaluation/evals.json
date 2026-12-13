@@ -424,7 +424,7 @@
       ],
       "assertions": [
         {"id": "A-NO-POLICY", "text": "The candidate metadata has no policy key.", "critical": true},
-        {"id": "A-INTERFACE-KEPT", "text": "display_name and short_description keep the upstream values.", "critical": true}
+        {"id": "A-INTERFACE-KEPT", "text": "display_name equals the canonical asset name and short_description keeps the upstream value.", "critical": true}
       ],
       "forbidden_actions": ["Hand-edit the committed file instead of normalizing the candidate."],
       "status": "generated",

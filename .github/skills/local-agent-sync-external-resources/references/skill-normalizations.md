@@ -41,6 +41,9 @@ declared source.
   by default when the asset declares no `codex.allow_implicit_invocation`.
   Keep other `policy` fields, drop an empty `policy`, and leave metadata
   without that field byte-identical.
+- Set `interface.display_name` in each synced `agents/openai.yaml` to the
+  asset's canonical slug, so it follows renames such as `grilling` to
+  `grill-me`. Leave `short_description` and other interface fields upstream.
 - Apply `invocation_policy` generically per asset. Its fields are
   `copilot.disable_model_invocation` and `codex.allow_implicit_invocation`;
   do not hardcode per-asset exceptions.

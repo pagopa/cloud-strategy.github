@@ -1406,6 +1406,21 @@ def _codex_display_name(canonical_name: str) -> str:
     return " ".join(word.capitalize() for word in words) or canonical_name
 
 
+def _sync_codex_display_name(content: str, canonical_name: str) -> str:
+    if not content.strip():
+        return content
+    parsed = yaml.safe_load(content)
+    if not isinstance(parsed, dict):
+        return content
+    interface = parsed.get("interface")
+    if not isinstance(interface, dict):
+        return content
+    if interface.get("display_name") == canonical_name:
+        return content
+    interface["display_name"] = canonical_name
+    return yaml.safe_dump(parsed, sort_keys=False)
+
+
 def _ensure_codex_invocation_metadata(
     content: str,
     asset: ManagedAsset,
@@ -1414,7 +1429,7 @@ def _ensure_codex_invocation_metadata(
 ) -> str:
     if not content.strip():
         return _CODEX_METADATA_TEMPLATE.format(
-            display_name=_codex_display_name(asset.canonical_name),
+            display_name=asset.canonical_name,
             short_description=(
                 short_description or _codex_display_name(asset.canonical_name)
             ),
@@ -1737,11 +1752,14 @@ def normalize_candidate(
                 if metadata_path.exists()
                 else ""
             )
-            metadata = _ensure_codex_invocation_metadata(
-                original_metadata,
-                asset,
-                asset.invocation_policy.codex_allow_implicit_invocation,
-                asset.invocation_policy.codex_short_description,
+            metadata = _sync_codex_display_name(
+                _ensure_codex_invocation_metadata(
+                    original_metadata,
+                    asset,
+                    asset.invocation_policy.codex_allow_implicit_invocation,
+                    asset.invocation_policy.codex_short_description,
+                ),
+                asset.canonical_name,
             )
             if metadata != original_metadata:
                 metadata_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1751,8 +1769,11 @@ def normalize_candidate(
             metadata_path = asset_dir / "agents/openai.yaml"
             if metadata_path.is_file():
                 original_metadata = metadata_path.read_text(encoding="utf-8")
-                metadata = _strip_undeclared_codex_invocation_policy(
-                    original_metadata, asset
+                metadata = _sync_codex_display_name(
+                    _strip_undeclared_codex_invocation_policy(
+                        original_metadata, asset
+                    ),
+                    asset.canonical_name,
                 )
                 if metadata != original_metadata:
                     metadata_path.write_text(metadata, encoding="utf-8")

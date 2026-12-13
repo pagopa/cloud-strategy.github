@@ -375,7 +375,11 @@ def test_normalization_restores_spec_tracker_contract(
     neighbor = target.with_name("UNCHANGED.md")
     neighbor.write_text("Use custom/tasks/ and custom/specs/.\n", encoding="utf-8")
 
-    assert normalize_candidate(resources, candidate) == (local,)
+    changed = normalize_candidate(resources, candidate)
+
+    assert changed == tuple(
+        sorted((local, f".github/skills/{canonical_name}/agents/openai.yaml"))
+    )
     content = target.read_text(encoding="utf-8")
     assert content.count(start) == content.count(end) == 1
     assert content.endswith(end + "\n")
@@ -669,7 +673,7 @@ def test_normalization_enforces_conditional_mattpocock_research_delegation_contr
         "Investigate the question and report the findings.\n", encoding="utf-8"
     )
     metadata.write_text(
-        'interface:\n  display_name: "Research"\n'
+        'interface:\n  display_name: "mattpocock-research"\n'
         '  short_description: "Research from high-trust sources"\n',
         encoding="utf-8",
     )
@@ -862,7 +866,7 @@ def test_normalization_creates_human_only_brainstorming_metadata_idempotently(
         )
     )
     assert second_changed == ()
-    assert metadata["interface"]["display_name"] == "Brainstorming"
+    assert metadata["interface"]["display_name"] == "superpowers-brainstorming"
     assert metadata["policy"]["allow_implicit_invocation"] is False
     frontmatter = yaml.safe_load(skill.read_text(encoding="utf-8").split("---", 2)[1])
     assert frontmatter["disable-model-invocation"] is True
@@ -1119,7 +1123,7 @@ def test_normalization_applies_declared_invocation_policy_to_any_asset(
         (candidate / local / "agents/openai.yaml").read_text(encoding="utf-8")
     )
     assert metadata["policy"]["allow_implicit_invocation"] is False
-    assert metadata["interface"]["display_name"] == "Example Human Only"
+    assert metadata["interface"]["display_name"] == "example-human-only"
 
 
 def test_normalization_without_invocation_policy_creates_no_codex_metadata(
@@ -1224,7 +1228,7 @@ def test_normalization_strips_undeclared_upstream_codex_policy(
     metadata = yaml.safe_load(metadata_path.read_text(encoding="utf-8"))
     assert "policy" not in metadata
     assert metadata["interface"] == {
-        "display_name": "Example",
+        "display_name": "example",
         "short_description": "Upstream text",
     }
 
@@ -1263,8 +1267,8 @@ def test_normalization_removes_empty_upstream_codex_policy(tmp_path: Path) -> No
 @pytest.mark.parametrize(
     "metadata",
     [
-        'interface:\n  display_name: "Example"\n',
-        "# upstream comment\ninterface:\n  display_name: 'Example'\n",
+        'interface:\n  display_name: "example"\n',
+        "# upstream comment\ninterface:\n  display_name: 'example'\n",
     ],
     ids=["quoted", "commented"],
 )
@@ -1524,7 +1528,9 @@ def test_normalization_restores_grill_with_docs_workflow(
     neighbor_text = 'Keep "domain-modeling" and "domain-modeling-extra".\n'
     neighbor.write_text(neighbor_text, encoding="utf-8")
 
-    assert normalize_candidate(resources, candidate) == (local,)
+    assert normalize_candidate(resources, candidate) == tuple(
+        sorted((local, ".github/skills/mattpocock-grill-with-docs/agents/openai.yaml"))
+    )
     content = skill.read_text(encoding="utf-8")
     assert content.split("---", 2)[2] == (
         repo_root / local
