@@ -1,0 +1,6 @@
+policy:
+  allow_implicit_invocation: true
+interface:
+  display_name: "internal-v2-knowledge"
+  short_description: "Prepare and verify evidence-based knowledge structure"
+  default_prompt: "Use $internal-v2-knowledge to prepare or verify a repository knowledge vault, inspect structure, propose an exact approved change, and keep evidence and work-unit placement intact."
