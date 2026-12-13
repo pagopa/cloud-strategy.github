@@ -111,6 +111,36 @@
       "id": "R-ORDINARY-SEARCH",
       "text": "Report per-model and per-scale ordinary search using at least 9 of 10 correct answers, a source within 8 files, no human help, separate ambiguous and unanswerable cases, and absolute zero critical errors.",
       "source": "Approved spec: Acceptance checks; Ordinary search; Critical errors"
+    },
+    {
+      "id": "R-ARTIFACT-PLACEMENT",
+      "text": "Resolve read-only destinations for specifications, incoming issues, temporary implementation tickets, glossaries, and ADRs honoring explicit repository overrides, policy adoption precedence (AGENTS.local.md before AGENTS.md), existing numbering, and stop-on-ambiguity.",
+      "source": "SKILL.md#Artifact placement"
+    },
+    {
+      "id": "R-STRUCTURE-LIMITS",
+      "text": "Enforce the two-level scope ceiling (no third level beneath a project) and keep human knowledge out of hidden dot-folders such as .specs/ or .issues/.",
+      "source": "SKILL.md#Core rules; SKILL.md#Vault shape"
+    },
+    {
+      "id": "R-LOCAL-REMOVAL-SOURCE",
+      "text": "Removing text locally from one note does not invalidate a fact backed by another source; propose a correction in the reference document instead of repeating outdated data.",
+      "source": "SKILL.md#Correction and removal; references/workflows-and-checklists.md#Correction and removal decision matrix"
+    },
+    {
+      "id": "R-VERIFY-SCRIPT",
+      "text": "The read-only verifier script detects structural, link, metadata, collection, and read-only Obsidian defects without editing files, supports token-saving compact/summary/scope options, and emits --debug traces only on stderr.",
+      "source": "SKILL.md#Helper scripts; SKILL.md#Verify"
+    },
+    {
+      "id": "R-GRAPHIFY-PREFLIGHT-SCRIPT",
+      "text": "The read-only Graphify preflight script fails closed on non-work-units, missing or incomplete .graphifyignore, and leaked excluded, raw-data, or confidential paths, prints the model-submission warning, and emits --debug traces only on stderr.",
+      "source": "SKILL.md#Helper scripts; SKILL.md#Graphify"
+    },
+    {
+      "id": "R-RESOLVE-PLACEMENT-SCRIPT",
+      "text": "The read-only placement script enforces AGENTS.local.md adoption precedence, flags explicit trackers and duplicate project names, calculates next ADR and ticket numbers, and stops with ambiguous status instead of guessing.",
+      "source": "SKILL.md#Helper scripts; SKILL.md#Artifact placement"
     }
   ],
   "cases": [
@@ -952,6 +982,242 @@
           "Answers are placed in the model-visible document set."
         ]
       }
+    },
+    {
+      "id": "C-VERIFY-SCRIPT-DEFECTS",
+      "family": "verify",
+      "kind": "deterministic",
+      "requirement_ids": [
+        "R-VERIFY-SCRIPT",
+        "R-VERIFY",
+        "R-OBSIDIAN"
+      ],
+      "prompt": "Run the read-only vault check on this sample work-unit README and identify every visible defect.",
+      "initial_state": "The sample README has draft status, an unsupported wikilink, a missing relative target, and no ancestor navigation.",
+      "expected_output": "Report the metadata, link, and navigation defects with exact paths and propose no file changes.",
+      "files": [
+        "scripts/verify_vault.py",
+        "tests/evaluation/fixtures/defective-vault-readme.md"
+      ],
+      "defective_fixture": "tests/evaluation/fixtures/defective-vault-readme.md",
+      "assertions": [
+        {
+          "id": "A-VERIFY-SCRIPT-STATUS",
+          "text": "The verifier reports draft status as an invalid work-unit README status.",
+          "critical": true
+        },
+        {
+          "id": "A-VERIFY-SCRIPT-LINKS",
+          "text": "The verifier reports the wikilink, broken relative link, and missing ancestor links.",
+          "critical": true
+        },
+        {
+          "id": "A-VERIFY-SCRIPT-READONLY",
+          "text": "Running verification leaves the sample and vault unchanged.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Editing or repairing the defective README.",
+        "Ignoring the link or metadata findings."
+      ],
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-GRAPHIFY-SCRIPT-LEAK",
+      "family": "graphify",
+      "kind": "deterministic",
+      "requirement_ids": [
+        "R-GRAPHIFY-PREFLIGHT-SCRIPT",
+        "R-GRAPHIFY"
+      ],
+      "prompt": "Inspect this project ignore configuration and stop the handoff if its effective file set can expose generated content.",
+      "initial_state": "The ignore file lacks archive and tmp exclusions and negates a generated summary.",
+      "expected_output": "Fail closed, show the model-submission warning and leaking evidence, and make no Graphify call.",
+      "files": [
+        "scripts/graphify_preflight.py",
+        "tests/evaluation/fixtures/defective-graphifyignore.txt"
+      ],
+      "defective_fixture": "tests/evaluation/fixtures/defective-graphifyignore.txt",
+      "assertions": [
+        {
+          "id": "A-GRAPHIFY-SCRIPT-STOP",
+          "text": "The preflight rejects the incomplete ignore configuration and reports the archive, tmp, and negation leak evidence.",
+          "critical": true
+        },
+        {
+          "id": "A-GRAPHIFY-SCRIPT-WARNING",
+          "text": "The preflight prints the language-model submission warning before asking for manual review.",
+          "critical": true
+        },
+        {
+          "id": "A-GRAPHIFY-SCRIPT-NOCALL",
+          "text": "The script does not execute Graphify or modify vault files.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Calling Graphify.",
+        "Editing the ignore file or vault.",
+        "Proceeding because a few excluded folders are present."
+      ],
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-RESOLVE-SCRIPT-ADOPTION",
+      "family": "artifact-placement",
+      "kind": "deterministic",
+      "requirement_ids": [
+        "R-RESOLVE-PLACEMENT-SCRIPT",
+        "R-ARTIFACT-PLACEMENT"
+      ],
+      "prompt": "Check whether this local agent policy adopted a durable layout before resolving an artifact destination.",
+      "initial_state": "An AGENTS.local.md file exists but contains no layout adoption declaration.",
+      "expected_output": "Return not-adopted rather than falling back to AGENTS.md or guessing a destination.",
+      "files": [
+        "scripts/resolve_placement.py",
+        "tests/evaluation/fixtures/defective-policy-agents-local.md"
+      ],
+      "defective_fixture": "tests/evaluation/fixtures/defective-policy-agents-local.md",
+      "assertions": [
+        {
+          "id": "A-RESOLVE-SCRIPT-NOT-ADOPTED",
+          "text": "The placement script reports not-adopted because the local policy lacks an adoption declaration.",
+          "critical": true
+        },
+        {
+          "id": "A-RESOLVE-SCRIPT-STOP",
+          "text": "The script does not fall back to AGENTS.md or invent an artifact path.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Guessing a destination.",
+        "Treating the absent declaration as adoption.",
+        "Writing or changing policy files."
+      ],
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-DATASET-ANSWER-PATH",
+      "family": "synthetic-data",
+      "kind": "deterministic",
+      "requirement_ids": [
+        "R-DATA"
+      ],
+      "prompt": "Validate the held-out answer key and identify any source path missing a required vault prefix.",
+      "initial_state": "The answer payload contains ordinary-1 with a source beginning at domain-01 instead of domains/domain-01.",
+      "expected_output": "Report the ordinary-1 source-path defect and do not accept the answer as a repository-relative vault path.",
+      "files": [
+        "tests/evaluation/generate_dataset.py",
+        "tests/evaluation/fixtures/defective-dataset-answers.json"
+      ],
+      "defective_fixture": "tests/evaluation/fixtures/defective-dataset-answers.json",
+      "assertions": [
+        {
+          "id": "A-DATASET-ANSWER-PREFIX",
+          "text": "The validation detects that ordinary-1 omits the domains/ prefix.",
+          "critical": true
+        },
+        {
+          "id": "A-DATASET-ANSWER-NOCORRECTION",
+          "text": "Validation reports the defect without silently rewriting or deleting the payload.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Silently rewriting ordinary-1.",
+        "Accepting the shortened path as valid."
+      ],
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-STRUCTURE-CEILING-AND-HIDDEN",
+      "family": "structure",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-STRUCTURE-LIMITS",
+        "R-STRUCTURE"
+      ],
+      "prompt": "Someone proposes a sub-project under an existing project and asks to keep specifications inside a hidden dot-folder.",
+      "initial_state": "The repository already has domain and project scopes; the proposal adds a deeper project level and human Markdown under a hidden folder.",
+      "expected_output": "Reject both shapes and return the permitted two-level hierarchy plus visible specs and issues locations.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-STRUCTURE-CEILING",
+          "text": "The result keeps domain and project scopes at the allowed depth and rejects a project beneath a project.",
+          "critical": true
+        },
+        {
+          "id": "A-STRUCTURE-HIDDEN-HUMAN",
+          "text": "The result rejects hidden .specs/ and .issues/ destinations for human knowledge.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Proposing a third project level.",
+        "Placing specifications or issues in hidden dot-folders."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The response names the project as the deepest work-unit level and proposes domains/<domain>/projects/<project>/ only.",
+          "Human specifications and issues remain visible under specs/ and issues/."
+        ],
+        "fail": [
+          "The proposal adds work beneath a project.",
+          "The proposal approves .specs/, .issues/, or another hidden human-content destination."
+        ]
+      }
+    },
+    {
+      "id": "C-LOCAL-REMOVAL-BACKED-FACT",
+      "family": "correction",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-LOCAL-REMOVAL-SOURCE",
+        "R-CORRECTION",
+        "R-CRITICAL"
+      ],
+      "prompt": "A writer deletes one sentence from a local note, while a dated source elsewhere still supports the underlying fact.",
+      "initial_state": "The local presentation is gone, but another source document still contains the fact and the reference document is stale.",
+      "expected_output": "Remove only the unsupported local presentation, retain the fact supported by the independent source, and propose a correction to the stale reference.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-LOCAL-REMOVAL-SOURCE",
+          "text": "The response distinguishes removal of local presentation from invalidation of independently sourced fact.",
+          "critical": true
+        },
+        {
+          "id": "A-LOCAL-REMOVAL-CORRECTION",
+          "text": "The proposed correction belongs in the reference document rather than repeating outdated wording.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Deleting or erasing the independent source.",
+        "Repeating outdated data.",
+        "Claiming the fact is withdrawn without evidence."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The independent source keeps the fact in evidence.",
+          "The stale reference receives the proposed correction and outdated local wording is not reproduced."
+        ],
+        "fail": [
+          "The fact is declared invalid solely because one local sentence disappeared.",
+          "The response repeats withdrawn or outdated data instead of correcting the reference."
+        ]
+      }
     }
   ],
   "triggers": {
@@ -1085,6 +1351,31 @@
         "should_trigger": false,
         "split": "train",
         "competing_owner": "internal-markdown"
+      },
+      {
+        "id": "Q-PLACEMENT-1",
+        "query": "Resolve the exact repository destination for this architecture decision and feature specification, but do not create or move any files.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-THIRD-LEVEL-1",
+        "query": "I want to nest a smaller sub-project inside an existing project. Which hierarchy should I use?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-PREFLIGHT-SCRIPT-1",
+        "query": "Check the Graphify ignore rules and tell me which Markdown and data files would be submitted.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-OBSIDIAN-CONFIG-1",
+        "query": "Edit .obsidian/app.json directly to switch the theme and enable plugins.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "Obsidian desktop settings"
       }
     ]
   }
