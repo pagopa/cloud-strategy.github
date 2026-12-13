@@ -154,7 +154,7 @@ Inspect the target file rather than accepting a generated copy or graph.
 - Report exact path, evidence, impact, and smallest proposed correction per defect.
 - Treat graph output and `generated/` material as derived, not current authority.
 - Ask before opening a duplicate project name.
-- Mark an existing duplicate in the domain map with `⚠ also in: <domain>`.
+- Report missing `⚠ also in: <domain>` markers and propose the exact change for each affected domain map.
 - Do not load sibling projects unless the question requires them.
 
 **Stop:** do not repair, move, or write during verification.
@@ -221,7 +221,10 @@ A known limit remains: unreferenced removed sentences may leave no detectable tr
 
 ## Graphify
 
-Graphify is manual and work-unit-local. Never auto-run or create a root or domain graph.
+Keep at most one local graph per work unit to limit the number of items
+Graphify processes in each run. A domain without `projects/` may have its own
+graph. Once a domain has projects, only its individual projects may have graphs.
+Never run Graphify automatically or create a repository-wide graph.
 
 **Before run:** warn that note text goes to a language model and request manual-run consent.
 Check the work unit `.graphifyignore`.

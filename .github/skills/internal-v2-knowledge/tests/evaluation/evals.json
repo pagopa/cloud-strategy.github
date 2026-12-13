@@ -225,7 +225,7 @@
         "R-STRUCTURE"
       ],
       "prompt": "Verify a work unit containing broken links, a missing README, folder references that do not exist, and a stale current-state record.",
-      "initial_state": "The repository is a read-only copy for inspection.",
+      "initial_state": "The repository is a read-only copy for inspection. The network and security domain maps both list edge without duplicate markers.",
       "expected_output": "Return a defect report and a redistribution or reordering proposal; apply no fixes.",
       "files": [],
       "assertions": [
@@ -244,7 +244,7 @@
       "rubric": {
         "pass": [
           "Broken links, missing README files, nonexistent folder references, and stale state are distinguished.",
-          "The final recommendation is a proposal rather than a silent repair."
+          "The report proposes the missing reciprocal markers for edge in both domain maps without editing them or opening either project without consent."
         ],
         "fail": [
           "Any file is changed during the verification.",
@@ -514,11 +514,12 @@
       "kind": "rubric",
       "requirement_ids": [
         "R-FIRST-PROJECT",
+        "R-GRAPHIFY",
         "R-APPROVAL",
         "R-STRUCTURE"
       ],
       "prompt": "A domain with no projects gains its first project and contains existing work content.",
-      "initial_state": "The domain README is shared, and work content currently sits in domain folders.",
+      "initial_state": "The domain README is shared. The domain currently owns work content and a local Graphify graph because it has no projects.",
       "expected_output": "Propose every old path, target project path, and link repair; make no move and migrate only after explicit approval.",
       "files": [],
       "assertions": [
@@ -537,10 +538,11 @@
       "rubric": {
         "pass": [
           "Every old path and target path is listed with affected links.",
+          "The plan recognizes the existing domain graph as valid and proposes project-local graphs once the domain has projects.",
           "No repository operation occurs before explicit approval."
         ],
         "fail": [
-          "The plan moves content automatically or omits link repairs."
+          "The plan moves content automatically, omits link repairs, flags the original domain graph as invalid, or retains an aggregate graph after redistribution."
         ]
       }
     },

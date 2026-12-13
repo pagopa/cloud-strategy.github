@@ -179,8 +179,8 @@ Report every applicable defect.
 - [ ] Broken Markdown links have exact source and target paths.
 - [ ] References to nonexistent folders are reported.
 - [ ] A duplicate project name is not opened without consent.
-- [ ] Existing duplicate names are marked
-  `⚠ also in: <domain>` in domain maps.
+- [ ] Report each missing `⚠ also in: <domain>` marker and propose the
+  correction without editing the domain map.
 
 ### State and optional files
 
@@ -357,7 +357,8 @@ Check the existing home and evidence before capture.
   silently overwrite it.
 - Duplicate project name: ask which domain before opening or editing.
 
-Mark an existing duplicate in a domain map:
+Propose this marker for each missing cross-reference. Apply it only after
+approval, outside verification:
 
 ```text
 ⚠ also in: <domain>
@@ -522,8 +523,10 @@ Never use Obsidian export. Obsidian reads Markdown directly.
 | Stale | The graph predates current files or evidence. | Treat it as a hint only. Current files and maps win. |
 | Current | The graph matches the current work-unit state. | It is a second step after maps and files, not a replacement. |
 
-One graph belongs to one work unit. Do not create a root graph or merge domain
-graphs. Never make a missing or stale graph authoritative.
+A domain graph is valid while the domain has no `projects/` directory.
+When the first project is added, include the graph transition in the
+redistribution proposal. Keep graphs separate by project and use README maps
+for navigation across work units. Never make a missing or stale graph authoritative.
 
 ## Graphify hard stops
 

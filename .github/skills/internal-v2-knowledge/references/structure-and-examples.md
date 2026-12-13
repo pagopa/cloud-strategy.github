@@ -276,8 +276,8 @@ Keep code, tests, scripts, custom trackers, and native configuration in place.
 ## Duplicate names
 
 Ask before opening a project name that exists in more than one domain.
-Mark the existing duplicate in the domain README with
-`⚠ also in: <domain>`.
+During verification, report missing `⚠ also in: <domain>` markers in domain
+README files. Apply proposed markers only in a separately approved edit.
 Do not load sibling projects unless the current question requires them.
 ```
 
@@ -557,7 +557,7 @@ work without Obsidian.
 - Use relative Markdown links for cross-tool portability.
 - Avoid `[[wikilinks]]` in durable knowledge files.
 - Use `aliases` in front matter to qualify duplicate human names.
-- Keep one graph per work unit, never a root or domain-wide graph.
+- Keep Graphify graphs local to a project or a domain without projects.
 
 Enter this exact expression in Obsidian Settings under **Excluded files**:
 
