@@ -1128,7 +1128,7 @@
         "query": "Update the repository README and architecture document to describe the new skill catalog layout.",
         "should_trigger": false,
         "split": "train",
-        "competing_owner": "internal-knowledge"
+        "competing_owner": "repository documentation owner"
       }
     ]
   }

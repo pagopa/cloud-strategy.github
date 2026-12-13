@@ -31,6 +31,6 @@ These rules govern repository-owned Copilot catalog assets, their source ownersh
 - Owner: Catalog governance
 - Severity: blocking
 - Enforcement owner: `.github/tools/skills/rules.py` validates selected bundle structure; canonical guidance ownership is not enforced end to end
-- Evidence: `INTERNAL_CONTRACT.md`, `.github/skills/internal-knowledge/SKILL.md`, `AGENTS.local.md`, `.github/tools/skills/rules.py`
+- Evidence: `INTERNAL_CONTRACT.md`, `.github/skills/internal-v2-knowledge/SKILL.md`, `AGENTS.local.md`, `.github/tools/skills/rules.py`
 - Remediation: Move reusable domain guidance into the smallest valid skill owner and keep the always-on entrypoint compact.
 - Rule: Repository-owned skills are the canonical home for reusable technical-domain guidance and their bundles remain self-contained.

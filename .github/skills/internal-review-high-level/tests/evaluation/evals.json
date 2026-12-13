@@ -272,7 +272,7 @@
       {"id": "Q-STRESS", "query": "Play devil's advocate on our plan to rewrite the billing system.", "should_trigger": false, "split": "train", "competing_owner": "internal-gateway-critical-master"},
       {"id": "Q-WRITE-POLICY", "query": "Write a new tagging policy for our AWS accounts.", "should_trigger": false, "split": "train", "competing_owner": "internal-aws"},
       {"id": "Q-YAML-CHECK", "query": "Check release.yml for syntax and permission mistakes.", "should_trigger": false, "split": "train", "competing_owner": "internal-review-code"},
-      {"id": "Q-EDIT-README", "query": "Improve the wording of the README introduction.", "should_trigger": false, "split": "train", "competing_owner": "internal-knowledge"},
+      {"id": "Q-EDIT-README", "query": "Improve the wording of the README introduction.", "should_trigger": false, "split": "train", "competing_owner": "internal-markdown"},
       {"id": "Q-DIFF-IT", "query": "Rivedi il diff di questo branch prima del merge.", "should_trigger": false, "split": "held-out", "competing_owner": "internal-review-code"},
       {"id": "Q-PREMORTEM", "query": "Run a pre-mortem on the migration we start next week.", "should_trigger": false, "split": "held-out", "competing_owner": "internal-gateway-critical-master"},
       {"id": "Q-PR-STATUS", "query": "Is PR 102 ready to merge according to its checks?", "should_trigger": false, "split": "held-out", "competing_owner": "internal-github-pr"},

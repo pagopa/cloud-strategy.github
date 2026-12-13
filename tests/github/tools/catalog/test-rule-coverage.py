@@ -528,3 +528,14 @@ def test_catalog_rule_reports_non_absence_finding(
     assert matching, f"{code} did not produce its expected finding"
     assert matching[0].path
     assert matching[0].message
+
+
+def test_catalog_checks_real_links_outside_fenced_examples(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        ".github/skills/internal-example/SKILL.md",
+        "```markdown\n[Sample](example.md)\n```\n[Real](missing.md)\n",
+    )
+    findings = check_broken_local_links(tmp_path)
+    assert len(findings) == 1
+    assert "missing.md" in findings[0].message

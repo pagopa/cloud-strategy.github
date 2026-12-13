@@ -41,6 +41,10 @@ Immediate removal is allowed only for security or compliance issues. The removal
 
 ## Current deprecations
 
+- `internal-knowledge` was disabled on 2026-12-13 at the owner's request.
+  The [archived bundle](retired/internal-knowledge/SKILL.retired.md) has no
+  discoverable entrypoint. See the [migration note](CHANGELOG.md#2026-12-13).
+
 - `.github/skills/internal-aws-governance/`, `.github/skills/internal-aws-mcp-research/`,
   `.github/skills/internal-aws-operations/`,
   `.github/skills/internal-aws-organization-structure/`, and

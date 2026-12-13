@@ -5,6 +5,7 @@ from pathlib import Path
 
 import yaml
 
+FENCED_BLOCK_PATTERN = re.compile(r"^`{3}[^\n]*\n.*?^`{3}[ \t]*$", re.MULTILINE | re.DOTALL)
 FRONTMATTER_PATTERN = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?", re.DOTALL)
 
 
@@ -34,8 +35,12 @@ def strip_frontmatter(text: str) -> str:
     return split_frontmatter(text)[1]
 
 
+def strip_code_fences(text: str) -> str:
+    return FENCED_BLOCK_PATTERN.sub("", text)
+
+
 def markdown_link_targets(text: str) -> list[str]:
-    return re.findall(r"\[[^\]]+\]\(([^)]+)\)", text)
+    return re.findall(r"\[[^\]]+\]\(([^)]+)\)", strip_code_fences(text))
 
 
 def normalize_markdown_text(text: str) -> str:

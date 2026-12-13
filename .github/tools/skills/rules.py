@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 from common.files import read_text
 from common.findings import Finding
-from common.markdown import split_frontmatter
+from common.markdown import split_frontmatter, strip_code_fences
 from common.repository import (
     find_repo_root,
     iter_test_python_files,
@@ -27,7 +27,6 @@ INLINE_PATH_PATTERN = re.compile(
     r"|(?:references|scripts|assets|agents)/[A-Za-z0-9._/\-]+"
     r")`"
 )
-FENCED_BLOCK_PATTERN = re.compile(r"```.*?```", re.DOTALL)
 SHORT_DESCRIPTION_MIN = 25
 SHORT_DESCRIPTION_MAX = 64
 MAX_SKILL_BODY_LINES = 220
@@ -1610,10 +1609,6 @@ def validate_token_hygiene(skill_dir: Path, skill_md: Path, body: str) -> list[F
     return findings
 
 
-def strip_code_fences(text: str) -> str:
-    return FENCED_BLOCK_PATTERN.sub("", text)
-
-
 def markdown_targets(text: str) -> set[str]:
     targets: set[str] = set()
     for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
@@ -1628,7 +1623,8 @@ def markdown_targets(text: str) -> set[str]:
 def resolve_reference(
     root: Path, skill_dir: Path, source_file: Path, target: str
 ) -> Path | None:
-    if not target or target.startswith("#"):
+    target = target.partition("#")[0]
+    if not target:
         return None
     if "://" in target or target.startswith("mailto:"):
         return None

@@ -20,9 +20,9 @@ skills, validators, or other authoritative owners.
 
 ## Alignment contract
 
-Operational work cites the knowledge IDs it realizes. The `internal-knowledge`
-skill reads operational artifacts only as evidence. `docs/` contains no reverse
-registry of operational work. See the [alignment contract](../.github/skills/internal-knowledge/references/alignment.md)
+Operational work cites the knowledge IDs it realizes. Treat operational
+artifacts as evidence only. Keep reverse registries of operational work out
+of `docs/`. See the [archived alignment contract](../.github/retired/internal-knowledge/references/alignment.md)
 for IDs, `Serves:`, precedence, and audit outcomes.
 
 ## Other references

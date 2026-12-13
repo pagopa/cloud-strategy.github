@@ -8,6 +8,13 @@ Use this format for new updates:
 - One bullet per meaningful change.
 - Include file/path scope when useful.
 
+## 2026-12-13
+
+- Disabled `internal-knowledge` for direct and automatic invocation. Its
+  [archived bundle](retired/internal-knowledge/SKILL.retired.md) remains available
+  for historical reference. Use `internal-v2-knowledge` for repository vaults
+  and artifact placement. Preserve repository-specific documentation owners.
+
 ## 2026-11-12
 
 - Added a chat-only round delivery rule to the sync-managed `grill-me` scope
