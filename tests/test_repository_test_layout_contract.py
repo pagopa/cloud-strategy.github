@@ -126,6 +126,14 @@ def test_catalog_fast_check_lists_existing_test_files() -> None:
         f"catalog-fast-check lists missing tests: {', '.join(missing_paths)}"
     )
 
+    gateway_tests = [
+        *(TESTS_ROOT / "internal_gateway").rglob("test_*.py"),
+        *SKILLS_ROOT.glob("internal-gateway-*/tests/test_*.py"),
+    ]
+    assert {path.relative_to(REPO_ROOT).as_posix() for path in gateway_tests} <= set(
+        test_paths
+    )
+
 
 def test_skill_tests_are_co_located_with_live_skill_bundles() -> None:
     legacy_root = TESTS_ROOT / "github/skills"

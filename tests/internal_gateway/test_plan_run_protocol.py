@@ -24,8 +24,8 @@ def _eval_pack(skill_root: Path) -> dict[str, object]:
     )
 
 
-def _cases(skill_root: Path) -> dict[str, dict[str, object]]:
-    return {case["id"]: case for case in _eval_pack(skill_root)["cases"]}
+def _cases(pack: dict[str, object]) -> dict[str, dict[str, object]]:
+    return {case["id"]: case for case in pack["cases"]}
 
 
 def test_public_route_metadata_has_one_explicit_owner_per_handoff() -> None:
@@ -48,10 +48,59 @@ def test_public_route_metadata_has_one_explicit_owner_per_handoff() -> None:
     assert "$internal-gateway-execute-plans" in executor_prompt
 
 
+def test_gateway_routes_match_invocation_and_eval_contracts() -> None:
+    routes = _metadata(IDEA_ROOT)["route_contract"]
+    contracts = {
+        "owner": (
+            False,
+            {"C-SETUP-GRILL": "R-EXPLICIT", "C-PLAN-ROUTE": "R-PLAN-ROUTE"},
+        ),
+        "plan_handoff": (True, {"C-SINGLE-OUTPUT": "R-OUTPUT-AUTHORITY"}),
+        "execution_handoff": (
+            True,
+            {
+                "C-NATURAL-LANGUAGE-EXECUTION": "R-APPROVAL",
+                "C-INTERNAL-CALL-NO-AUTHORITY": "R-APPROVAL",
+                "C-AMBIGUOUS-PLAN": "R-SELECTION",
+            },
+        ),
+    }
+    triggers = {}
+    for route, (implicit, bindings) in contracts.items():
+        name = routes[route].removeprefix("/")
+        root = SKILLS_ROOT / name
+        policy = _metadata(root).get("policy", {})
+        assert policy.get("allow_implicit_invocation", True) is implicit, name
+        pack = _eval_pack(root)
+        assert pack["skill"] == name
+        requirements = {item["id"] for item in pack["requirements"]}
+        cases = _cases(pack)
+        for case_id, requirement in bindings.items():
+            assert requirement in requirements, name
+            assert requirement in cases[case_id]["requirement_ids"], case_id
+        triggers[route] = {q["id"]: q for q in pack["triggers"]["queries"]}
+
+    for target, other in (
+        ("plan_handoff", "execution_handoff"),
+        ("execution_handoff", "plan_handoff"),
+    ):
+        owner = routes[target].removeprefix("/")
+        accepted = triggers[target]["Q-01"]
+        rejected = triggers[other]["Q-02"]
+        assert accepted["should_trigger"] is True, owner
+        assert rejected["query"] == accepted["query"]
+        assert rejected["should_trigger"] is False
+        assert rejected["competing_owner"] == owner
+        assert any(
+            q["should_trigger"] is False and q.get("competing_owner") == owner
+            for q in triggers["owner"].values()
+        ), owner
+
+
 def test_f1_and_f2_cases_bind_the_new_authoring_contracts() -> None:
-    idea_cases = _cases(IDEA_ROOT)
-    writer_cases = _cases(WRITER_ROOT)
-    executor_cases = _cases(EXECUTOR_ROOT)
+    idea_cases = _cases(_eval_pack(IDEA_ROOT))
+    writer_cases = _cases(_eval_pack(WRITER_ROOT))
+    executor_cases = _cases(_eval_pack(EXECUTOR_ROOT))
     assert {
         "C-SPEC-DIRECT",
         "C-SPEC-COHERENCE",

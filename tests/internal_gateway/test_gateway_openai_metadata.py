@@ -14,7 +14,6 @@ GATEWAYS = (
     "internal-gateway-simple-task",
     "internal-gateway-writing-plans",
 )
-EXPLICIT_ONLY = ("internal-gateway-execute-plans", "internal-gateway-idea")
 MAX_DEFAULT_PROMPT_WORDS = 60
 
 
@@ -28,9 +27,15 @@ def _prompt(name: str) -> str:
     return _metadata(name)["interface"]["default_prompt"]
 
 
-@pytest.mark.parametrize("name", EXPLICIT_ONLY)
-def test_explicit_only_gateways_disable_implicit_invocation(name: str) -> None:
-    assert _metadata(name)["policy"] == {"allow_implicit_invocation": False}
+@pytest.mark.parametrize(
+    ("name", "allowed"),
+    [
+        ("internal-gateway-execute-plans", True),
+        ("internal-gateway-idea", False),
+    ],
+)
+def test_gateway_implicit_invocation_policy(name: str, allowed: bool) -> None:
+    assert _metadata(name)["policy"] == {"allow_implicit_invocation": allowed}
 
 
 @pytest.mark.parametrize("name", GATEWAYS)
