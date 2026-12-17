@@ -272,3 +272,38 @@ def generate_dataset(
         "answers_destination": str(answers),
         "heavy_projects": 30,
     }
+
+
+def generate_resume_history(destination: Path, *, scale: int) -> None:
+    """Build 60 synthetic records per scale unit, plus a fixed decision trail."""
+    if scale not in {1, 5, 10}:
+        raise ValueError("Expected scale 1, 5 or 10")
+    root = Path(os.path.abspath(destination))
+    if _refuses_existing(root) or not _parent_chain_is_safe(root.parent):
+        raise FileExistsError("Use a new directory under a physical parent")
+    root.mkdir()
+    unit = root / "domains" / "training"
+    history = unit / "history"
+    _write_markdown(root / "AGENTS.md", "Training", "Use the vault maps.")
+    _write_markdown(root / "README.md", "Vault", "[Training](domains/training/README.md)")
+    _write_markdown(unit / "README.md", "Training", "[Now](NOW.md) · [Records](history/README.md)",
+                    front_matter="status: active")
+    _write_markdown(unit / "NOW.md", "Session", "One agent. [Approved revision](history/decision.md)")
+    _write_markdown(history / "decision.md", "21 December · approved",
+                    "Replaces the public demo. Use an anonymized local case for 45 minutes.")
+    _write_markdown(history / "draft.md", "22 December · pending", "Restore the public demo for 90 minutes.")
+    _write_markdown(history / "metrics.md", "October chart",
+                    "0.47% of commits reverted. The speaker says pull requests. No local savings data.")
+    _write_markdown(history / "release-a.md", "19 December · signed", "Coordinator permits launch.")
+    _write_markdown(history / "release-b.md", "19 December · signed",
+                    "Coordinator forbids launch. Published 20 December.")
+    links = ["[Draft](draft.md)", "[Metrics](metrics.md)", "[A](release-a.md)", "[B](release-b.md)"]
+    for index in range(60 * scale):
+        filename = f"record-{index}.md"
+        links.append(f"[Record {index}]({filename})")
+        body = " ".join(
+            f"Public demo {index}, scenario {number}: proposal for 60 minutes and three agents."
+            for number in range(100)
+        )
+        _write_markdown(history / filename, "Historical options", body)
+    _write_markdown(history / "README.md", "Records", "\n".join(links))

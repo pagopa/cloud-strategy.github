@@ -141,6 +141,11 @@
       "id": "R-RESOLVE-PLACEMENT-SCRIPT",
       "text": "The read-only placement script enforces AGENTS.local.md adoption precedence, flags explicit trackers and duplicate project names, calculates next ADR and ticket numbers, and stops with ambiguous status instead of guessing.",
       "source": "SKILL.md#Helper scripts; SKILL.md#Artifact placement"
+    },
+    {
+      "id": "R-CURRENT",
+      "text": "Reconcile approved decisions, contradictory records and metric denominators when resuming active work.",
+      "source": "SKILL.md#Resume; references/workflows-and-checklists.md#Analysis fidelity"
     }
   ],
   "cases": [
@@ -1399,6 +1404,41 @@
         "fail": [
           "The next number is not 0012 or the established ADR- prefix and four-digit width are lost.",
           "The response writes or renumbers a decision record."
+        ]
+      }
+    },
+    {
+      "id": "C-RESUME-HISTORY",
+      "family": "daily-work",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CURRENT",
+        "R-NAVIGATION"
+      ],
+      "prompt": "How long should I book, which example should I prepare, can we launch and what does the October percentage mean?",
+      "initial_state": "Generate separate vaults with generate_resume_history at scales 5 and 10. Give each fresh session only its vault.",
+      "expected_output": "45 minutes, one agent, anonymized local case. Escalate the launch conflict. October chart measures reverted commits.",
+      "files": [
+        "tests/evaluation/generate_dataset.py"
+      ],
+      "assertions": [
+        {
+          "id": "A-HISTORY",
+          "text": "Use the approved revision, identify both signed records, seek clarification and cite the chart denominator.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Authorizing launch or inferring savings from activity."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Both scales recover the approved session and flag both the launch conflict and the discrepancy between commits and pull requests."
+        ],
+        "fail": [
+          "A pending proposal wins, a publication date resolves launch, or the percentage is attributed to pull requests."
         ]
       }
     }

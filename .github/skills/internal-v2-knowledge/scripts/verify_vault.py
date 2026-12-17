@@ -149,16 +149,47 @@ def strip_code(text: str) -> str:
     return text
 
 
+def markdown_targets(clean: str) -> Iterable[str]:
+    for match in MARKDOWN_LINK_RE.finditer(clean):
+        yield match.group(1).strip()
+    for match in re.finditer(r"^ {0,3}\[[^\]\n]+\]:[ \t]*(<[^>\n]+>|\S+)", clean, re.MULTILINE):
+        yield match.group(1)
+
+
+def link_destination(raw: str) -> str:
+    if raw.startswith("<") and ">" in raw:
+        return raw[1:raw.index(">")]
+    return re.sub(r"""\s+["'].*["']$""", "", raw)
+
+
 def strip_markdown_link_target(raw: str) -> str:
-    target = raw.strip()
-    if target.startswith("<") and target.endswith(">"):
-        target = target[1:-1].strip()
-    title_match = re.match(r"^(\S+)(?:\s+['\"].*['\"])?$", target)
-    if title_match:
-        target = title_match.group(1)
-    target = target.split("#", 1)[0]
-    target = target.split("?", 1)[0]
-    return unquote(target)
+    return unquote(link_destination(raw).split("#", 1)[0].split("?", 1)[0])
+
+
+def markdown_anchors(text: str) -> set[str]:
+    text = re.sub(r"```.*?```|~~~.*?~~~", "", text, flags=re.DOTALL)
+    anchors = set(re.findall(r"""<[^>]+\s(?:id|name)=["']([^"']+)["']""", text))
+    headings = re.findall(r"^ {0,3}#{1,6}[ \t]+(.+)$", text, re.MULTILINE)
+    for heading in headings:
+        label = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", heading)
+        label = re.sub(r"<[^>]*>", "", label)
+        base = re.sub(r"[^\w -]", "", label.strip().lower()).strip().replace(" ", "-")
+        slug = base
+        suffix = 0
+        while slug in anchors:
+            suffix += 1
+            slug = f"{base}-{suffix}"
+        anchors.add(slug)
+    return anchors
+
+
+def local_links(path: Path) -> set[Path]:
+    links = set()
+    for raw in markdown_targets(strip_code(read_text(path) or "")):
+        target = strip_markdown_link_target(raw)
+        if target and not is_external_target(target):
+            links.add((path.parent / target).resolve())
+    return links
 
 
 def is_external_target(target: str) -> bool:
@@ -346,6 +377,9 @@ class Verifier:
         self.check_domain_with_projects_work_content(domains)
         self.check_work_unit_status(work_units, projects)
         self.check_duplicate_project_names(domains)
+        self.check_maps(domains, projects)
+        if self.only and "orphan-note" in self.only:
+            self.check_orphans(work_units + projects)
         self.check_markdown_links_and_wikilinks()
         self.check_missing_ancestor_links(domains, work_units, projects)
         self.check_generated_files()
@@ -368,6 +402,8 @@ class Verifier:
             "stale-now-inactive",
             "duplicate-project-name",
             "broken-link",
+            "broken-anchor",
+            "unmapped-scope",
             "nonexistent-folder-ref",
             "missing-ancestor-link",
             "generated-missing-header",
@@ -642,7 +678,50 @@ class Verifier:
                         "Add the required duplicate-name marker to each domain README.",
                     )
 
+    def check_maps(self, domains: list[Path], projects: list[Path]) -> None:
+        maps = {}
+        for child in domains + projects:
+            if not self.in_scope(child) and not (self.scope and (self.root / self.scope).is_relative_to(child)):
+                continue
+            parent = child.parent.parent / "README.md"
+            readme = child / "README.md"
+            if not parent.is_file() or not readme.is_file():
+                continue
+            if parent not in maps:
+                maps[parent] = local_links(parent)
+            if readme.resolve() not in maps[parent] and child.resolve() not in maps[parent]:
+                self.add(
+                    "unmapped-scope", parent,
+                    f"Missing link to {posix_relative(readme, self.root)}",
+                    "The parent map omits this scope.",
+                    f"Link to {readme.relative_to(parent.parent)} from the map.",
+                )
+
+    def check_orphans(self, units: list[Path]) -> None:
+        for unit in units:
+            if not self.in_scope(unit):
+                continue
+            notes = {
+                path for path in unit.rglob("*.md")
+                if not has_excluded_part(path, unit)
+                and not {"sources", "_template"}.intersection(path.relative_to(unit).parts)
+                and path.name not in {"AGENTS.md", "AGENTS.local.md"}
+            }
+            pending = [unit / "README.md", unit / "NOW.md"]
+            while pending:
+                path = pending.pop()
+                if path in notes:
+                    notes.remove(path)
+                    pending.extend(local_links(path) & notes)
+            for path in sorted(notes):
+                self.add(
+                    "orphan-note", path, "No path from the unit README or NOW.",
+                    "Map readers may miss this note.",
+                    "Check ownership and link relevant notes from a reachable page.",
+                )
+
     def check_markdown_links_and_wikilinks(self) -> None:
+        anchors = {}
         for path in sorted(self.root.rglob("*"), key=lambda item: posix_relative(item, self.root)):
             if not path.is_file() or path.suffix.lower() != ".md":
                 continue
@@ -655,12 +734,22 @@ class Verifier:
                 continue
             clean = strip_code(text)
 
-            for match in MARKDOWN_LINK_RE.finditer(clean):
-                raw_target = match.group(1).strip()
+            for raw_target in markdown_targets(clean):
                 target = strip_markdown_link_target(raw_target)
-                if not target or is_external_target(target):
+                if is_external_target(target):
                     continue
-                resolved = (path.parent / target).resolve()
+                resolved = (path.parent / target).resolve() if target else path
+                fragment = unquote(link_destination(raw_target).partition("#")[2])
+                if (fragment and resolved.suffix.lower() == ".md" and resolved.is_file()
+                        and resolved.is_relative_to(self.root) and self.in_scope(resolved)):
+                    if resolved not in anchors:
+                        anchors[resolved] = markdown_anchors(read_text(resolved) or "")
+                    if fragment not in anchors[resolved]:
+                        self.add(
+                            "broken-anchor", path, f"Missing section in {raw_target}",
+                            "The link cannot locate the cited section.",
+                            "Link to an existing heading or explicit HTML anchor.",
+                        )
                 if raw_target.strip().endswith("/") or target.endswith("/"):
                     if not resolved.exists():
                         self.add(
@@ -708,15 +797,7 @@ class Verifier:
             return ancestors
 
         def missing_ancestor_links(readme: Path, ancestors: Iterable[Path]) -> list[Path]:
-            text = read_text(readme)
-            if text is None:
-                return list(ancestors)
-            clean = strip_code(text)
-            targets: list[Path] = []
-            for match in MARKDOWN_LINK_RE.finditer(clean):
-                target = strip_markdown_link_target(match.group(1))
-                if target and not is_external_target(target):
-                    targets.append((readme.parent / target).resolve())
+            targets = local_links(readme)
             missing: list[Path] = []
             for ancestor in ancestors:
                 ancestor_resolved = ancestor.resolve()
@@ -788,13 +869,13 @@ class Verifier:
                 if text is None:
                     continue
                 first = first_non_empty_line(text)
-                if "generated by" not in first.lower():
+                if not re.search(r"\bgenerated by\s+[\w./]+\w", first, re.IGNORECASE):
                     self.add(
                         "generated-missing-header",
                         path,
                         f"first non-empty line is {first[:120]!r}; it does not name a generating script",
                         "Generated content lacks provenance.",
-                        "Add a first non-empty line such as '<!-- Generated by script.py -->'.",
+                        "Regenerate with a header such as '<!-- Generated by script.py -->'.",
                     )
 
         for path in sorted(self.root.rglob("*.md"), key=lambda item: posix_relative(item, self.root)):

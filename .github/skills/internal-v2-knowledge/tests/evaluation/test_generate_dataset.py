@@ -199,3 +199,21 @@ def test_generated_vault_verifies_and_heavy_projects_match_lifecycle(tmp_path: P
     no_project_readme = (no_project / "README.md").read_text(encoding="utf-8")
     assert "status: active" in no_project_readme
     assert (no_project / "NOW.md").is_file()
+
+
+@pytest.mark.parametrize("scale", [5, 10])
+def test_resume_history_keeps_decision_discoverable_at_scale(tmp_path: Path, scale: int) -> None:
+    root = tmp_path / "vault"
+    _load_generator().generate_resume_history(root, scale=scale)
+    unit = root / "domains" / "training"
+    history = unit / "history"
+    assert len(list(history.glob("record-*.md"))) == scale * 60
+    assert "history/decision.md" in (unit / "NOW.md").read_text()
+    assert "45 minutes" in (history / "decision.md").read_text()
+    assert "90 minutes" in (history / "draft.md").read_text()
+    result = subprocess.run(
+        [sys.executable, str(VERIFY_VAULT_PATH), str(root)], capture_output=True, text=True
+    )
+    assert result.returncode == 0, result.stdout
+    with pytest.raises(FileExistsError):
+        _load_generator().generate_resume_history(root, scale=scale)
