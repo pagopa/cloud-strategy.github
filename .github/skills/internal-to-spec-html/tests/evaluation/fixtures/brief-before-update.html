@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer export retention</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light dark;
+--paper:light-dark(#fff,#161922);--ink:light-dark(#1b2030,#e4e7ef);--mute:light-dark(#596173,#a6adbd);--acc:light-dark(#3b3f9e,#aab0ff);
+--line:light-dark(#c3c8d4,#4d546b);--hair:light-dark(#e4e7ed,#2b3040);--band:light-dark(#f3f4f8,#1d212c);
+--open:light-dark(#9a4a00,#f5ad5f);--fail:light-dark(#b42318,#ff8f85);--code:light-dark(#1a1e2b,#0e1118);
+--serif:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;--sans:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+:root:has(#t-light:checked){color-scheme:light}
+:root:has(#t-dark:checked){color-scheme:dark}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.125rem/1.68 var(--serif);overflow-wrap:break-word}
+a{color:var(--acc);text-underline-offset:.2em}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:1rem;top:-4rem;background:var(--ink);color:var(--paper);padding:.5rem 1rem;font-family:var(--sans);z-index:2}
+.skip:focus{top:1rem}
+h1,h2,.rail,table,figcaption,details,.file,.hint,.callout b,.state,.tag,.meta{font-family:var(--sans)}
+.layout{display:grid;grid-template-columns:16.5rem minmax(0,1fr);gap:clamp(2.5rem,5vw,5rem);max-width:78rem;margin:auto;padding:0 clamp(1.25rem,3vw,2.5rem)}
+.rail{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:2rem 1.5rem 2rem 0;font-size:.875rem;line-height:1.4;border-right:1px solid var(--hair)}
+.rt{font-size:.8125rem;font-weight:600;color:var(--mute);margin:2rem 0 .75rem}
+.theme{position:relative;display:flex;margin:0;padding:2px;border:1px solid var(--mute);border-radius:99px;width:fit-content}
+.theme input{position:absolute;opacity:0;pointer-events:none}
+.theme label{padding:.2rem .75rem;border-radius:99px;cursor:pointer}
+.theme input:checked+label{background:var(--ink);color:var(--paper)}
+.theme input:focus-visible+label{outline:2px solid var(--acc);outline-offset:2px}
+@media (forced-colors:active){.theme input:checked+label{outline:2px solid}.tasks :is(input,input:checked){all:revert}}
+.route,.todo-list,.refs,.ref ul{list-style:none;margin:0;padding:0}
+.route li{position:relative;padding:0 0 1.1rem 1.75rem}
+.route li::before{content:"";position:absolute;left:.45rem;top:.9rem;bottom:-.1rem;width:1.5px;background:var(--line)}
+.route li:last-child::before{display:none}
+.route a{display:block;color:var(--ink);text-decoration:none}
+.route strong{font-weight:600}
+.route a:hover strong{color:var(--acc);text-decoration:underline}
+.route .sum{display:block;color:var(--mute)}
+.dot{position:absolute;left:0;top:.05rem;width:1rem;height:1rem;border-radius:50%;border:2px solid var(--acc);background:var(--paper)}
+.full{background:var(--acc)}
+.half{background:linear-gradient(90deg,var(--acc) 50%,var(--paper) 50%)}
+.none{border-color:var(--open)}
+.state{font-size:.75rem;font-weight:600;color:var(--acc);margin-left:.2rem;white-space:nowrap}
+.state.open{color:var(--open)}
+.todo-list{display:grid;gap:.75rem}
+.todo-list a{display:block;color:var(--ink);text-decoration:none;padding-left:.75rem;border-left:3px solid var(--line)}
+.todo-list b{display:block;font-weight:600}
+.todo-list span{color:var(--mute)}
+.todo-list .is-open{border-color:var(--open)}.todo-list .is-open b{color:var(--open)}
+.todo-list .is-fail{border-color:var(--fail)}.todo-list .is-fail b{color:var(--fail)}
+progress{display:block;appearance:none;width:100%;height:6px;border:0;border-radius:3px;background:var(--hair);margin:.4rem 0 0;overflow:hidden}
+progress::-webkit-progress-bar{background:var(--hair)}
+progress::-webkit-progress-value{background:var(--acc)}
+progress::-moz-progress-bar{background:var(--acc)}
+.refs a{color:var(--ink)}
+main{padding:3.5rem 0 6rem;min-width:0}
+.meta{font-size:.875rem;color:var(--mute);margin:0 0 1rem}
+h1{font-size:clamp(2rem,4.2vw,3.2rem);font-weight:500;letter-spacing:-.025em;line-height:1.08;margin:0 0 1.25rem;text-wrap:balance;max-width:22ch}
+.lead{font-size:1.25rem;line-height:1.5;color:var(--mute);margin:0 0 4rem;max-width:36rem}
+section,li,.callout,tr{scroll-margin-top:1.5rem}
+main section{padding-bottom:3.5rem}
+main h2{font-size:1.45rem;font-weight:500;letter-spacing:-.01em;line-height:1.2;margin:0 0 1rem}
+h2 a{color:inherit;text-decoration:none}
+main h2 a:hover::after{content:" #";color:var(--mute)}
+p{margin:0 0 1rem}
+code{font:.85em var(--mono)}
+.callout{margin:1.25rem 0;padding:.8rem 1rem;border-left:3px solid var(--open);background:color-mix(in srgb,var(--open) 9%,transparent);border-radius:0 8px 8px 0;font-size:1rem}
+.callout b{display:block;font-size:.875rem;font-weight:600;color:var(--open)}
+.callout p{margin:0}
+.scroll{overflow-x:auto;margin-top:1.5rem}
+table{width:100%;min-width:30rem;border-collapse:collapse;font-size:.9rem;line-height:1.45;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:.6rem 1rem .6rem 0;border-bottom:1px solid var(--hair)}
+thead th{font-weight:600;color:var(--mute);border-color:var(--line);white-space:nowrap}
+.tag{font-size:.8125rem;font-weight:600;white-space:nowrap}
+.ok{color:var(--acc)}.ko{color:var(--fail)}.todo{color:var(--mute)}
+figure{margin:0}
+svg{display:block;width:100%;min-width:38rem;height:auto;color:var(--ink);font:500 13px var(--sans)}
+svg .hl{color:var(--acc)}svg .op{color:var(--open)}
+figcaption,details,.file,.hint{font-size:.8125rem;color:var(--mute);margin-top:.75rem}
+.hint{display:none}
+summary{cursor:pointer;width:fit-content}
+pre{margin:.5rem 0 0;padding:1.25rem 1.5rem;background:var(--code);color:#dfe3ee;border-radius:10px;overflow-x:auto;font:.8125rem/1.7 var(--mono)}
+pre code{font-size:1em}
+.c{color:#8e97ab}.s{color:#c9beff}
+:is(li,.callout,tr):target{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.ref{background:var(--band);border-radius:16px;padding:2.5rem clamp(1.25rem,3vw,2.5rem);margin-top:1rem}
+.ref section{padding-bottom:0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.5rem;margin-top:3rem}
+.ref ul{font-size:1rem}
+.ref li{padding:.6rem .5rem .6rem 0;border-top:1px solid var(--line)}
+.req a{font:600 .8125rem var(--sans);text-decoration:none;margin-right:.25rem}
+.req .tag{display:block}
+.tasks label{display:flex;gap:.7rem;align-items:baseline}
+.tasks input{appearance:none;flex:none;width:1rem;height:1rem;margin:0;border:1.5px solid var(--mute);border-radius:4px;position:relative;top:.15rem;print-color-adjust:exact}
+.tasks input:checked{border-color:var(--acc);background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8.5 3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E") center/100%}
+.tasks span{min-width:0}
+.tasks input:checked+span{color:var(--mute)}
+@media (max-width:900px){
+ .layout{display:block}
+ .rail{position:static;max-height:none;border:0;border-bottom:1px solid var(--hair);padding:1.25rem 0 1.5rem}
+ .rt{margin-top:1.25rem}
+ .route{display:flex;overflow-x:auto;gap:1rem;scroll-snap-type:x mandatory}
+ .route li{flex:0 0 10.5rem;scroll-snap-align:start;padding-bottom:0}
+ .route li::before{display:none}
+ .refs{display:flex;gap:1.25rem;flex-wrap:wrap}
+ main{padding-top:2rem}
+ .lead{margin-bottom:3rem}
+ .cols{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:41rem){.hint{display:block}}
+@media print{
+ :root{color-scheme:light!important}
+ .rail,.skip,.hint,.src{display:none}
+ .layout{display:block}
+ body{font-size:10.5pt}
+ .ref{background:none;padding:0}
+ .scroll{overflow:visible}svg,table{min-width:0}
+ pre{white-space:pre-wrap;background:none;color:#000;border:1px solid #ccc}
+ .c,.s{color:inherit}
+ h2{break-after:avoid}figure,table,pre,li{break-inside:avoid}
+ details::details-content{content-visibility:visible}
+}
+</style>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="layout">
+<aside class="rail" aria-label="Navigation and status">
+<fieldset class="theme"><legend class="sr">Theme</legend>
+<input type="radio" name="theme" id="t-auto" checked><label for="t-auto">Auto</label>
+<input type="radio" name="theme" id="t-light"><label for="t-light">Light</label>
+<input type="radio" name="theme" id="t-dark"><label for="t-dark">Dark</label>
+</fieldset>
+<nav aria-labelledby="h-route"><p class="rt" id="h-route">Review route</p>
+<ol class="route">
+<li><span class="dot full" aria-hidden="true"></span><a href="#problem"><strong>Problem</strong> <span class="state">Clarified</span> <span class="sum">Exports keep data forever</span></a></li>
+<li><span class="dot none" aria-hidden="true"></span><a href="#choice"><strong>Choice</strong> <span class="state open">Open</span> <span class="sum">Retention and owner pending</span></a></li>
+<li><span class="dot half" aria-hidden="true"></span><a href="#changes"><strong>Change</strong> <span class="state">Partial</span> <span class="sum">Export API proposed</span></a></li>
+<li><span class="dot none" aria-hidden="true"></span><a href="#checks"><strong>Checks</strong> <span class="state open">Open</span> <span class="sum">None discussed</span></a></li>
+<li><span class="dot none" aria-hidden="true"></span><a href="#risks"><strong>Risks</strong> <span class="state open">Open</span> <span class="sum">Not discussed</span></a></li>
+</ol></nav>
+<p class="rt" id="h-close">To close</p>
+<ul class="todo-list" aria-labelledby="h-close">
+<li><a class="is-open" href="#retention"><b>Open decision</b> <span>Retention period</span></a></li>
+<li><a class="is-open" href="#ownership"><b>Open decision</b> <span>Data owner</span></a></li>
+<li><a href="#analysis"><b>Analysis: 0 of 2 (0%)</b><progress max="2" value="0" aria-hidden="true">0 of 2</progress></a></li>
+</ul>
+</aside>
+
+<main id="content">
+<p class="meta">Data platform, draft for review</p>
+<h1>Customer export retention</h1>
+<p class="lead">How long customer exports stay available and who owns their deletion.</p>
+
+<section id="problem"><h2><a href="#problem">Problem</a> <span class="state">Clarified</span></h2>
+<p>Support teams download customer exports to a shared bucket. Nobody deletes them, so personal data stays there indefinitely.</p></section>
+
+<section id="choice"><h2><a href="#choice">Alternatives and choice</a> <span class="state open">Open</span></h2>
+<p>The team agreed to expire exports automatically. Two decisions remain.</p>
+<div class="callout" id="retention"><b>Open decision D-RETENTION</b><p>Keep exports for 30 or 90 days?</p></div>
+<div class="callout" id="ownership"><b>Open decision D-OWNERSHIP</b><p>Does the data platform team or support own deletion failures?</p></div></section>
+
+<section id="changes"><h2><a href="#changes">What changes</a> <span class="state">Partial</span></h2>
+<p>Today exports never expire. The proposed export API will set an expiry on every new export.</p></section>
+
+<section id="checks"><h2><a href="#checks">Checks and results</a> <span class="state open">Open</span></h2>
+<p>The team did not discuss any checks.</p></section>
+
+<section id="risks"><h2><a href="#risks">Remaining risks</a> <span class="state open">Open</span></h2>
+<p>The team did not discuss remaining risks.</p></section>
+
+<div class="ref">
+<section id="analysis"><h2><a href="#analysis">Analysis: 0 of 2 (0%)</a></h2>
+<ul class="tasks">
+<li id="a-retention"><label><input type="checkbox" disabled><span>Agree the retention period</span></label></li>
+<li id="a-ownership"><label><input type="checkbox" disabled><span>Assign the deletion owner</span></label></li>
+</ul>
+<p class="file">The count covers analysis, not delivery.</p></section>
+</div>
+</main>
+</div>
+</body>
+</html>

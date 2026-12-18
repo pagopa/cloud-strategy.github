@@ -10,8 +10,8 @@
 --line:light-dark(#c3c8d4,#4d546b);--hair:light-dark(#e4e7ed,#2b3040);--band:light-dark(#f3f4f8,#1d212c);
 --open:light-dark(#9a4a00,#f5ad5f);--fail:light-dark(#b42318,#ff8f85);--code:light-dark(#1a1e2b,#0e1118);
 --serif:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;--sans:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
-:root:has(#tema-chiaro:checked){color-scheme:light}
-:root:has(#tema-scuro:checked){color-scheme:dark}
+:root:has(#t-light:checked){color-scheme:light}
+:root:has(#t-dark:checked){color-scheme:dark}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 body{margin:0;background:var(--paper);color:var(--ink);font:1.125rem/1.68 var(--serif);overflow-wrap:break-word}
 a{color:var(--acc);text-underline-offset:.2em}
@@ -21,14 +21,15 @@ a{color:var(--acc);text-underline-offset:.2em}
 .skip:focus{top:1rem}
 h1,h2,.rail,table,figcaption,details,.file,.hint,.callout b,.state,.tag,.meta{font-family:var(--sans)}
 .layout{display:grid;grid-template-columns:16.5rem minmax(0,1fr);gap:clamp(2.5rem,5vw,5rem);max-width:78rem;margin:auto;padding:0 clamp(1.25rem,3vw,2.5rem)}
-.rail{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:2rem 0 2rem;font-size:.875rem;line-height:1.4;border-right:1px solid var(--hair);padding-right:1.5rem}
+.rail{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:2rem 1.5rem 2rem 0;font-size:.875rem;line-height:1.4;border-right:1px solid var(--hair)}
 .rt{font-size:.8125rem;font-weight:600;color:var(--mute);margin:2rem 0 .75rem}
-.theme{position:relative;display:flex;margin:0;padding:2px;border:1px solid var(--line);border-radius:99px;width:fit-content}
+.theme{position:relative;display:flex;margin:0;padding:2px;border:1px solid var(--mute);border-radius:99px;width:fit-content}
 .theme input{position:absolute;opacity:0;pointer-events:none}
 .theme label{padding:.2rem .75rem;border-radius:99px;cursor:pointer}
 .theme input:checked+label{background:var(--ink);color:var(--paper)}
 .theme input:focus-visible+label{outline:2px solid var(--acc);outline-offset:2px}
-.route{list-style:none;margin:0;padding:0}
+@media (forced-colors:active){.theme input:checked+label{outline:2px solid}.tasks :is(input,input:checked){all:revert}}
+.route,.todo-list,.refs,.ref ul{list-style:none;margin:0;padding:0}
 .route li{position:relative;padding:0 0 1.1rem 1.75rem}
 .route li::before{content:"";position:absolute;left:.45rem;top:.9rem;bottom:-.1rem;width:1.5px;background:var(--line)}
 .route li:last-child::before{display:none}
@@ -36,13 +37,13 @@ h1,h2,.rail,table,figcaption,details,.file,.hint,.callout b,.state,.tag,.meta{fo
 .route strong{font-weight:600}
 .route a:hover strong{color:var(--acc);text-decoration:underline}
 .route .sum{display:block;color:var(--mute)}
-.dot{position:absolute;left:0;top:.05rem;width:1rem;height:1rem;border-radius:50%;border:2px solid var(--acc);background:var(--paper);print-color-adjust:exact}
+.dot{position:absolute;left:0;top:.05rem;width:1rem;height:1rem;border-radius:50%;border:2px solid var(--acc);background:var(--paper)}
 .full{background:var(--acc)}
 .half{background:linear-gradient(90deg,var(--acc) 50%,var(--paper) 50%)}
 .none{border-color:var(--open)}
-.state{font-size:.75rem;font-weight:600;color:var(--acc);margin-left:.4rem;white-space:nowrap}
+.state{font-size:.75rem;font-weight:600;color:var(--acc);margin-left:.2rem;white-space:nowrap}
 .state.open{color:var(--open)}
-.todo-list{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}
+.todo-list{display:grid;gap:.75rem}
 .todo-list a{display:block;color:var(--ink);text-decoration:none;padding-left:.75rem;border-left:3px solid var(--line)}
 .todo-list b{display:block;font-weight:600}
 .todo-list span{color:var(--mute)}
@@ -52,21 +53,19 @@ progress{display:block;appearance:none;width:100%;height:6px;border:0;border-rad
 progress::-webkit-progress-bar{background:var(--hair)}
 progress::-webkit-progress-value{background:var(--acc)}
 progress::-moz-progress-bar{background:var(--acc)}
-.refs{list-style:none;margin:0;padding:0}
 .refs a{color:var(--ink)}
 main{padding:3.5rem 0 6rem;min-width:0}
 .meta{font-size:.875rem;color:var(--mute);margin:0 0 1rem}
 h1{font-size:clamp(2rem,4.2vw,3.2rem);font-weight:500;letter-spacing:-.025em;line-height:1.08;margin:0 0 1.25rem;text-wrap:balance;max-width:22ch}
 .lead{font-size:1.25rem;line-height:1.5;color:var(--mute);margin:0 0 4rem;max-width:36rem}
-section{scroll-margin-top:1.5rem}
+section,li,.callout,tr{scroll-margin-top:1.5rem}
 main section{padding-bottom:3.5rem}
 main h2{font-size:1.45rem;font-weight:500;letter-spacing:-.01em;line-height:1.2;margin:0 0 1rem}
 h2 a{color:inherit;text-decoration:none}
 main h2 a:hover::after{content:" #";color:var(--mute)}
-.text{max-width:38rem}
 p{margin:0 0 1rem}
 code{font:.85em var(--mono)}
-.callout{max-width:38rem;margin:1.25rem 0;padding:.8rem 1rem;border-left:3px solid var(--open);background:color-mix(in srgb,var(--open) 9%,transparent);border-radius:0 8px 8px 0;font-size:1rem}
+.callout{margin:1.25rem 0;padding:.8rem 1rem;border-left:3px solid var(--open);background:color-mix(in srgb,var(--open) 9%,transparent);border-radius:0 8px 8px 0;font-size:1rem}
 .callout b{display:block;font-size:.875rem;font-weight:600;color:var(--open)}
 .callout p{margin:0}
 .scroll{overflow-x:auto;margin-top:1.5rem}
@@ -88,13 +87,14 @@ pre code{font-size:1em}
 .ref{background:var(--band);border-radius:16px;padding:2.5rem clamp(1.25rem,3vw,2.5rem);margin-top:1rem}
 .ref section{padding-bottom:0}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.5rem;margin-top:3rem}
-.ref ul{list-style:none;margin:0;padding:0;font-size:1rem}
+.ref ul{font-size:1rem}
 .ref li{padding:.6rem .5rem .6rem 0;border-top:1px solid var(--line)}
-.req a{font:600 .8125rem var(--sans);text-decoration:none;margin-right:.5rem}
+.req a{font:600 .8125rem var(--sans);text-decoration:none;margin-right:.25rem}
 .req .tag{display:block}
 .tasks label{display:flex;gap:.7rem;align-items:baseline}
-.tasks input{appearance:none;flex:none;width:1rem;height:1rem;margin:0;border:1.5px solid var(--mute);border-radius:4px;position:relative;top:.15rem}
-.tasks input:checked{background:var(--acc);border-color:var(--acc)}
+.tasks input{appearance:none;flex:none;width:1rem;height:1rem;margin:0;border:1.5px solid var(--mute);border-radius:4px;position:relative;top:.15rem;print-color-adjust:exact}
+.tasks input:checked{border-color:var(--acc);background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8.5 3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E") center/100%}
+.tasks span{min-width:0}
 .tasks input:checked+span{color:var(--mute)}
 @media (max-width:900px){
  .layout{display:block}
@@ -107,18 +107,19 @@ pre code{font-size:1em}
  main{padding-top:2rem}
  .lead{margin-bottom:3rem}
  .cols{grid-template-columns:minmax(0,1fr)}
- .hint{display:block}
 }
+@media (max-width:41rem){.hint{display:block}}
 @media print{
  :root{color-scheme:light!important}
- .rail,.skip,.hint,details{display:none}
+ .rail,.skip,.hint,.src{display:none}
  .layout{display:block}
  body{font-size:10.5pt}
  .ref{background:none;padding:0}
- .scroll{overflow:visible}svg{min-width:0}table{min-width:0}
+ .scroll{overflow:visible}svg,table{min-width:0}
  pre{white-space:pre-wrap;background:none;color:#000;border:1px solid #ccc}
  .c,.s{color:inherit}
  h2{break-after:avoid}figure,table,pre,li{break-inside:avoid}
+ details::details-content{content-visibility:visible}
 }
 </style>
 <body>
@@ -126,23 +127,23 @@ pre code{font-size:1em}
 <div class="layout">
 <aside class="rail" aria-label="Navigazione e stato">
 <fieldset class="theme"><legend class="sr">Tema</legend>
-<input type="radio" name="tema" id="tema-auto" checked><label for="tema-auto">Auto</label>
-<input type="radio" name="tema" id="tema-chiaro"><label for="tema-chiaro">Chiaro</label>
-<input type="radio" name="tema" id="tema-scuro"><label for="tema-scuro">Scuro</label>
+<input type="radio" name="theme" id="t-auto" checked><label for="t-auto">Auto</label>
+<input type="radio" name="theme" id="t-light"><label for="t-light">Chiaro</label>
+<input type="radio" name="theme" id="t-dark"><label for="t-dark">Scuro</label>
 </fieldset>
 <nav aria-labelledby="h-percorso"><p class="rt" id="h-percorso">Percorso della revisione</p>
 <ol class="route">
-<li><span class="dot full" aria-hidden="true"></span><a href="#problema"><strong>Problema</strong><span class="state">Chiarito</span><span class="sum">Segreti scaduti, 3 incidenti</span></a></li>
-<li><span class="dot half" aria-hidden="true"></span><a href="#scelta"><strong>Scelta</strong><span class="state">In parte</span><span class="sum">Manca il destinatario delle allerte</span></a></li>
-<li><span class="dot full" aria-hidden="true"></span><a href="#cambiamenti"><strong>Cambiamento</strong><span class="state">Chiarito</span><span class="sum">Rinnovo guidato da eventi</span></a></li>
-<li><span class="dot half" aria-hidden="true"></span><a href="#verifiche"><strong>Verifiche</strong><span class="state">In parte</span><span class="sum">1 riuscita, 1 fallita, 1 da fare</span></a></li>
-<li><span class="dot none" aria-hidden="true"></span><a href="#rischi"><strong>Rischi</strong><span class="state open">Aperto</span><span class="sum">Servizi legacy esposti</span></a></li>
+<li><span class="dot full" aria-hidden="true"></span><a href="#problema"><strong>Problema</strong> <span class="state">Chiarito</span> <span class="sum">Segreti scaduti, 3 incidenti</span></a></li>
+<li><span class="dot half" aria-hidden="true"></span><a href="#scelta"><strong>Scelta</strong> <span class="state">In parte</span> <span class="sum">Manca il destinatario delle allerte</span></a></li>
+<li><span class="dot full" aria-hidden="true"></span><a href="#cambiamenti"><strong>Cambiamento</strong> <span class="state">Chiarito</span> <span class="sum">Rinnovo guidato da eventi</span></a></li>
+<li><span class="dot half" aria-hidden="true"></span><a href="#verifiche"><strong>Verifiche</strong> <span class="state">In parte</span> <span class="sum">1 riuscita, 1 fallita, 1 da fare</span></a></li>
+<li><span class="dot none" aria-hidden="true"></span><a href="#rischi"><strong>Rischi</strong> <span class="state open">Aperto</span> <span class="sum">Servizi legacy esposti</span></a></li>
 </ol></nav>
 <p class="rt" id="h-chiudere">Da chiudere</p>
 <ul class="todo-list" aria-labelledby="h-chiudere">
-<li><a class="is-open" href="#d-allerte"><b>1 decisione aperta</b><span>Chi riceve le allerte</span></a></li>
-<li><a class="is-fail" href="#v-errore"><b>1 verifica fallita</b><span>Allerta di errore non ricevuta</span></a></li>
-<li><a href="#analisi"><b>Analisi: 3 di 5 (60%)</b><progress max="5" value="3" aria-label="Analisi: 3 attività su 5">3 di 5</progress></a></li>
+<li><a class="is-open" href="#d-allerte"><b>1 decisione aperta</b> <span>Chi riceve le allerte</span></a></li>
+<li><a class="is-fail" href="#v-errore"><b>1 verifica fallita</b> <span>Allerta di errore non ricevuta</span></a></li>
+<li><a href="#analisi"><b>Analisi: 3 di 4 (75%)</b><progress max="4" value="3" aria-hidden="true">3 di 4</progress></a></li>
 </ul>
 <p class="rt" id="h-rif">Riferimenti</p>
 <ul class="refs" aria-labelledby="h-rif"><li><a href="#tecnica">Dettagli tecnici</a></li><li><a href="#requisiti">Requisiti</a></li><li><a href="#analisi">Attività di analisi</a></li></ul>
@@ -153,13 +154,12 @@ pre code{font-size:1em}
 <h1>Rotazione automatica dei segreti nei Key Vault</h1>
 <p class="lead">Come smettiamo di rinnovare a mano i segreti in scadenza e cosa resta da decidere prima della produzione.</p>
 
-<section id="problema"><h2><a href="#problema">Problema</a><span class="state">Chiarito</span></h2>
-<div class="text"><p>Il rinnovo dei segreti dipende da un promemoria in calendario e da chi se ne ricorda. Quando nessuno interviene, il segreto scade e l’applicazione smette di autenticarsi verso il servizio esterno.</p>
-<p>Nel 2026 è successo tre volte, con un ripristino medio di due ore fuori orario.</p></div></section>
+<section id="problema"><h2><a href="#problema">Problema</a> <span class="state">Chiarito</span></h2>
+<p>Il rinnovo dei segreti dipende da un promemoria in calendario. Se nessuno interviene, il segreto scade e l’applicazione non si autentica più. Nel 2026 è successo tre volte, con due ore medie di ripristino fuori orario.</p></section>
 
-<section id="scelta"><h2><a href="#scelta">Alternative e scelta</a><span class="state">In parte</span></h2>
-<div class="text"><p>Usiamo le identità gestite dove il servizio le supporta e la rotazione automatica per i segreti che restano. Il vincolo decisivo sono i quattro fornitori esterni che accettano solo chiavi statiche.</p></div>
-<div class="callout" id="d-allerte"><b>Decisione aperta D-ALLERTE</b><p>Chi riceve l’allerta quando un rinnovo fallisce: il team piattaforma o il team che possiede l’applicazione?</p></div>
+<section id="scelta"><h2><a href="#scelta">Alternative e scelta</a> <span class="state">In parte</span></h2>
+<p>Usiamo le identità gestite dove possibile e la rotazione automatica per il resto. Il vincolo decisivo sono quattro fornitori che accettano solo chiavi statiche.</p>
+<div class="callout" id="d-allerte"><b>Decisione aperta D-ALLERTE</b><p>Chi riceve l’allerta quando un rinnovo fallisce: il team piattaforma o il team dell’applicazione?</p></div>
 <div class="scroll" role="region" aria-label="Tabella delle alternative" tabindex="0"><table>
 <thead><tr><th scope="col">Opzione</th><th scope="col">Limite</th><th scope="col">Esito</th></tr></thead>
 <tbody>
@@ -168,8 +168,8 @@ pre code{font-size:1em}
 <tr><td>Event Grid e Function di rotazione</td><td>Una Function in più da gestire</td><td>Per il resto</td></tr>
 </tbody></table></div></section>
 
-<section id="cambiamenti"><h2><a href="#cambiamenti">Cosa cambia</a><span class="state">Chiarito</span></h2>
-<div class="text"><p>Prima una persona rinnovava il segreto a mano. Ora, trenta giorni prima della scadenza, il Key Vault emette un evento: la Function crea la nuova versione e, se fallisce, deve partire un’allerta. I dettagli sono in <a href="#tecnica">Dettagli tecnici</a>.</p></div>
+<section id="cambiamenti"><h2><a href="#cambiamenti">Cosa cambia</a> <span class="state">Chiarito</span></h2>
+<p>Prima una persona rinnovava il segreto a mano. Ora, trenta giorni prima della scadenza, il Key Vault emette un evento e la Function crea la nuova versione; se fallisce, parte un’allerta.</p>
 <figure>
 <div class="scroll" role="region" aria-label="Diagramma del flusso, scorrevole" tabindex="0">
 <svg viewBox="0 0 740 140" role="img" aria-labelledby="f1t"><title id="f1t">Il Key Vault segnala la scadenza a Event Grid, che avvia la Function. Se il rinnovo riesce nasce una nuova versione, altrimenti parte un’allerta il cui destinatario è da decidere.</title>
@@ -179,16 +179,16 @@ pre code{font-size:1em}
 <g fill="currentColor" text-anchor="middle"><text x="49" y="75">Key Vault</text><text x="188" y="75">Event Grid</text><text class="hl" x="351" y="75">Function rotazione</text><text x="500" y="75">Riuscito?</text><text x="660" y="29">Nuova versione</text><text class="op" x="660" y="121">Allerta (D-ALLERTE)</text><text x="570" y="50" font-size="11">sì</text><text x="570" y="98" font-size="11">no</text></g></svg></div>
 <p class="hint">Scorri in orizzontale per vedere tutto il diagramma.</p>
 <figcaption>Il passo tratteggiato dipende dalla <a href="#d-allerte">decisione aperta</a> sul destinatario.</figcaption>
-<details><summary>Sorgente Mermaid</summary><pre tabindex="0"><code>flowchart LR
+</figure>
+<details class="src"><summary>Sorgente Mermaid</summary><pre tabindex="0" role="region" aria-label="Sorgente Mermaid"><code>flowchart LR
   KV[Key Vault] --&gt;|SecretNearExpiry| EG[Event Grid]
   EG --&gt; FN[Function rotazione]
   FN --&gt; OK{Riuscito?}
   OK --&gt;|sì| NV[Nuova versione]
-  OK --&gt;|no| AL[Allerta, destinatario da decidere]</code></pre></details>
-</figure></section>
+  OK --&gt;|no| AL[Allerta, destinatario da decidere]</code></pre></details></section>
 
-<section id="verifiche"><h2><a href="#verifiche">Verifiche e risultati</a><span class="state">In parte</span></h2>
-<div class="text"><p>Il flusso principale funziona in sviluppo. Il percorso di errore no, quindi il requisito <a href="#r-avviso">R-ROT-02</a> non è dimostrato.</p></div>
+<section id="verifiche"><h2><a href="#verifiche">Verifiche e risultati</a> <span class="state">In parte</span></h2>
+<p>Il flusso principale funziona in sviluppo, il percorso di errore no: il requisito <a href="#r-avviso">R-ROT-02</a> non è dimostrato.</p>
 <div class="scroll" role="region" aria-label="Tabella delle verifiche" tabindex="0"><table>
 <thead><tr><th scope="col">Verifica</th><th scope="col">Ambiente</th><th scope="col">Esito</th></tr></thead>
 <tbody>
@@ -197,38 +197,31 @@ pre code{font-size:1em}
 <tr id="v-carico"><td>50 segreti in parallelo</td><td>–</td><td><span class="tag todo">○ Non eseguita</span></td></tr>
 </tbody></table></div></section>
 
-<section id="rischi"><h2><a href="#rischi">Rischi residui</a><span class="state open">Aperto</span></h2>
-<div class="text"><p>Le applicazioni che tengono il segreto in memoria usano la versione vecchia fino al riavvio. La mitigazione concordata è una rilettura ogni cinque minuti; per i servizi legacy l’esposizione resta aperta.</p></div></section>
+<section id="rischi"><h2><a href="#rischi">Rischi residui</a> <span class="state open">Aperto</span></h2>
+<p>Chi tiene il segreto in memoria usa la versione vecchia fino al riavvio. La mitigazione concordata è rileggerlo ogni cinque minuti; per i servizi legacy l’esposizione resta aperta.</p></section>
 
 <div class="ref">
 <section id="tecnica"><h2><a href="#tecnica">Dettagli tecnici</a></h2>
-<div class="text"><p>La sottoscrizione filtra solo l’evento <code>SecretNearExpiry</code>. Il valore del segreto non transita mai negli eventi.</p></div>
+<p>La sottoscrizione filtra solo l’evento <code>SecretNearExpiry</code>; il valore del segreto non transita negli eventi.</p>
 <p class="file">modules/rotation/eventgrid.tf</p>
-<pre tabindex="0" aria-label="Codice Terraform"><code>resource "azurerm_eventgrid_system_topic_event_subscription" "rotation" {
-  name                 = <span class="s">"kv-secret-near-expiry"</span>
-  system_topic         = azurerm_eventgrid_system_topic.kv.name
-  resource_group_name  = azurerm_resource_group.sec.name
+<pre tabindex="0" role="region" aria-label="Codice Terraform"><code>resource "azurerm_eventgrid_system_topic_event_subscription" "rotation" {
   included_event_types = [<span class="s">"Microsoft.KeyVault.SecretNearExpiry"</span>]
-
   <span class="c"># La Function usa la propria identità gestita</span>
-  azure_function_endpoint {
-    function_id = "${azurerm_linux_function_app.rotation.id}/functions/rotate"
-  }
+  azure_function_endpoint { function_id = local.rotate_function_id }
 }</code></pre></section>
 <div class="cols">
 <section id="requisiti"><h2><a href="#requisiti">Requisiti</a></h2>
 <ul class="req">
-<li id="r-anticipo"><a href="#r-anticipo">R-ROT-01</a>Ruotare ogni segreto almeno 7 giorni prima della scadenza.<span class="tag todo">○ Da verificare</span></li>
-<li id="r-avviso"><a href="#r-avviso">R-ROT-02</a>Avvisare entro 5 minuti da un rinnovo fallito.<a class="tag ko" href="#v-errore">✕ Verifica fallita</a></li>
-<li id="r-log"><a href="#r-log">R-ROT-03</a>Non scrivere mai il valore del segreto nei log.<span class="tag todo">○ Da verificare</span></li>
+<li id="r-auto"><a href="#r-auto">R-ROT-01</a> Creare la nuova versione senza intervento manuale. <a class="tag ok" href="#v-rotazione">✓ Verificato</a></li>
+<li id="r-avviso"><a href="#r-avviso">R-ROT-02</a> Avvisare entro 5 minuti da un rinnovo fallito. <a class="tag ko" href="#v-errore">✕ Verifica fallita</a></li>
+<li id="r-log"><a href="#r-log">R-ROT-03</a> Non scrivere mai il valore del segreto nei log. <span class="tag todo">○ Da verificare</span></li>
 </ul></section>
-<section id="analisi"><h2><a href="#analisi">Analisi: 3 di 5 (60%)</a></h2>
+<section id="analisi"><h2><a href="#analisi">Analisi: 3 di 4 (75%)</a></h2>
 <ul class="tasks">
 <li id="a-censimento"><label><input type="checkbox" disabled checked><span>Censire i segreti in scadenza</span></label></li>
 <li id="a-opzioni"><label><input type="checkbox" disabled checked><span>Confrontare le opzioni</span></label></li>
 <li id="a-flusso"><label><input type="checkbox" disabled checked><span>Definire il flusso di rotazione</span></label></li>
 <li id="a-allerte"><label><input type="checkbox" disabled><span>Scegliere il destinatario delle allerte</span></label></li>
-<li id="a-carico"><label><input type="checkbox" disabled><span>Pianificare il test di carico</span></label></li>
 </ul>
 <p class="file">Il conteggio riguarda l’analisi, non il rilascio.</p></section>
 </div>

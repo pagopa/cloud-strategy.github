@@ -1,4 +1,4 @@
 interface:
   display_name: "internal-to-spec-html"
   short_description: "Turn a chat into a shareable offline HTML spec"
-  default_prompt: "Use $internal-to-spec-html to turn our discussion into a self-contained HTML specification with only the analysis tasks we discussed."
+  default_prompt: "Use $internal-to-spec-html to turn our discussion into a self-contained HTML specification that answers the five review questions and keeps open points visible."

@@ -1,6 +1,6 @@
 ---
 name: internal-to-spec-html
-description: "Use when asked to create or update a shareable HTML specification from a conversation, with diagrams and analysis progress. Excludes tracker publication, discovery interviews and implementation tracking."
+description: "Use when asked to create or update a shareable offline HTML specification, brief or review document from a conversation, optionally with diagrams and analysis progress. Excludes tracker publication, discovery interviews, implementation tracking and reviews of existing artifacts."
 ---
 
 # HTML specification
@@ -33,16 +33,16 @@ When evidence is missing, name the gap in the relevant answer. For example, “T
 
 ## Compose
 
-For a new spec, copy [the working example](assets/spec.html) to the requested destination or a new `spec.html` in the working directory. For an update, edit the existing document in place. Avoid overwriting an unrelated file. Replace all example content, including metadata, labels, links, diagram source, statuses and counts. Keep styles inline and the page script-free. Preserve the example layout: a sticky side rail with the Auto, light and dark theme switch, the review route, the items to close, analysis progress and reference links, then the article and a reference block for technical details, requirements and analysis. Remove a rail block or reference section when it has no content.
+For a new spec, copy [the working example](assets/spec.html) to the requested destination or a new `spec.html` in the working directory. For an update, edit the existing document in place. Avoid overwriting an unrelated file. Replace all example content, including metadata, labels, links, diagram source, statuses and counts. Keep styles inline and the page script-free. Preserve the example layout: a sticky side rail with the Auto, light and dark theme switch, the review route, the items to close, analysis progress and reference links, then the article and a reference block for technical details, requirements and analysis. Keep the theme input IDs that the styles target and localize only the visible labels. Remove a rail block or reference section when it has no content. The theme switch needs a 2024 or later browser; older browsers fall back to default colors.
 
-- Give each route stop and its section heading the same text status: clarified when the discussion settles the answer, partial when part remains open, and open when it is unresolved or missing. Label each check as passed, failed or not run, and each requirement with its verification state. Never convey a status by color or shape alone.
-- Show each open decision as a callout with a stable ID and list it under the items to close.
-- Lead with a descriptive title and a one-sentence summary. Include requirements, technical details and analysis progress when relevant. Omit unused optional sections and their links. A short spec can fit on one page.
+- Give each route stop and its section heading the same text status: clarified when the discussion settles the answer, partial when part remains open, and open when it is unresolved or missing. A failed or unrun check keeps verification at partial or open. A route label may shorten its heading. Label each check as passed, failed or not run, and each requirement with its verification state. Never convey a status by color or shape alone.
+- Show each open decision as a callout with a stable ID. List open decisions and failed checks under the items to close, each linked to its callout or result.
+- Lead with a descriptive title and a one-sentence summary. Include requirements, technical details and analysis progress when relevant. Omit unused optional sections and their links. A short spec can fit on one page. For a long discussion, keep each answer brief and move supporting detail into disclosures.
 - Give requirements and decisions stable, descriptive IDs and direct links. Include acceptance examples or test constraints only when discussed. Put long supporting details in native disclosures. Localize the document language and accessible names.
-- Choose a table for comparisons, a labeled chart for supplied measurements or a diagram for a meaningful flow. Explain the takeaway in text. Keep values and units readable without color. Avoid decorative charts.
+- Choose a table for comparisons, a labeled inline SVG chart for supplied measurements or a diagram for a meaningful flow. Explain the takeaway in text. Keep values and units readable without color. Avoid decorative charts.
 - For Mermaid, preserve escaped source in a disclosure. Embed a static, script-free SVG from a trusted local renderer or draw an equivalent inline SVG for a simple flow as in the example. For a complex graph without a renderer, include a complete ordered or branching text equivalent and disclose the rendering gap. Never send content to remote renderers.
 - Wrap wide diagrams, tables and code in the example's focusable scroll region so the page never scrolls horizontally.
-- Escape untrusted text and omit secrets. Use semantic HTML as the single source for readers and parsers. Avoid remote dependencies, active content, duplicate data files and tracker writes.
+- Escape untrusted text, including code and diagram source. Replace secrets with a visible placeholder such as `[REDACTED]`. Use semantic HTML as the single source for readers and parsers. Avoid remote dependencies, active content, duplicate data files and tracker writes.
 
 ## Track analysis
 
@@ -53,4 +53,4 @@ Show only analysis activities explicitly identified in the discussion.
 
 ## Verify
 
-Open the saved file offline when possible. Check the title, headings, unique anchors, both theme options, a 320-pixel layout without horizontal scrolling, diagram labels, print view and progress arithmetic. Confirm that rail statuses and items to close match the sections. Read the five answers against the discussion. Confirm that no sample claims remain. Return the file link and any verification gaps. Leave publication and sharing to the user.
+Open the saved file offline when possible. Check the title, headings, unique anchors, all three theme options, a 320-pixel layout without horizontal scrolling, diagram labels, print view and progress arithmetic. Confirm that rail statuses and items to close match the sections. Read the five answers against the discussion. Confirm that no sample claims remain. Return the file link and any verification gaps. Leave publication and sharing to the user.
