@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dalla chat alla specifica</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--paper:#f8f3e8;--ink:#34312e;--accent:#a03928;--line:#cbbdaa}
+@media screen and (prefers-color-scheme:dark){
+ :root{--paper:#24211f;--ink:#f8f3e8;--accent:#ffab94;--line:#65584a}
+}
+body{max-width:1300px;padding:clamp(20px,3vw,38px) clamp(20px,4vw,55px) 5rem;margin:auto;background:var(--paper);color:var(--ink);font:clamp(17px,1.55vw,22px)/1.5 Arial,sans-serif;overflow-wrap:anywhere}
+header,nav,.count{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap;font-size:.9em}
+header{padding-bottom:1em;border-bottom:1px solid var(--line)}
+nav{font-size:1em;gap:.45em 1.4em}
+header strong,aside h2,.count,li a,summary,section:target h2{color:var(--accent)}
+a{color:inherit;text-decoration:none;text-underline-offset:.24em}
+a:hover,summary:hover,li a{text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+::selection{background:var(--accent);color:var(--paper)}
+h1{font:clamp(2.4rem,4.7vw,4rem)/1.12 Georgia,serif;letter-spacing:-.03em;margin:.65em 0 .25em;text-wrap:balance}
+.lead{font-size:1.18em;max-width:74ch}
+main{display:grid;grid-template-columns:minmax(0,65fr) minmax(0,30fr);gap:5%;align-items:start}
+main:not(:has(aside)){display:block;max-width:70ch}
+aside{padding-left:clamp(20px,2.5vw,34px);border-left:1px solid var(--line);margin-top:1.45em}
+aside h2{margin-top:0}
+section,li{scroll-margin:1rem}
+h2{font-size:1.32em;line-height:1.2;margin:1.1em 0 .35em}
+p,ul{margin:0 0 .9em}
+figure{margin:1.8em 0 0;padding:1em 0;border-block:1px solid var(--line)}
+svg{width:100%;max-width:28em;display:block;margin:auto;color:var(--accent)}
+figcaption,details,aside ul{font-size:.87em}
+figcaption{margin:.65em 0 .35em}
+summary{cursor:pointer;width:fit-content}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+ul{padding:0;list-style:none}
+li{padding:.55em 0;display:flex;gap:.8em;align-items:baseline}
+li+li{border-top:1px solid var(--line)}
+li:target{color:var(--accent)}
+li a{white-space:nowrap;font-weight:bold}
+.count{font-variant-numeric:tabular-nums;gap:.3em}
+progress{display:block;width:100%;height:.65em;accent-color:var(--accent);margin:.35em 0 .65em}
+input{margin:0;flex:none;appearance:none;width:1em;height:1em;border:1.5px solid var(--accent);font:inherit;position:relative;top:.12em}
+input:checked:after{content:"";display:block;width:.26em;height:.54em;transform:rotate(45deg);border:solid var(--accent);border-width:0 2px 2px 0;margin:.04em auto}
+@media(max-width:850px){
+ main{display:block}
+ aside{border:0;border-top:1px solid var(--line);padding:1.2em 0 0}
+ nav{column-gap:1em}
+}
+@media print{
+ body{padding:0;font-size:11pt}
+ main{display:block}
+ nav,details{display:none}
+ aside{border:0;padding:0}
+ h1{font-size:30pt}
+ h2{break-after:avoid}
+ figure,li,aside{break-inside:avoid}
+}
+</style>
+<body>
+<header>
+<strong>Specifica HTML · Esempio</strong>
+<nav aria-label="Indice">
+<a href="#problema">Problema</a>
+<a href="#soluzione">Alternative e scelta</a>
+<a href="#cambiamenti">Cambiamenti</a>
+<a href="#verifiche">Verifiche</a>
+<a href="#rischi">Rischi</a>
+<a href="#analisi">Analisi</a></nav>
+</header>
+<h1>Dalla chat alla specifica</h1>
+<p class="lead">Un documento condiviso per capire cosa abbiamo deciso e quali domande restano aperte.</p>
+<main>
+<article>
+<section id="problema"><h2><a href="#problema">Problema</a></h2>
+<p>Chi non ha partecipato alla conversazione deve ricostruire il ragionamento da messaggi sparsi. Durante la revisione diventa difficile distinguere le ipotesi dalle decisioni già prese.</p></section>
+<section id="soluzione"><h2><a href="#soluzione">Alternative e scelta</a></h2>
+<p>Abbiamo valutato un documento con indice laterale, una scheda tecnica compatta e un quaderno con note a margine. Del quaderno ci piacevano i colori, ma il titolo molto grande e le note inclinate rallentavano la lettura.</p>
+<p>Abbiamo scelto il formato «Verbale di revisione». Mantiene i colori del quaderno e lascia spazio al testo e alle domande da discutere.</p></section>
+<section id="cambiamenti"><h2><a href="#cambiamenti">Cosa è cambiato</a></h2>
+<p>Prima, per ricostruire una scelta, serviva rileggere la chat. Ora la skill raccoglie in un file HTML le alternative, le motivazioni e le verifiche riportate nella conversazione.</p>
+<figure>
+<svg viewBox="0 0 340 40" role="img" aria-label="Dalla chat si passa a un file HTML, poi alla revisione con il team.">
+<path d="M48 20h40m-5-5 5 5-5 5M230 20h24m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<g fill="currentColor" font-size="16" font-family="Arial,sans-serif" font-weight="bold">
+<text x="0" y="26">Chat</text>
+<text x="159" y="26" text-anchor="middle">Specifica HTML</text>
+<text x="339" y="26" text-anchor="end">Revisione</text>
+</g></svg>
+<figcaption>Il team condivide la specifica senza dover inoltrare la chat.</figcaption>
+<details><summary>Sorgente Mermaid</summary><pre><code class="language-mermaid">flowchart LR
+  A[Chat] --&gt; B[Specifica HTML] --&gt; C[Revisione]</code></pre></details>
+</figure></section>
+<section id="verifiche"><h2><a href="#verifiche">Verifiche e risultati</a></h2>
+<p><strong>Lettura offline.</strong> In Chrome senza rete, a 320, 390 e 1280 pixel, l’esempio si apre senza scorrimento orizzontale. Ogni link interno rimanda a un elemento presente nella pagina.</p>
+<p><strong>Controlli della skill.</strong> I validatori hanno accettato i metadati e la struttura dei casi di valutazione. Questi controlli riguardano il pacchetto della skill.</p>
+<p><strong>Da verificare.</strong> I casi di valutazione non sono ancora stati eseguiti con un agente.</p></section>
+<section id="rischi"><h2><a href="#rischi">Rischi residui</a></h2>
+<p>Resta da verificare se, davanti a una chat incompleta, l’agente mantenga distinte ipotesi e decisioni. Una proposta presentata come approvata potrebbe orientare la discussione su una premessa errata.</p></section>
+<section id="requisiti"><h2><a href="#requisiti">Requisiti</a></h2>
+<ul><li id="fedelta"><a href="#fedelta">R-01</a>Riportare solo quanto discusso, distinguendo le proposte dalle decisioni.</li>
+<li id="lettura"><a href="#lettura">R-02</a>Rendere il contenuto leggibile sia dalle persone sia dagli agenti AI.</li>
+<li id="offline"><a href="#offline">R-03</a>Conservare testo e grafici anche senza connessione.</li></ul></section>
+<section id="tecnica"><h2><a href="#tecnica">Dettagli tecnici</a></h2>
+<p>Ogni requisito ha un identificativo stabile. I diagrammi sono incorporati come SVG e il sorgente Mermaid rimane consultabile accanto alla figura.</p></section>
+</article>
+<aside aria-label="Note di revisione">
+<section id="decisione"><h2><a href="#decisione">Scelta di formato</a></h2>
+<p>Il <a href="#soluzione"><u>Verbale di revisione</u></a> dà precedenza al testo. Su telefono le note seguono l’articolo.</p></section>
+<section id="analisi"><h2><a href="#analisi">Analisi</a></h2>
+<div class="count"><label for="progresso">3 attività su 3</label><strong>100%</strong></div>
+<progress id="progresso" max="3" value="3">3/3</progress>
+<ul><li id="ambito"><input type="checkbox" disabled checked aria-label="Completata">Definire il perimetro della skill</li>
+<li id="struttura"><input type="checkbox" disabled checked aria-label="Completata">Concordare la struttura della specifica</li>
+<li id="template"><input type="checkbox" disabled checked aria-label="Completata">Scegliere il template di lettura</li></ul>
+<p>Il conteggio riguarda solo l’analisi. Le <a href="#verifiche"><u>verifiche con un agente</u></a> restano aperte.</p></section>
+</aside>
+</main>
+</body>
+</html>

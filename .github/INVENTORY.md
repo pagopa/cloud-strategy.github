@@ -113,6 +113,7 @@ This file is the exact path inventory for the live GitHub Copilot catalog in thi
 - `.github/skills/internal-terraform-import/SKILL.md`
 - `.github/skills/internal-terraform/SKILL.md`
 - `.github/skills/internal-tf/SKILL.md`
+- `.github/skills/internal-to-spec-html/SKILL.md`
 - `.github/skills/internal-v2-knowledge/SKILL.md`
 - `.github/skills/internal-wayfinder-report/SKILL.md`
 - `.github/skills/internal-yaml/SKILL.md`

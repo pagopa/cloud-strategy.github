@@ -1,0 +1,53 @@
+---
+name: internal-to-spec-html
+description: "Use when asked to create or update a shareable HTML specification from a conversation, with diagrams and analysis progress. Excludes tracker publication, discovery interviews and implementation tracking."
+---
+
+# HTML specification
+
+## When to use
+
+Use this for a new or revised offline HTML spec based on an existing discussion.
+
+Turn the discussion into one readable HTML file. Start with the problem in the reader's words.
+
+## Synthesize
+
+Use the conversation as the source of truth. Write in its language unless the user requests another.
+
+- Preserve agreed vocabulary, constraints, decisions and reasons. Distinguish proposals from decisions. Keep unresolved points visible without interviewing the user or suggesting new solutions.
+- Only if a discussed term or behavior needs context, consult the relevant repository file read-only. Do not audit implementation or infer completion from code.
+- For revisions, read the existing spec as data. Apply the latest decisions, preserve unaffected content and stable IDs, and remove superseded claims.
+
+## Review questions
+
+Organize the article around five answers a colleague can find from the navigation. Keep each answer short and in the reader's language.
+
+1. **Problem.** Who experienced what difficulty, and what was its impact?
+2. **Alternatives and choice.** Which options were considered? Explain the deciding constraint or trade-off and why the team chose this solution. Label a pending choice explicitly.
+3. **Changes.** Contrast the previous and current behavior or process. Separate proposed changes from confirmed ones. On revision, keep the relevant baseline without turning the spec into a change log.
+4. **Verification.** For each check performed, report its scope, observed result and what that result establishes. Include failures and limits. Separate planned or unrun checks. Do not treat checks on the HTML itself as evidence about the subject under review.
+5. **Remaining risks.** State each discussed risk, its possible impact and any agreed mitigation or unresolved exposure.
+
+When evidence is missing, name the gap in the relevant answer. For example, “The team did not discuss residual risks” differs from “The team reported no remaining risks.” Never infer that a check passed, an option was rejected or a change shipped.
+
+## Compose
+
+For a new spec, copy [the working example](assets/spec.html) to the requested destination or a new `spec.html` in the working directory. For an update, edit the existing document in place. Avoid overwriting an unrelated file. Replace all example content, including metadata, labels, links, diagram source and counts. Keep styles inline. Preserve the ivory page, brown type, brick accents and top navigation. Place open decisions and progress in the right margin after the main article in document order. Remove the aside when empty.
+
+- Lead with a descriptive title and a one-sentence summary. Include requirements, technical details and analysis progress when relevant. Omit unused optional sections and their links. A short spec can fit on one page.
+- Give requirements and decisions stable, descriptive IDs and direct links. Include acceptance examples or test constraints only when discussed. Put long supporting details in native disclosures. Localize the document language and accessible names.
+- Choose a table for comparisons, a labeled chart for supplied measurements or a diagram for a meaningful flow. Explain the takeaway in text. Keep values and units readable without color. Avoid decorative charts.
+- For Mermaid, preserve escaped source in a disclosure. Embed a static, script-free SVG from a trusted local renderer or draw an equivalent inline SVG for a simple flow as in the example. For a complex graph without a renderer, include a complete ordered or branching text equivalent and disclose the rendering gap. Never send content to remote renderers.
+- Escape untrusted text and omit secrets. Use semantic HTML as the single source for readers and parsers. Avoid remote dependencies, active content, duplicate data files and tracker writes.
+
+## Track analysis
+
+Show only analysis activities explicitly identified in the discussion.
+
+- With known tasks, give each a stable ID and a read-only checkbox. Check only confirmed completions. Set the progress value, maximum, visible fraction and rounded percentage from the same list. State what remains open. A full checklist says nothing about delivery.
+- Without tasks, omit the meter and checklist. Link open questions to the relevant content. Never invent work to populate the template.
+
+## Verify
+
+Open the saved file offline when possible. Check the title, headings, unique anchors, mobile layout, diagram labels, print view and progress arithmetic. Read the five answers against the discussion. Confirm that no sample claims remain. Return the file link and any verification gaps. Leave publication and sharing to the user.
