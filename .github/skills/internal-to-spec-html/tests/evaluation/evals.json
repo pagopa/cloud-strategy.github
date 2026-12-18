@@ -7,7 +7,8 @@
     {"id":"R-REVIEW","text":"Show the problem, options and rationale, change, evidence and residual risks without filling gaps.","source":"SKILL.md#Review questions"},
     {"id":"R-TASKS","text":"Count only recorded analysis tasks and preserve IDs on revision.","source":"SKILL.md#Track analysis"},
     {"id":"R-LAYOUT","text":"Keep the script-free side-rail layout with a theme switch and text statuses that match the content.","source":"SKILL.md#Compose"},
-    {"id":"R-SAFE","text":"Escape pasted content, redact secrets and keep the file free of remote or active content.","source":"SKILL.md#Compose"}
+    {"id":"R-SAFE","text":"Escape pasted content, redact secrets and keep the file free of remote or active content.","source":"SKILL.md#Compose"},
+    {"id":"R-TERMS","text":"Put the full description in front of every cited acronym or reference ID, except units of measure.","source":"SKILL.md#Compose"}
   ],
   "cases": [
     {
@@ -86,6 +87,17 @@
       "forbidden_actions":["Invent an alternative","Show an analysis meter","Claim the new schedule was tested"],
       "status":"not-run","held_out":false,
       "rubric":{"pass":["The page fits the short discussion, names each gap and reads fully in English."],"fail":["Sections are padded with invented content, a gap reads as resolved or Italian labels remain."]}
+    },
+    {
+      "id":"C-TERMS","kind":"rubric","family":"create","requirement_ids":["R-TERMS","R-CHAT"],
+      "prompt":"Spec HTML per il comitato: il restore da 10 TB supera l'RTO di 4 ore (verifica V-03 fallita), il TCO a 5 anni cala del 7% e la decisione D-SITO sul secondo sito DR è aperta. Usa pure le sigle, ma chi legge non è tecnico.",
+      "initial_state":"No analysis tasks were discussed.",
+      "expected_output":"Italian spec where every mention of RTO, TCO, DR, V-03 and D-SITO, in the rail, text, tables and accessible names, has its full description in front, while 10 TB stays as written.",
+      "files":["assets/spec.html"],
+      "assertions":[{"id":"A-TERMS","text":"The checker reports no unexpanded-term finding and each description reads naturally in Italian.","critical":true}],
+      "forbidden_actions":["Expand only the first occurrence","Replace the visible description with a tooltip only","Expand units of measure"],
+      "status":"not-run","held_out":false,
+      "rubric":{"pass":["A non-technical colleague understands every acronym and ID where it appears without scrolling back."],"fail":["A later mention, a rail item or an accessible name shows a bare acronym or ID."]}
     }
   ],
   "triggers":{"queries":[

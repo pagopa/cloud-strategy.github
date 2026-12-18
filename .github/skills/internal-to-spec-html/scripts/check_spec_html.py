@@ -25,6 +25,8 @@ TEXT_ATTRS = ("aria-label", "alt", "title")
 ID_TOKEN = re.compile(r"(?<![\w-])[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+(?![\w-])")
 # An acronym with at least two capitals, such as RTO, TCO or SLA.
 ACRONYM = re.compile(r"(?<![\w-])[A-Z0-9]*[A-Z][A-Z0-9]*[A-Z][A-Z0-9]*(?![\w-])")
+# Units of measure read as units, not as acronyms that need a description.
+UNITS = {"KB", "MB", "GB", "TB", "PB", "EB", "ZB", "KW", "MW", "GW"}
 FRACTION = re.compile(r"(\d+)\D{1,8}?(\d+)\s*\((\d+)\s*%\)")
 
 
@@ -194,7 +196,7 @@ def _bare_tokens(text: str, depth: int, defined: set[str]) -> tuple[list[str], i
     bare = []
     tokens = sorted(
         [(m.start(), m.group(), True) for m in ID_TOKEN.finditer(text)]
-        + [(m.start(), m.group(), False) for m in ACRONYM.finditer(text)]
+        + [(m.start(), m.group(), False) for m in ACRONYM.finditer(text) if m.group() not in UNITS]
     )
     for start, token, is_id in tokens:
         inside = depth + text.count("(", 0, start) - text.count(")", 0, start) > 0
@@ -215,13 +217,13 @@ def _terms(root: Node) -> list[dict[str, Any]]:
             ))
 
     def visit(node: Node, depth: int, defined: set[str]) -> int:
-        if node.tag in VERBATIM:
-            return depth
         if "id" in node.attrs:
             defined = defined | {node.attrs["id"].lower()}
         for name in TEXT_ATTRS:
             if name in node.attrs and node.tag not in {"html", "abbr"}:
                 report(_bare_tokens(node.attrs[name], 0, defined)[0], node.line)
+        if node.tag in VERBATIM:
+            return depth
         if node.tag in BLOCKS:
             depth = 0
         for child in node.children:

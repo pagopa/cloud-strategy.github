@@ -7,6 +7,7 @@ import pytest
 
 BUNDLE_ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_PAGE = BUNDLE_ROOT / "assets" / "spec.html"
+REFERENCE_FIXTURE = BUNDLE_ROOT / "tests" / "evaluation" / "fixtures" / "reference-rimpatrio.html"
 DEFECTIVE = BUNDLE_ROOT / "tests" / "evaluation" / "fixtures" / "spec-defective.html"
 CHECKER_PATH = BUNDLE_ROOT / "scripts" / "check_spec_html.py"
 SPEC = importlib.util.spec_from_file_location("check_spec_html", CHECKER_PATH)
@@ -21,8 +22,9 @@ def _codes(body, tmp_path):
     return sorted(finding["code"] for finding in CHECKER.check_file(path))
 
 
-def test_reference_page_has_no_findings():
-    assert CHECKER.check_file(REFERENCE_PAGE) == []
+@pytest.mark.parametrize("page", [REFERENCE_PAGE, REFERENCE_FIXTURE], ids=["template", "rimpatrio"])
+def test_reference_page_has_no_findings(page):
+    assert CHECKER.check_file(page) == []
 
 
 def test_defective_page_reports_each_defect():
@@ -45,6 +47,7 @@ def test_defective_page_reports_each_defect():
         '<p>Vedi <a href="#v-08">V-08</a>.</p><p id="v-08">Preventivo</p>',
         '<div role="region" aria-label="Tabella del TCO"></div>',
         '<svg><text>Secondo sito DR</text></svg>',
+        '<pre aria-label="Modello del TCO"><code>x = 1</code></pre>',
     ],
 )
 def test_bare_acronym_or_reference_is_reported(body, tmp_path):
@@ -59,6 +62,7 @@ def test_bare_acronym_or_reference_is_reported(body, tmp_path):
         '<table><tr id="v-08"><td>V-08</td><td>Preventivo</td></tr></table>',
         "<p>Sito di ripristino (DR, D-SITO)</p>",
         "<pre><code>SELECT RTO FROM costi</code></pre>",
+        "<p>Archivio da 2,1 PB, copia di 50 TB e nodi da 512 GB.</p>",
     ],
 )
 def test_expanded_term_definition_site_and_code_are_accepted(body, tmp_path):
