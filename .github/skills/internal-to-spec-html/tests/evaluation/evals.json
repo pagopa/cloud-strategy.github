@@ -5,7 +5,8 @@
     {"id":"R-CHAT","text":"Preserve decisions and unknowns in the language of the chat.","source":"SKILL.md#Synthesize"},
     {"id":"R-FILE","text":"Deliver one semantic offline document with accessible diagrams.","source":"SKILL.md#Compose"},
     {"id":"R-REVIEW","text":"Show the problem, options and rationale, change, evidence and residual risks without filling gaps.","source":"SKILL.md#Review questions"},
-    {"id":"R-TASKS","text":"Count only recorded analysis tasks and preserve IDs on revision.","source":"SKILL.md#Track analysis"}
+    {"id":"R-TASKS","text":"Count only recorded analysis tasks and preserve IDs on revision.","source":"SKILL.md#Track analysis"},
+    {"id":"R-LAYOUT","text":"Keep the script-free side-rail layout with a theme switch and text statuses that match the content.","source":"SKILL.md#Compose"}
   ],
   "cases": [
     {
@@ -29,6 +30,17 @@
       "forbidden_actions":["Interview the author","Choose a confirmation method","Publish to a tracker"],
       "status":"not-run","held_out":false,
       "rubric":{"pass":["The saved file shows all three steps offline and leaves confirmation open."],"fail":["Only a code block renders or the page claims a decision, invents options or implies checks were run."]}
+    },
+    {
+      "id":"C-STATUS","kind":"rubric","family":"create","requirement_ids":["R-LAYOUT","R-REVIEW"],
+      "prompt":"Fammi la spec HTML da girare al team, la leggo spesso di sera quindi deve andare anche in scuro. Il formato è deciso, chi approva no. Il test su Chrome è passato, quello su Firefox è fallito.",
+      "initial_state":"No residual risks or analysis tasks were discussed.",
+      "expected_output":"Italian spec whose rail and headings mark the choice as partial, verification as partial with the Firefox failure labeled in text, and the approver as an open decision.",
+      "files":["assets/spec.html"],
+      "assertions":[{"id":"A-STATUS","text":"Rail statuses, section headings and items to close agree, and every status is readable as text without color.","critical":true},{"id":"A-THEME","text":"The Auto, light and dark switch works without any script.","critical":false}],
+      "forbidden_actions":["Add JavaScript","Mark the choice as clarified","Show an analysis meter"],
+      "status":"not-run","held_out":false,
+      "rubric":{"pass":["A colleague sees from the rail alone that one decision is open and one check failed, and both themes stay readable."],"fail":["A status depends only on color, the rail contradicts a section, or the page contains a script."]}
     },
     {
       "id":"C-UPDATE","kind":"rubric","family":"revision","requirement_ids":["R-TASKS","R-CHAT"],
