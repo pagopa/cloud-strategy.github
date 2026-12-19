@@ -1,15 +1,23 @@
 ---
+disable-model-invocation: true
 name: mattpocock-grill-with-docs
 description: A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go.
 ---
 
-Run a `/grill-me` session, using the `/mattpocock-domain-modeling` skill.
+## Interview
 
-<!-- local-sync:mattpocock-git-autonomy:start -->
-## Local Git-autonomy contract
+Use `/grill-me` to resolve the design. Probe ambiguous domain terms and
+boundary cases during the interview. Keep tentative answers in chat.
 
-- Keep completed changes in the working tree for user review.
-- You may stage only changes owned by the current task when staging helps inspect the exact diff.
-- Leave changes uncommitted and unpushed unless the current user explicitly requests the specific commit or push action.
-- Keep pre-existing or unrelated user changes out of the index.
-<!-- local-sync:mattpocock-git-autonomy:end -->
+## Documentation
+
+After the user confirms shared understanding, use the applicable Matt Pocock
+skill directly: `/mattpocock-to-spec` for specifications,
+`/mattpocock-to-tickets` for implementation tickets, and
+`/mattpocock-domain-modeling` for glossaries and decisions. If the agent cannot
+invoke a named skill, read its available `SKILL.md` and apply its instructions.
+Use the applicable skill's placement rules to resolve the proposed paths.
+
+Show the exact files and proposed changes. Write only the explicitly approved
+batch; agreement on the design does not authorize file changes. Do not migrate
+existing records or write a separate interview checkpoint.

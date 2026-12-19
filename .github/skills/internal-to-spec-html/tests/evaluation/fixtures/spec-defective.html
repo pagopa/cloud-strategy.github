@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<title>Spec difettosa</title>
+<link rel="stylesheet" href="https://example.com/theme.css">
+<body>
+<aside>
+<ol class="route">
+<li><a href="#problema"><strong>Problema</strong> <span class="state">Chiarito</span></a></li>
+</ol>
+<ul class="todo-list">
+<li><a href="#decisione-mancante">Decisione aperta sul destinatario (D-DEST)</a></li>
+<li><a href="#analisi"><b>Analisi: 2 di 3 (67%)</b><progress max="3" value="2">2 di 3</progress></a></li>
+</ul>
+</aside>
+<main>
+<section id="problema"><h2>Problema <span class="state">Aperto</span></h2>
+<p onclick="alert(1)">Il restore supera l’RTO, vedi <a href="#v-01">V-01</a>.</p>
+<p id="problema">Testo con un identificativo duplicato.</p>
+</section>
+<section id="analisi"><h2>Analisi: 2 di 3 (67%)</h2>
+<ul class="tasks">
+<li id="a-01"><label><input type="checkbox" disabled checked><span>A-01 Censire i carichi</span></label></li>
+<li id="a-02"><label><input type="checkbox" disabled><span>A-02 Confrontare le opzioni</span></label></li>
+<li id="a-03"><label><input type="checkbox" disabled><span>A-03 Scegliere il destinatario</span></label></li>
+</ul>
+</section>
+<table><tr id="v-01"><td>V-01</td><td>Restore completo</td></tr></table>
+<script>alert(1)</script>
+</main>
+</body>
+</html>

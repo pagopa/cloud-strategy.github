@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rimpatrio dei carichi stabili da Azure a due data center in colocation</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light dark;
+--paper:light-dark(#fff,#161922);--ink:light-dark(#1b2030,#e4e7ef);--mute:light-dark(#596173,#a6adbd);--acc:light-dark(#3b3f9e,#aab0ff);
+--line:light-dark(#c3c8d4,#4d546b);--hair:light-dark(#e4e7ed,#2b3040);--band:light-dark(#f3f4f8,#1d212c);
+--open:light-dark(#9a4a00,#f5ad5f);--fail:light-dark(#b42318,#ff8f85);--code:light-dark(#1a1e2b,#0e1118);
+--serif:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;--sans:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+:root:has(#t-light:checked){color-scheme:light}
+:root:has(#t-dark:checked){color-scheme:dark}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.125rem/1.68 var(--serif);overflow-wrap:break-word}
+a{color:var(--acc);text-underline-offset:.2em}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:1rem;top:-4rem;background:var(--ink);color:var(--paper);padding:.5rem 1rem;font-family:var(--sans);z-index:2}
+.skip:focus{top:1rem}
+h1,h2,.rail,table,figcaption,details,.file,.hint,.callout b,.state,.tag,.meta{font-family:var(--sans)}
+.layout{display:grid;grid-template-columns:16.5rem minmax(0,1fr);gap:clamp(2.5rem,5vw,5rem);max-width:78rem;margin:auto;padding:0 clamp(1.25rem,3vw,2.5rem)}
+.rail{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:2rem 1.5rem 2rem 0;font-size:.875rem;line-height:1.4;border-right:1px solid var(--hair)}
+.rt{font-size:.8125rem;font-weight:600;color:var(--mute);margin:2rem 0 .75rem}
+.theme{position:relative;display:flex;margin:0;padding:2px;border:1px solid var(--mute);border-radius:99px;width:fit-content}
+.theme input{position:absolute;opacity:0;pointer-events:none}
+.theme label{padding:.2rem .75rem;border-radius:99px;cursor:pointer}
+.theme input:checked+label{background:var(--ink);color:var(--paper)}
+.theme input:focus-visible+label{outline:2px solid var(--acc);outline-offset:2px}
+@media (forced-colors:active){.theme input:checked+label{outline:2px solid}.tasks :is(input,input:checked){all:revert}}
+.route,.todo-list,.refs,.ref ul{list-style:none;margin:0;padding:0}
+.route li{position:relative;padding:0 0 1.1rem 1.75rem}
+.route li::before{content:"";position:absolute;left:.45rem;top:.9rem;bottom:-.1rem;width:1.5px;background:var(--line)}
+.route li:last-child::before{display:none}
+.route a{display:block;color:var(--ink);text-decoration:none}
+.route strong{font-weight:600}
+.route a:hover strong{color:var(--acc);text-decoration:underline}
+.route .sum{display:block;color:var(--mute)}
+.dot{position:absolute;left:0;top:.05rem;width:1rem;height:1rem;border-radius:50%;border:2px solid var(--acc);background:var(--paper)}
+.full{background:var(--acc)}
+.half{background:linear-gradient(90deg,var(--acc) 50%,var(--paper) 50%)}
+.none{border-color:var(--open)}
+.state{font-size:.75rem;font-weight:600;color:var(--acc);margin-left:.2rem;white-space:nowrap}
+.state.open{color:var(--open)}
+.todo-list{display:grid;gap:.75rem}
+.todo-list a{display:block;color:var(--ink);text-decoration:none;padding-left:.75rem;border-left:3px solid var(--line)}
+.todo-list b{display:block;font-weight:600}
+.todo-list span{color:var(--mute)}
+.todo-list .is-open{border-color:var(--open)}.todo-list .is-open b{color:var(--open)}
+.todo-list .is-fail{border-color:var(--fail)}.todo-list .is-fail b{color:var(--fail)}
+progress{display:block;appearance:none;width:100%;height:6px;border:0;border-radius:3px;background:var(--hair);margin:.4rem 0 0;overflow:hidden}
+progress::-webkit-progress-bar{background:var(--hair)}
+progress::-webkit-progress-value{background:var(--acc)}
+progress::-moz-progress-bar{background:var(--acc)}
+.refs a{color:var(--ink)}
+main{padding:3.5rem 0 6rem;min-width:0}
+.meta{font-size:.875rem;color:var(--mute);margin:0 0 1rem}
+h1{font-size:clamp(2rem,4.2vw,3.2rem);font-weight:500;letter-spacing:-.025em;line-height:1.08;margin:0 0 1.25rem;text-wrap:balance;max-width:22ch}
+.lead{font-size:1.25rem;line-height:1.5;color:var(--mute);margin:0 0 4rem;max-width:36rem}
+section,li,.callout,tr{scroll-margin-top:1.5rem}
+main section{padding-bottom:3.5rem}
+main h2{font-size:1.45rem;font-weight:500;letter-spacing:-.01em;line-height:1.2;margin:0 0 1rem}
+h2 a{color:inherit;text-decoration:none}
+main h2 a:hover::after{content:" #";color:var(--mute)}
+p{margin:0 0 1rem}
+code{font:.85em var(--mono)}
+.callout{margin:1.25rem 0;padding:.8rem 1rem;border-left:3px solid var(--open);background:color-mix(in srgb,var(--open) 9%,transparent);border-radius:0 8px 8px 0;font-size:1rem}
+.callout b{display:block;font-size:.875rem;font-weight:600;color:var(--open)}
+.callout p{margin:0}
+.scroll{overflow-x:auto;margin-top:1.5rem}
+table{width:100%;min-width:30rem;border-collapse:collapse;font-size:.9rem;line-height:1.45;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:.6rem 1rem .6rem 0;border-bottom:1px solid var(--hair)}
+thead th{font-weight:600;color:var(--mute);border-color:var(--line);white-space:nowrap}
+.tag{font-size:.8125rem;font-weight:600;white-space:nowrap}
+.ok{color:var(--acc)}.ko{color:var(--fail)}.todo{color:var(--mute)}
+figure{margin:0}
+svg{display:block;width:100%;min-width:38rem;height:auto;color:var(--ink);font:500 13px var(--sans)}
+svg .hl{color:var(--acc)}svg .op{color:var(--open)}
+figcaption,details,.file,.hint{font-size:.8125rem;color:var(--mute);margin-top:.75rem}
+.hint{display:none}
+summary{cursor:pointer;width:fit-content}
+pre{margin:.5rem 0 0;padding:1.25rem 1.5rem;background:var(--code);color:#dfe3ee;border-radius:10px;overflow-x:auto;font:.8125rem/1.7 var(--mono)}
+pre code{font-size:1em}
+.c{color:#8e97ab}.s{color:#c9beff}
+:is(li,.callout,tr):target{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.ref{background:var(--band);border-radius:16px;padding:2.5rem clamp(1.25rem,3vw,2.5rem);margin-top:1rem}
+.ref section{padding-bottom:0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.5rem;margin-top:3rem}
+.ref ul{font-size:1rem}
+.ref li{padding:.6rem .5rem .6rem 0;border-top:1px solid var(--line)}
+.req a{font:600 .8125rem var(--sans);text-decoration:none;margin-right:.25rem}
+.req .tag{display:block}
+.tasks label{display:flex;gap:.7rem;align-items:baseline}
+.tasks input{appearance:none;flex:none;width:1rem;height:1rem;margin:0;border:1.5px solid var(--mute);border-radius:4px;position:relative;top:.15rem;print-color-adjust:exact}
+.tasks input:checked{border-color:var(--acc);background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8.5 3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E") center/100%}
+.tasks span{min-width:0}
+.tasks input:checked+span{color:var(--mute)}
+@media (max-width:900px){
+ .layout{display:block}
+ .rail{position:static;max-height:none;border:0;border-bottom:1px solid var(--hair);padding:1.25rem 0 1.5rem}
+ .rt{margin-top:1.25rem}
+ .route{display:flex;overflow-x:auto;gap:1rem;scroll-snap-type:x mandatory}
+ .route li{flex:0 0 10.5rem;scroll-snap-align:start;padding-bottom:0}
+ .route li::before{display:none}
+ .refs{display:flex;gap:1.25rem;flex-wrap:wrap}
+ main{padding-top:2rem}
+ .lead{margin-bottom:3rem}
+ .cols{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:41rem){.hint{display:block}}
+@media print{
+ :root{color-scheme:light!important}
+ .rail,.skip,.hint,.src{display:none}
+ .layout{display:block}
+ body{font-size:10.5pt}
+ .ref{background:none;padding:0}
+ .scroll{overflow:visible}svg,table{min-width:0}
+ pre{white-space:pre-wrap;background:none;color:#000;border:1px solid #ccc}
+ .c,.s{color:inherit}
+ h2{break-after:avoid}figure,table,pre,li{break-inside:avoid}
+ details::details-content{content-visibility:visible}
+}
+</style>
+<body>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+<div class="layout">
+<aside class="rail" aria-label="Navigazione e stato">
+<fieldset class="theme"><legend class="sr">Tema</legend>
+<input type="radio" name="theme" id="t-auto" checked><label for="t-auto">Auto</label>
+<input type="radio" name="theme" id="t-light"><label for="t-light">Chiaro</label>
+<input type="radio" name="theme" id="t-dark"><label for="t-dark">Scuro</label>
+</fieldset>
+<nav aria-labelledby="h-percorso"><p class="rt" id="h-percorso">Percorso della revisione</p>
+<ol class="route">
+<li><span class="dot full" aria-hidden="true"></span><a href="#problema"><strong>Problema</strong> <span class="state">Chiarito</span> <span class="sum">+62% di spesa, 3 carichi sempre accesi</span></a></li>
+<li><span class="dot half" aria-hidden="true"></span><a href="#scelta"><strong>Scelta</strong> <span class="state">In parte</span> <span class="sum">Rimpatrio parziale, licenze da decidere</span></a></li>
+<li><span class="dot half" aria-hidden="true"></span><a href="#cambiamenti"><strong>Cambiamento</strong> <span class="state">In parte</span> <span class="sum">Tre ondate nel 2027, sito di disaster recovery (DR) aperto</span></a></li>
+<li><span class="dot half" aria-hidden="true"></span><a href="#verifiche"><strong>Verifiche</strong> <span class="state">In parte</span> <span class="sum">4 riuscite, 2 fallite, 2 da fare</span></a></li>
+<li><span class="dot none" aria-hidden="true"></span><a href="#rischi"><strong>Rischi</strong> <span class="state open">Aperto</span> <span class="sum">Il risparmio dipende dalle licenze</span></a></li>
+</ol></nav>
+<p class="rt" id="h-chiudere">Da chiudere</p>
+<ul class="todo-list" aria-labelledby="h-chiudere">
+<li><a class="is-open" href="#d-licenze"><b>Decisione aperta: piattaforma Spark (D-LICENZE)</b> <span>Spark commerciale, open source o in Azure</span></a></li>
+<li><a class="is-open" href="#d-sito"><b>Decisione aperta: secondo sito (D-SITO)</b> <span>Dove e come fare il disaster recovery</span></a></li>
+<li><a class="is-open" href="#d-oncall"><b>Decisione aperta: reperibilità (D-ONCALL)</b> <span>Reperibilità interna o servizio gestito</span></a></li>
+<li><a class="is-fail" href="#v-03"><b>Verifica fallita: restore dell’archivio (V-03)</b> <span>Oltre il tempo massimo di ripristino (RTO)</span></a></li>
+<li><a class="is-fail" href="#v-08"><b>Verifica fallita: preventivo delle licenze (V-08)</b> <span>2,7 volte la stima</span></a></li>
+<li><a href="#analisi-business"><b>Analisi di business: 4 di 6 (67%)</b><progress max="6" value="4" aria-hidden="true">4 di 6</progress></a></li>
+<li><a href="#analisi-operativa"><b>Analisi operativa: 3 di 7 (43%)</b><progress max="7" value="3" aria-hidden="true">3 di 7</progress></a></li>
+</ul>
+<p class="rt" id="h-rif">Riferimenti</p>
+<ul class="refs" aria-labelledby="h-rif"><li><a href="#tecnica">Dettagli tecnici</a></li><li><a href="#requisiti">Requisiti</a></li><li><a href="#analisi">Attività di analisi</a></li></ul>
+</aside>
+
+<main id="contenuto">
+<p class="meta">Cloud Strategy con Finance e Operations. Bozza 0.3 in revisione del 18 dicembre 2026</p>
+<h1>Rimpatrio dei carichi stabili da Azure a due data center in colocation</h1>
+<p class="lead">Perché valutiamo di riportare on-premises archivio, analisi Spark e batch notturni, quanto vale davvero il risparmio e cosa serve, tecnicamente e organizzativamente, prima del go/no-go del direttore finanziario (CFO).</p>
+
+<section id="problema"><h2><a href="#problema">Problema</a> <span class="state">Chiarito</span></h2>
+<p>In diciotto mesi la fattura Azure è passata da 253.000 a 410.000 € al mese. Il 58% viene da tre carichi che girano 24 ore su 24 con profilo stabile: l’archivio documentale di 2,1 PB, il cluster Spark delle analisi e i batch notturni di riconciliazione. Le istanze riservate e il tiering dell’archivio sono già applicati.</p>
+<p>A questo si aggiungono 38.000 € al mese di traffico in uscita verso gli enti, che scaricano ogni notte i flussi di rendicontazione. Tre enti hanno chiesto nelle ultime gare che gli archivi restino su infrastruttura gestita direttamente. Il contratto Enterprise Agreement scade a giugno 2027 e va rinegoziato entro aprile.</p>
+</section>
+
+<section id="scelta"><h2><a href="#scelta">Alternative e scelta</a> <span class="state">In parte</span></h2>
+<p>Il team propone il rimpatrio parziale: i tre carichi stabili vanno in due data center in colocation, mentre front-end, interfacce applicative (API) e servizi elastici restano in Azure. Il vincolo decisivo è economico: è l’unica opzione che riduce sia la spesa ricorrente sia il traffico in uscita, senza rinunciare all’elasticità dove serve. La proposta va al direttore finanziario (CFO) per il go/no-go dopo la validazione del costo del personale (<a href="#b-05">B-05</a>) e il dossier di decisione (<a href="#b-06">B-06</a>).</p>
+<div class="callout" id="d-licenze"><b>Decisione aperta: piattaforma Spark (D-LICENZE)</b><p>Il preventivo per Spark commerciale su core fisici è 2,7 volte la stima (<a href="#v-08">V-08</a>). Rinegoziare, passare a Spark open source con supporto di terzi, o lasciare Spark in Azure e rimpatriare solo archivio e batch?</p></div>
+<div class="callout" id="d-sito"><b>Decisione aperta: secondo sito (D-SITO)</b><p>Il secondo sito serve solo da disaster recovery attivo-passivo a Roma, o lavora in attivo-attivo con Milano? L’attivo-attivo costa circa 0,4 M€ in più all’anno.</p></div>
+<div class="callout" id="d-oncall"><b>Decisione aperta: reperibilità (D-ONCALL)</b><p>La reperibilità su hardware e storage la copre il team interno con due nuove assunzioni, o un servizio gestito del fornitore di colocation?</p></div>
+<div class="scroll" role="region" aria-label="Tabella delle alternative" tabindex="0"><table>
+<thead><tr><th scope="col">Opzione</th><th scope="col">Spesa mensile a regime</th><th scope="col">Costo totale di possesso (TCO) a 5 anni</th><th scope="col">Uscita dati</th><th scope="col">Sforzo</th><th scope="col">Esito</th></tr></thead>
+<tbody>
+<tr><td>Restare su Azure e ottimizzare ancora</td><td>352.000 €</td><td>22,4 M€</td><td>Invariata</td><td>Basso</td><td>Base di confronto</td></tr>
+<tr><td>Rimpatrio parziale dei carichi stabili</td><td>242.000 €</td><td>20,7 M€</td><td>−85%</td><td>Medio</td><td>Proposta</td></tr>
+<tr><td>Rimpatrio totale</td><td>215.000 €</td><td>23,9 M€</td><td>−100%</td><td>Molto alto</td><td>Scartata: si perde l’elasticità del front-end</td></tr>
+<tr><td>Provider cloud nazionale</td><td>335.000 €</td><td>21,9 M€</td><td>Invariata</td><td>Alto</td><td>Scartata: risparmio minimo, migrazione completa</td></tr>
+</tbody></table></div>
+<figure>
+<div class="scroll" role="region" aria-label="Grafico del costo cumulato, scorrevole" tabindex="0">
+<svg viewBox="0 0 640 270" role="img" aria-labelledby="f1t"><title id="f1t">Costo cumulato in milioni di euro. Azure ottimizzato: 4,2, 8,6, 13,0, 17,7 e 22,4 dal primo al quinto anno. Rimpatrio parziale: 8,7, 11,6, 14,6, 17,7 e 20,7. Le due curve si incrociano nel quarto anno.</title>
+<g stroke="currentColor" stroke-width=".5" opacity=".35"><path d="M60 220H630M60 178.3H630M60 136.7H630M60 95H630M60 53.3H630"/></g>
+<g fill="currentColor" font-size="11" text-anchor="end"><text x="52" y="224">0</text><text x="52" y="182">5</text><text x="52" y="141">10</text><text x="52" y="99">15</text><text x="52" y="57">20 M€</text></g>
+<g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="96" y="184.8" width="32" height="35.2"/><rect x="196" y="148.6" width="32" height="71.4"/><rect x="296" y="111.3" width="32" height="108.7"/><rect x="396" y="72.9" width="32" height="147.1"/><rect x="496" y="33.3" width="32" height="186.7"/></g>
+<g class="hl" fill="currentColor"><rect x="132" y="147.5" width="32" height="72.5"/><rect x="232" y="123" width="32" height="97"/><rect x="332" y="98.1" width="32" height="121.9"/><rect x="432" y="72.8" width="32" height="147.2"/><rect x="532" y="47.2" width="32" height="172.8"/></g>
+<g fill="currentColor" font-size="11" text-anchor="middle"><text x="112" y="179">4,2</text><text x="212" y="143">8,6</text><text x="312" y="105">13,0</text><text x="412" y="67">17,7</text><text x="512" y="27">22,4</text>
+<text class="hl" x="148" y="141">8,7</text><text class="hl" x="248" y="117">11,6</text><text class="hl" x="348" y="92">14,6</text><text class="hl" x="448" y="67">17,7</text><text class="hl" x="548" y="41">20,7</text>
+<text x="130" y="238" font-size="12">Anno 1</text><text x="230" y="238" font-size="12">Anno 2</text><text x="330" y="238" font-size="12">Anno 3</text><text x="430" y="238" font-size="12">Anno 4</text><text x="530" y="238" font-size="12">Anno 5</text></g>
+<g font-size="11"><rect x="60" y="256" width="12" height="10" fill="none" stroke="currentColor"/><text x="78" y="265" fill="currentColor">Azure ottimizzato, barra vuota</text><rect class="hl" x="260" y="256" width="12" height="10" fill="currentColor"/><text x="278" y="265" fill="currentColor">Rimpatrio parziale, barra piena</text></g></svg></div>
+<p class="hint">Scorri in orizzontale per vedere tutto il grafico.</p>
+<figcaption>Il pareggio arriva al 49° mese e il risparmio a cinque anni è di 1,7 M€ (−7%). Il modello usa la stima iniziale delle licenze: con il preventivo delle licenze (<a href="#v-08">V-08</a>) il risparmio sparisce (<a href="#rr-03">RR-03</a>).</figcaption>
+</figure>
+<details><summary>Ipotesi del modello di costo</summary>
+<div class="scroll" role="region" aria-label="Ipotesi del costo totale di possesso (TCO)" tabindex="0"><table>
+<thead><tr><th scope="col">Voce</th><th scope="col">Valore</th><th scope="col">Fonte</th><th scope="col">Stato</th></tr></thead>
+<tbody>
+<tr><td>Hardware, rete e installazione (capex)</td><td>4,9 M€ una tantum</td><td>Tre preventivi, novembre 2026</td><td><span class="tag ok">✓ Validato</span></td></tr>
+<tr><td>Colocation ed energia, due siti</td><td>0,62 M€ all’anno</td><td>Finance, contratti quadro</td><td><span class="tag ok">✓ Validato</span></td></tr>
+<tr><td>Personale aggiuntivo</td><td>0,28 M€ all’anno, 2 equivalenti a tempo pieno (FTE)</td><td>Stima del team</td><td><span class="tag todo">○ Da validare</span></td></tr>
+<tr><td>Licenze e supporto software</td><td>0,20 M€ all’anno</td><td>Stima iniziale</td><td><span class="tag ko">✕ Smentita dal preventivo delle licenze (V-08)</span></td></tr>
+<tr><td>Azure residuo, front-end e interfacce applicative (API)</td><td>1,8 M€ all’anno</td><td>Fattura di novembre 2026</td><td><span class="tag ok">✓ Validato</span></td></tr>
+<tr><td>Doppio esercizio durante la migrazione</td><td>0,9 M€ nel primo anno</td><td>Piano delle ondate</td><td><span class="tag todo">○ Dipende dal ritardo dell’hardware (RR-01)</span></td></tr>
+<tr><td>Crescita annua dei costi</td><td>3% Azure, 1,5% on-premises</td><td>Storico 2023–2026</td><td><span class="tag ok">✓ Validato</span></td></tr>
+</tbody></table></div>
+</details>
+</section>
+
+<section id="cambiamenti"><h2><a href="#cambiamenti">Cosa cambia</a> <span class="state">In parte</span></h2>
+<p><strong>Confermato:</strong> archivio, cluster Spark e batch notturni si spostano nel sito di Milano. Front-end, interfacce applicative (API), app e notifiche restano in Azure e raggiungono Milano tramite ExpressRoute. Gli enti scaricano i flussi direttamente da Milano.</p>
+<p><strong>Proposto, non deciso:</strong> il ruolo del secondo sito (<a href="#d-sito">D-SITO</a>), la piattaforma Spark (<a href="#d-licenze">D-LICENZE</a>) e chi gestisce la reperibilità (<a href="#d-oncall">D-ONCALL</a>).</p>
+<div class="scroll" role="region" aria-label="Tabella prima e dopo" tabindex="0"><table>
+<thead><tr><th scope="col">Aspetto</th><th scope="col">Oggi in Azure</th><th scope="col">Dopo il rimpatrio</th></tr></thead>
+<tbody>
+<tr><td>Archivio documentale</td><td>Blob Storage, livelli cool e archive</td><td>Storage a oggetti S3 compatibile, 8 nodi, erasure coding 8+3</td></tr>
+<tr><td>Analisi</td><td>Spark gestito, 12 nodi riservati</td><td>12 server fisici, piattaforma da decidere (<a href="#d-licenze">D-LICENZE</a>)</td></tr>
+<tr><td>Batch notturni</td><td>Pool di batch su macchine virtuali (VM) riservate</td><td>Cluster Kubernetes on-premises</td></tr>
+<tr><td>Disaster recovery</td><td>Zone e regioni gestite da Azure</td><td>Secondo sito, modello da decidere (<a href="#d-sito">D-SITO</a>)</td></tr>
+<tr><td>Patch, firmware, guasti hardware</td><td>Inclusi nel servizio</td><td>A carico nostro o del fornitore (<a href="#d-oncall">D-ONCALL</a>)</td></tr>
+</tbody></table></div>
+<figure>
+<div class="scroll" role="region" aria-label="Diagramma dell’architettura di destinazione, scorrevole" tabindex="0">
+<svg viewBox="0 0 640 270" role="img" aria-labelledby="f2t"><title id="f2t">Architettura di destinazione. In Azure restano front-end e interfacce applicative (API), app e notifiche, servizi elastici. Tramite ExpressRoute raggiungono il sito di Milano in colocation, che ospita cluster Spark, archivio da 2,1 PB e batch di riconciliazione. Gli enti scaricano i flussi da Milano. Milano replica su un secondo sito di disaster recovery il cui modello dipende dalla decisione sul secondo sito (D-SITO).</title>
+<g fill="none" stroke="currentColor" stroke-width="1.4">
+<rect x="1" y="20" width="210" height="180" rx="12" stroke-dasharray="2 3"/>
+<rect x="21" y="58" width="170" height="32" rx="16"/><rect x="21" y="104" width="170" height="32" rx="16"/><rect x="21" y="150" width="170" height="32" rx="16"/>
+<rect class="hl" x="330" y="20" width="220" height="180" rx="12" stroke-width="2"/>
+<rect x="350" y="58" width="180" height="32" rx="16"/><rect x="350" y="104" width="180" height="32" rx="16"/><rect x="350" y="150" width="180" height="32" rx="16"/>
+<rect class="op" x="330" y="226" width="220" height="40" rx="20" stroke-dasharray="4 3"/>
+<rect x="580" y="104" width="58" height="32" rx="16"/>
+<path d="M211 110H330"/><path d="M550 120H580"/><path class="op" d="M440 200V226" stroke-dasharray="4 3"/></g>
+<g fill="currentColor" text-anchor="middle"><text x="106" y="42" font-size="12">Azure, resta</text><text x="106" y="79">Front-end e interfacce</text><text x="106" y="125">App e notifiche</text><text x="106" y="171">Servizi elastici</text>
+<text class="hl" x="440" y="42" font-size="12">Milano, colocation</text><text x="440" y="79">Cluster Spark</text><text x="440" y="125">Archivio 2,1 PB</text><text x="440" y="171">Batch riconciliazione</text>
+<text class="op" x="440" y="251">Secondo sito (D-SITO)</text><text x="609" y="125">Enti</text>
+<text x="270" y="102" font-size="11">ExpressRoute</text><text x="452" y="217" font-size="11" text-anchor="start">replica</text></g></svg></div>
+<p class="hint">Scorri in orizzontale per vedere tutto il diagramma.</p>
+<figcaption>Il bordo tratteggiato indica il sito che dipende da una decisione aperta.</figcaption>
+</figure>
+<details class="src"><summary>Sorgente Mermaid dell’architettura</summary><pre tabindex="0" role="region" aria-label="Sorgente Mermaid dell’architettura"><code>flowchart LR
+  subgraph AZ[Azure, resta]
+    FE[Front-end e API] ~~~ APP[App e notifiche] ~~~ EL[Servizi elastici]
+  end
+  subgraph MI[Milano, colocation]
+    SP[Cluster Spark] ~~~ AR[Archivio 2,1 PB] ~~~ BT[Batch riconciliazione]
+  end
+  AZ --&gt;|ExpressRoute| MI
+  MI --&gt; EN[Enti]
+  MI -.-&gt;|replica| DR[Secondo sito DR, D-SITO]</code></pre></details>
+<p style="margin-top:2rem">La migrazione procede in tre ondate. L’ordine dell’hardware ha 22 settimane di consegna, quindi la prima ondata parte a luglio 2027. Il doppio esercizio dura finché l’ultima ondata non spegne le risorse Azure.</p>
+<figure>
+<div class="scroll" role="region" aria-label="Piano delle ondate, scorrevole" tabindex="0">
+<svg viewBox="0 0 740 230" role="img" aria-labelledby="f3t"><title id="f3t">Piano 2027–2028. Ordine e consegna dell’hardware da gennaio a metà giugno. Ondata 1, archivio, da luglio a settembre. Ondata 2, Spark, da settembre a novembre, dipende dalla piattaforma Spark (D-LICENZE). Ondata 3, batch, da ottobre a dicembre. Doppio esercizio da luglio a dicembre. Spegnimento delle risorse Azure nel primo trimestre 2028. Secondo sito di disaster recovery (DR) da settembre a marzo 2028, dipende dalla decisione sul secondo sito (D-SITO).</title>
+<g stroke="currentColor" stroke-width=".5" opacity=".35"><path d="M200 10V200M304 10V200M408 10V200M512 10V200M616 10V200M720 10V200"/></g>
+<g fill="currentColor" font-size="11" text-anchor="middle"><text x="252" y="220">T1 2027</text><text x="356" y="220">T2 2027</text><text x="460" y="220">T3 2027</text><text x="564" y="220">T4 2027</text><text x="668" y="220">T1 2028</text></g>
+<g fill="currentColor" font-size="12" text-anchor="end"><text x="190" y="26">Ordine hardware</text><text x="190" y="54">Ondata 1, archivio</text><text x="190" y="82">Ondata 2, Spark</text><text x="190" y="110">Ondata 3, batch</text><text x="190" y="138">Doppio esercizio</text><text x="190" y="166">Spegnimento Azure</text><text x="190" y="194">Secondo sito</text></g>
+<g fill="currentColor"><rect x="200" y="14" width="177" height="16" rx="3"/><rect class="hl" x="408" y="42" width="104" height="16" rx="3"/><rect class="hl" x="512" y="98" width="104" height="16" rx="3"/></g>
+<g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="408" y="126" width="208" height="16" rx="3"/><rect x="616" y="154" width="35" height="16" rx="3"/></g>
+<g class="op" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3"><rect x="477" y="70" width="104" height="16" rx="3"/><rect x="477" y="182" width="243" height="16" rx="3"/></g></svg></div>
+<p class="hint">Scorri in orizzontale per vedere tutto il piano.</p>
+<figcaption>Barre piene: attività confermate. Barre vuote: costi o attività conseguenti. Tratteggio: attività che dipendono da una decisione aperta.</figcaption>
+</figure>
+<details class="src"><summary>Sorgente Mermaid del piano</summary><pre tabindex="0" role="region" aria-label="Sorgente Mermaid del piano"><code>gantt
+  dateFormat YYYY-MM-DD
+  section Acquisti
+  Ordine hardware              :hw, 2027-01-08, 22w
+  section Ondate
+  Ondata 1 archivio            :o1, 2027-07-01, 13w
+  Ondata 2 Spark (D-LICENZE)   :o2, 2027-09-01, 13w
+  Ondata 3 batch               :o3, 2027-10-01, 13w
+  section Costi
+  Doppio esercizio             :2027-07-01, 26w
+  Spegnimento Azure            :after o3, 4w
+  section DR
+  Secondo sito (D-SITO)        :2027-09-01, 30w</code></pre></details>
+<p style="margin-top:2rem">Ogni ondata segue lo stesso cutover. Il diagramma di sequenza non è disegnato perché in questo ambiente non c’è un renderer Mermaid locale; segue l’equivalente completo.</p>
+<ol>
+<li>Operations congela le scritture sul carico per la finestra notturna, dalle 23:00 alle 5:00.</li>
+<li>La copia incrementale allinea lo storage on-premises con l’ultimo snapshot Azure e confronta i checksum.</li>
+<li>Il sistema dei nomi di dominio (DNS) interno punta il servizio a Milano; i job notturni partono dal nuovo cluster.</li>
+<li>Il controllo di riconciliazione confronta i totali con la notte precedente.
+<ul><li>Se i totali coincidono, Operations chiude la finestra e Azure resta in sola lettura per 30 giorni.</li><li>Se non coincidono, il sistema dei nomi di dominio (DNS) torna ad Azure entro le 5:00 e l’ondata si ripete la notte successiva.</li></ul></li>
+<li>Dopo 30 giorni senza rollback, FinOps conferma lo spegnimento delle risorse Azure dell’ondata.</li>
+</ol>
+<details class="src"><summary>Sorgente Mermaid del cutover</summary><pre tabindex="0" role="region" aria-label="Sorgente Mermaid del cutover"><code>sequenceDiagram
+  actor Ops as Operations
+  participant AZ as Azure
+  participant MI as Milano
+  participant FO as FinOps
+  Ops-&gt;&gt;AZ: congela le scritture (23:00)
+  AZ-&gt;&gt;MI: copia incrementale e checksum
+  Ops-&gt;&gt;MI: DNS interno verso Milano, avvio job
+  MI-&gt;&gt;Ops: totali di riconciliazione
+  alt totali coincidenti
+    Ops-&gt;&gt;AZ: sola lettura per 30 giorni
+    Ops-&gt;&gt;FO: dopo 30 giorni, richiesta di spegnimento
+  else totali diversi
+    Ops-&gt;&gt;AZ: DNS di nuovo verso Azure entro le 5:00
+  end</code></pre></details>
+</section>
+
+<section id="verifiche"><h2><a href="#verifiche">Verifiche e risultati</a> <span class="state">In parte</span></h2>
+<p>Il rack pilota dimostra che Spark e la copia dell’archivio stanno nei tempi, e Finance ha validato energia e colocation. Due verifiche sono fallite: il restore dell’archivio supera il tempo massimo di ripristino (RTO) e il preventivo delle licenze rompe il business case. Il failover tra siti e il costo del personale non sono ancora stati verificati.</p>
+<div class="scroll" role="region" aria-label="Tabella delle verifiche" tabindex="0"><table>
+<thead><tr><th scope="col">Codice</th><th scope="col">Verifica</th><th scope="col">Ambito</th><th scope="col">Metodo</th><th scope="col">Esito</th></tr></thead>
+<tbody>
+<tr id="v-01"><td>V-01</td><td>Job Spark notturno sul rack pilota</td><td>Operativo</td><td>Stesso job e dati di ottobre</td><td><span class="tag ok">✓ Riuscita</span><br>3 h 10 min contro 2 h 50 min in Azure, +12%</td></tr>
+<tr id="v-02"><td>V-02</td><td>Velocità di copia dell’archivio</td><td>Operativo</td><td>50 TB su link da 10 Gbps</td><td><span class="tag ok">✓ Riuscita</span><br>8,2 Gbps, 2,1 PB in circa 24 giorni</td></tr>
+<tr id="v-03"><td>V-03</td><td>Restore di 10 TB dal backup on-premises</td><td>Operativo</td><td>Restore completo su nodo pulito</td><td><span class="tag ko">✕ Fallita</span><br>6 h 20 min, il tempo massimo di ripristino (RTO) è 4 ore</td></tr>
+<tr id="v-04"><td>V-04</td><td>Costi di energia e colocation</td><td>Business</td><td>Revisione Finance sui contratti quadro</td><td><span class="tag ok">✓ Riuscita</span><br>0,62 M€ all’anno confermati</td></tr>
+<tr id="v-05"><td>V-05</td><td>Costo del personale aggiuntivo</td><td>Business</td><td>Revisione delle risorse umane (HR) della stima</td><td><span class="tag todo">○ Non eseguita</span></td></tr>
+<tr id="v-06"><td>V-06</td><td>Failover dell’archivio sul secondo sito</td><td>Operativo</td><td>Spegnimento simulato di Milano</td><td><span class="tag todo">○ Non eseguita</span><br>Il sito non è deciso</td></tr>
+<tr id="v-07"><td>V-07</td><td>Latenza dalle interfacce applicative (API) in Azure a Milano</td><td>Operativo</td><td>Probe del protocollo di trasporto (TCP) via ExpressRoute</td><td><span class="tag ok">✓ Riuscita</span><br>p95 7,4 ms</td></tr>
+<tr id="v-08"><td>V-08</td><td>Licenze Spark commerciali su core fisici</td><td>Business</td><td>Preventivo del fornitore</td><td><span class="tag ko">✕ Fallita</span><br>0,54 M€ all’anno contro 0,20 stimati</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="rischi"><h2><a href="#rischi">Rischi residui</a> <span class="state open">Aperto</span></h2>
+<p>Il rischio principale è economico: con il preventivo attuale delle licenze il risparmio a cinque anni diventa una perdita di circa 0,6 M€. Il team non ha discusso l’impatto di un cambio di prezzi Azure dopo il rinnovo dell’Enterprise Agreement, quindi quel rischio non è valutato.</p>
+<div class="scroll" role="region" aria-label="Tabella dei rischi" tabindex="0"><table>
+<thead><tr><th scope="col">Codice</th><th scope="col">Rischio</th><th scope="col">Tipo</th><th scope="col">Impatto</th><th scope="col">Mitigazione</th><th scope="col">Stato</th></tr></thead>
+<tbody>
+<tr id="rr-01"><td>RR-01</td><td>Consegna dell’hardware in ritardo</td><td>Operativo e business</td><td>Ogni mese di ritardo costa 75.000 € di doppio esercizio</td><td>Ordine anticipato del primo lotto a gennaio</td><td><span class="tag ok">✓ Mitigato</span></td></tr>
+<tr id="rr-02"><td>RR-02</td><td>Restore oltre il tempo massimo di ripristino (RTO), vedi la verifica del restore (<a href="#v-03">V-03</a>)</td><td>Operativo</td><td>Archivio non disponibile per più di 4 ore dopo un guasto</td><td>Nessuna concordata</td><td><span class="tag ko">✕ Aperto</span></td></tr>
+<tr id="rr-03"><td>RR-03</td><td>Licenze più care del previsto, vedi il preventivo delle licenze (<a href="#v-08">V-08</a>)</td><td>Business</td><td>Risparmio a 5 anni da +1,7 a circa −0,6 M€</td><td>Dipende dalla piattaforma Spark (<a href="#d-licenze">D-LICENZE</a>)</td><td><span class="tag ko">✕ Aperto</span></td></tr>
+<tr id="rr-04"><td>RR-04</td><td>Competenze su hardware e storage</td><td>Operativo</td><td>Guasti risolti più lentamente</td><td>Due assunzioni approvate; reperibilità da decidere (<a href="#d-oncall">D-ONCALL</a>)</td><td><span class="tag todo">◐ In parte</span></td></tr>
+<tr id="rr-05"><td>RR-05</td><td>Costo una tantum dell’uscita di 2,1 PB</td><td>Business</td><td>Circa 105.000 €</td><td>Già incluso nel doppio esercizio</td><td><span class="tag ok">✓ Accettato</span></td></tr>
+<tr id="rr-06"><td>RR-06</td><td>Prezzi Azure dopo il rinnovo di giugno 2027</td><td>Business</td><td>Non valutato</td><td>Non discussa</td><td><span class="tag todo">○ Non valutato</span></td></tr>
+</tbody></table></div>
+</section>
+
+<div class="ref">
+<section id="tecnica"><h2><a href="#tecnica">Dettagli tecnici</a></h2>
+<p>I costi di partenza vengono dall’export di Cost Management di novembre 2026. Il gruppo di risorse più costoso è <code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-archivio-itn-001/providers/Microsoft.Storage/storageAccounts/starchivioitn001</code>.</p>
+<p class="file">analisi/costi-carichi-stabili.sql</p>
+<pre tabindex="0" role="region" aria-label="Query dei costi nel linguaggio di interrogazione strutturato (SQL)"><code>SELECT ServiceName, ROUND(SUM(CostInBillingCurrency), 0) AS costo_eur
+FROM cost_export_2026_11
+WHERE ResourceGroup IN (<span class="s">'rg-spark-itn-001'</span>, <span class="s">'rg-archivio-itn-001'</span>, <span class="s">'rg-batch-itn-001'</span>)
+GROUP BY ServiceName
+HAVING SUM(CostInBillingCurrency) &gt; 1000 <span class="c">-- esclude le voci sotto i 1.000 €</span>
+ORDER BY costo_eur DESC;</code></pre>
+<p class="file">analisi/tco.py</p>
+<pre tabindex="0" role="region" aria-label="Modello Python del costo totale di possesso (TCO)"><code><span class="c"># Costo cumulato a 5 anni in M€, con la stima iniziale delle licenze</span>
+AZURE_ANNO_1, CRESCITA_AZURE = 4.22, 0.03
+CAPEX, DOPPIO_ESERCIZIO = 4.9, 0.9
+RICORRENTE_ONPREM, CRESCITA_ONPREM = 1.8 + 1.1, 0.015  <span class="c"># Azure residuo + on-premises</span>
+
+def cumulato(anni=5):
+    azure = rimpatrio = 0.0
+    for anno in range(anni):
+        azure += AZURE_ANNO_1 * (1 + CRESCITA_AZURE) ** anno
+        rimpatrio += RICORRENTE_ONPREM * (1 + CRESCITA_ONPREM) ** anno
+        if anno == 0:
+            rimpatrio += CAPEX + DOPPIO_ESERCIZIO
+        yield anno + 1, round(azure, 1), round(rimpatrio, 1)
+
+for anno, azure, rimpatrio in cumulato():
+    print(f<span class="s">"anno {anno}: Azure {azure} M€, rimpatrio {rimpatrio} M€"</span>)</code></pre>
+<p class="file">infra/inventario.yml</p>
+<pre tabindex="0" role="region" aria-label="Inventario Ansible"><code>all:
+  children:
+    spark:
+      hosts:
+        spk-mi-[01:12].dc1.interno:
+      vars: { core: 64, memoria_gb: 512 }
+    archivio:
+      hosts:
+        obj-mi-[01:08].dc1.interno:
+      vars: { dischi: 24, tb_per_disco: 22, erasure_coding: <span class="s">"8+3"</span> }  <span class="c"># circa 3 PB utili</span></code></pre>
+<p class="file">scripts/copia-archivio.sh</p>
+<pre tabindex="0" role="region" aria-label="Script Bash di copia dell’archivio"><code>#!/usr/bin/env bash
+set -euo pipefail
+contenitore="${1:?nome del contenitore}"
+export RCLONE_CONFIG_AZ_SAS_URL="[REDACTED]"  <span class="c"># token SAS letto dal vault al momento dell’esecuzione</span>
+
+<span class="c"># Di giorno limita la banda per non saturare ExpressRoute</span>
+if (( 10#$(date +%H) &gt;= 7 &amp;&amp; 10#$(date +%H) &lt; 23 )); then banda=2G; else banda=off; fi
+
+rclone copy "az:${contenitore}" "mi-s3:archivio/${contenitore}" \
+  --bwlimit "${banda}" --transfers 32 --checksum --log-file "log/${contenitore}.log"</code></pre>
+<details><summary>Carichi censiti e destinazione</summary>
+<div class="scroll" role="region" aria-label="Censimento dei carichi" tabindex="0"><table>
+<thead><tr><th scope="col">Carico</th><th scope="col">Costo mensile</th><th scope="col">Profilo</th><th scope="col">Livello di servizio concordato (SLA)</th><th scope="col">Destinazione</th></tr></thead>
+<tbody>
+<tr><td>Archivio documentale</td><td>96.000 €</td><td>Stabile, crescita 4% al mese</td><td>Tempo massimo di ripristino (RTO) 4 h</td><td>Milano</td></tr>
+<tr><td>Cluster Spark analisi</td><td>88.000 €</td><td>Stabile, 24/7</td><td>Entro le 6:00</td><td>Milano, piattaforma da decidere (D-LICENZE)</td></tr>
+<tr><td>Batch di riconciliazione</td><td>54.000 €</td><td>Notturno, costante</td><td>Entro le 5:00</td><td>Milano</td></tr>
+<tr><td>Front-end e interfacce applicative (API)</td><td>71.000 €</td><td>Picchi di 8 volte a fine mese</td><td>99,95%</td><td>Resta in Azure</td></tr>
+<tr><td>App e notifiche</td><td>43.000 €</td><td>Picchi durante le campagne</td><td>99,9%</td><td>Resta in Azure</td></tr>
+<tr><td>Servizi elastici e sviluppo</td><td>58.000 €</td><td>Variabile</td><td>Nessuno</td><td>Resta in Azure</td></tr>
+</tbody></table></div>
+</details>
+</section>
+<div class="cols">
+<section id="requisiti"><h2><a href="#requisiti">Requisiti</a></h2>
+<ul class="req">
+<li id="r-rim-01"><a href="#r-rim-01">R-RIM-01</a> Risparmiare almeno il 5% del costo totale di possesso (TCO) a cinque anni. <a class="tag ko" href="#v-08">✕ Verifica fallita</a></li>
+<li id="r-rim-02"><a href="#r-rim-02">R-RIM-02</a> Restare entro il 20% di durata dei job Spark attuali. <a class="tag ok" href="#v-01">✓ Verificato</a></li>
+<li id="r-rim-03"><a href="#r-rim-03">R-RIM-03</a> Copiare l’archivio in non più di 30 giorni. <a class="tag ok" href="#v-02">✓ Verificato</a></li>
+<li id="r-rim-04"><a href="#r-rim-04">R-RIM-04</a> Ripristinare l’archivio entro 4 ore. <a class="tag ko" href="#v-03">✕ Verifica fallita</a></li>
+<li id="r-rim-05"><a href="#r-rim-05">R-RIM-05</a> Tenere sotto i 10 ms la latenza p95 tra interfacce applicative (API) e Milano. <a class="tag ok" href="#v-07">✓ Verificato</a></li>
+<li id="r-rim-06"><a href="#r-rim-06">R-RIM-06</a> Tenere gli archivi degli enti su infrastruttura gestita direttamente. <span class="tag todo">○ Da verificare</span></li>
+<li id="r-rim-07"><a href="#r-rim-07">R-RIM-07</a> Restare operativi se un sito cade. <span class="tag todo">○ Da verificare</span></li>
+<li id="r-rim-08"><a href="#r-rim-08">R-RIM-08</a> Non aggiungere più di 2 equivalenti a tempo pieno (FTE). <span class="tag todo">○ Da verificare</span></li>
+</ul></section>
+<section id="analisi"><h2><a href="#analisi">Analisi: 7 di 13 (54%)</a></h2>
+<p class="file" id="analisi-business">Analisi di business: 4 di 6 (67%)</p>
+<ul class="tasks" aria-labelledby="analisi-business">
+<li id="b-01"><label><input type="checkbox" disabled checked><span>B-01 Scomporre la fattura Azure per carico</span></label></li>
+<li id="b-02"><label><input type="checkbox" disabled checked><span>B-02 Costruire il costo totale di possesso (TCO) a cinque anni</span></label></li>
+<li id="b-03"><label><input type="checkbox" disabled checked><span>B-03 Validare energia e colocation con Finance</span></label></li>
+<li id="b-04"><label><input type="checkbox" disabled checked><span>B-04 Raccogliere i preventivi delle licenze</span></label></li>
+<li id="b-05"><label><input type="checkbox" disabled><span>B-05 Validare il costo del personale con le risorse umane (HR)</span></label></li>
+<li id="b-06"><label><input type="checkbox" disabled><span>B-06 Preparare il dossier per il go/no-go del direttore finanziario (CFO)</span></label></li>
+</ul>
+<p class="file" id="analisi-operativa">Analisi operativa: 3 di 7 (43%)</p>
+<ul class="tasks" aria-labelledby="analisi-operativa">
+<li id="o-01"><label><input type="checkbox" disabled checked><span>O-01 Censire i carichi, i profili e i livelli di servizio concordati (SLA)</span></label></li>
+<li id="o-02"><label><input type="checkbox" disabled checked><span>O-02 Misurare Spark sul rack pilota</span></label></li>
+<li id="o-03"><label><input type="checkbox" disabled checked><span>O-03 Misurare la velocità di copia</span></label></li>
+<li id="o-04"><label><input type="checkbox" disabled><span>O-04 Progettare il disaster recovery (D-SITO)</span></label></li>
+<li id="o-05"><label><input type="checkbox" disabled><span>O-05 Definire il modello di reperibilità (D-ONCALL)</span></label></li>
+<li id="o-06"><label><input type="checkbox" disabled><span>O-06 Riprogettare backup e restore per il tempo massimo di ripristino (RTO)</span></label></li>
+<li id="o-07"><label><input type="checkbox" disabled><span>O-07 Scrivere il runbook di cutover per ondata</span></label></li>
+</ul>
+<p class="file">Il conteggio riguarda l’analisi, non la migrazione.</p></section>
+</div>
+</div>
+</main>
+</div>
+</body>
+</html>

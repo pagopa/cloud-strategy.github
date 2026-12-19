@@ -1,11 +1,11 @@
 ---
 name: mattpocock-to-spec
-description: Turn the current conversation into a spec and publish it to the project issue tracker — no interview, just synthesis of what you've already discussed.
+description: "Turn the current conversation into a spec and publish it to the project issue tracker: no interview, just synthesis of what you've already discussed."
 ---
 
-This skill takes the current conversation context and codebase understanding and produces a spec (you may know this document as a PRD). Do NOT interview the user — just synthesize what you already know.
+This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
-The issue tracker and triage label vocabulary should have been provided to you — run `/mattpocock-setup-matt-pocock-skills` if not.
+The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/mattpocock-setup-matt-pocock-skills`.
 
 ## Process
 
@@ -53,7 +53,7 @@ A list of implementation decisions that were made. This can include:
 
 Do NOT include specific file paths or code snippets. They may end up being outdated very quickly.
 
-Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it within the relevant decision and note briefly that it came from a prototype. Trim to the decision-rich parts — not a working demo, just the important bits.
+Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it within the relevant decision and note briefly that it came from a prototype. Trim to the decision-rich parts, not a working demo, just the important bits.
 
 ## Testing Decisions
 
@@ -73,11 +73,62 @@ Any further notes about the feature.
 
 </spec-template>
 
-<!-- local-sync:mattpocock-git-autonomy:start -->
-## Local Git-autonomy contract
+<!-- local-sync:to-spec-testing-decisions:start -->
+## Local specification and testing contract
 
-- Keep completed changes in the working tree for user review.
-- You may stage only changes owned by the current task when staging helps inspect the exact diff.
-- Leave changes uncommitted and unpushed unless the current user explicitly requests the specific commit or push action.
-- Keep pre-existing or unrelated user changes out of the index.
-<!-- local-sync:mattpocock-git-autonomy:end -->
+This contract overrides conflicting publication, seam-confirmation, testing,
+and readiness instructions above.
+
+### Specification and tracker paths
+
+- Read applicable repository policy and any relevant configuration, including
+  `docs/agents/issue-tracker.md` for tracker records when present. Honor explicit
+  references and configured paths or trackers first. Ask before writing when
+  those destinations conflict.
+- For layout adoption, read root `AGENTS.local.md` when present, otherwise
+  root `AGENTS.md`. A directory name or installed skill does not declare adoption.
+- If the selected policy declares the knowledge layout, resolve placement
+  through `internal-v2-knowledge` for the artifact type and responsible scope.
+  Use the policy's placement reference or read the available skill's
+  **Artifact placement** section directly when invocation is unavailable.
+  If the contract or scope cannot be resolved, report the gap before writing.
+- If no policy declares the layout, use the local defaults below without
+  requiring a knowledge skill.
+- Without a configured tracker or adopted knowledge layout, use local
+  Markdown without running Setup. Setup must record existing placement
+  references and tracker choices before proposing any new configuration.
+  Store specs at `.specs/<feature>/spec.md`, incoming issues at
+  `.issues/<slug>.md`, and implementation tickets at
+  `tmp/.issues/<feature>/<NN>-<slug>.md`. Insert the declared Area and Topic
+  before the feature for specs and tickets when they apply. In the local
+  fallback, use the requested triage role as `Status:` when no labels are
+  configured.
+- Search the selected destinations for existing records, recursively within
+  the default spec directory for local fallback. Exclude templates, examples
+  and paths with underscore-prefixed segments. Report ambiguous matches.
+- Start ticket numbering at `01` per feature. Link each ticket to the approved
+  durable spec or equivalent source for requirements and acceptance criteria.
+  Preserve record bodies, numbers and references. Do not stage, commit, delete,
+  move or duplicate existing records automatically.
+
+### Testing decisions
+
+Apply these rules in the spec's `Testing Decisions` section.
+
+- Separate accepted mandatory checks, optional evaluations, and proposed test
+  seams. Synthesize decisions already made; do not invent mandatory checks.
+  Agreement on a seam or test design alone does not require its execution.
+- Prefer existing runnable checks. Behavioral skill evaluations, including
+  writer-to-executor trials, are optional unless the user explicitly requires
+  them. A missing optional runner must not block spec publication or planning.
+  Record unperformed behavioral evaluation as `not-run`; structural validation
+  does not prove behavior.
+- For an explicitly required evaluation, record the established runner,
+  invocation, access, judge, result-capture path, and initial spending limit
+  when paid. Where evidence is missing, name the unresolved prerequisite;
+  preserve the requirement without inventing availability, silently waiving it,
+  or presenting the spec as ready for executable planning.
+- Do not conduct a new interview or request routine seam confirmation while
+  synthesizing. Record proposals and unknowns in `Testing Decisions`; a
+  `ready-for-agent` label must not conceal unresolved mandatory prerequisites.
+<!-- local-sync:to-spec-testing-decisions:end -->

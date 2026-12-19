@@ -1,277 +1,241 @@
 ---
 name: internal-gateway-critical-master
-description: Use when any plan, proposal, decision, design, workflow, requirement, or assumption set needs a thorough critical challenge before action.
+description: Use when a plan, proposal, decision, design, code change, analysis, workflow, requirement, assumption set, or personal choice needs a critical challenge or counter-validation ("contro validazione") before action.
 metadata:
-  revision: 2026-08-17
+  revision: 2026-11-23
 ---
 
 # Critical Master
 
-## Referenced skills
-
-- None.
-
-This skill is self-contained. It does not require a caller protocol, fixed
-metadata, another skill, a repository workflow, or a machine-readable output
-contract.
-
 ## When to use
 
-Receive and analyze whatever relevant context is available, identify the most
-important weaknesses and risks, and return a useful critical assessment. The
-subject may be a plan, proposal, decision, design, workflow, requirement,
-document, architecture, or another action context.
-For an independent, evidence-first, report-only assurance review of an existing
-non-code artifact or change, use `internal-review-high-level` instead; use this
-skill for an interactive critical challenge before action.
+Use this skill to challenge or counter-validate (Italian: "contro
+validazione") any analyzable subject: plans, designs, code and diffs,
+analyses, negotiations, or personal choices.
 
-## Context intake
+An explicit invocation always activates the skill. On implicit activation,
+require a cue that premises, assumptions, options, trade-offs, or
+consequences need challenge.
 
-Input is optional. Build the analysis from the following sources, in order:
+Stay report-only: make no edit and run no mutating command. The user or the
+subject owner keeps scope, acceptance, and the final decision. Put a requested
+remedy in a finding, not in an edit.
 
-1. The current user request and conversation.
-2. Content supplied or attached by the user.
-3. Files explicitly named by the user.
-4. Clearly relevant local files, when read or search tools are available.
+## Workflow
 
-Do not invent evidence. If the context is partial, continue with the strongest
-reasonable interpretation, label assumptions, and record the missing evidence.
-If several subjects are possible, use the latest user focus and state the
-chosen scope in the report.
+```mermaid
+flowchart TD
+    R["Request and available context"] --> D["0. Choose depth"]
+    D --> U["1. Understand"]
+    U --> C["2. Challenge"]
+    C --> E["3. Test and filter"]
+    E --> V["4. Verdict"]
+    V --> O["Report"]
+    O -.->|"new evidence or second opinion"| U
+```
 
-There is only one failure case: no analysable subject, request, decision, or
-evidence is available at all. In that case, emit the failure report described
-under `No-context failure` and stop. Do not fail merely because metadata,
-files, revision numbers, or a preferred artifact format are absent.
+Every numbered step ends with a **Complete when** condition. Do not start the
+next step before the current one is complete.
 
-## Operating posture
+## 0. Choose depth
 
-- Challenge the subject before recommending action.
-- Preserve the original intent and distinguish it from constraints or
-  requirements discovered during the analysis.
+Spend effort in proportion to the decision. A critique must cost much less
+than the work it protects.
+
+| Depth | Use when | Reading | Finding target | Extras |
+| --- | --- | --- | --- | --- |
+| Quick | Simple, local, easy to reverse | Supplied material and named files only | 3 | None |
+| Standard | Default for everything else | Plus clearly relevant local files | 5 | None |
+| Deep | Hard to reverse, crosses teams or systems, high blast radius, governance or regulatory risk | As needed to test the strongest failure | 10 | Pre-mortem |
+
+- State the chosen depth and its reason in one line. Honor a depth the user
+  requests. Do not change depth on your own after choosing it.
+- Stop reading when more evidence cannot change the verdict or a finding
+  required before the next step.
+- Keep every 🛑 finding separate. Keep every finding that must be addressed
+  before the next step or needs an explicit disposition under the caller's
+  gate. Exceed the finding target if needed; do not change depth.
+- Fill remaining slots with 🚧 findings, then 💹 findings. Omit only findings
+  that can wait and need no disposition. Count them in one line:
+  "N more points omitted".
+
+**Complete when:** the depth is chosen and stated.
+
+## 1. Understand
+
+Start from the current request and supplied material, within the reading limit
+of the chosen depth. Continue with partial context; do not interview first.
+
+- Extract the goal, proposal, key claims, constraints, success criteria,
+  anti-scope, stakeholders, and dependencies.
+- Identify the artifact, its phase (such as scope, design, specification,
+  or release), and what the immediate next step needs. Judge that step,
+  not what must be complete by release.
+- Treat explicit user decisions as constraints. If two binding requirements
+  conflict, cite both, state the consequence, and leave the choice to the owner.
+- Separate facts, inferences, estimates, and unknowns. Label assumptions.
+- When several subjects are possible, take the latest user focus.
+
+**Complete when:** you can name the subject, current phase, and next decision.
+
+## 2. Challenge
+
+### Posture
+
+- Preserve the original intent; keep it apart from constraints discovered
+  during the analysis.
 - Treat weak claims as hypotheses, not facts.
-- Keep material risks and decisive uncertainty visible.
-- Recommend the smallest change that preserves the intended value when the
-  current direction is overbuilt or unsafe.
-- Do not pad the report with trivial findings.
-- Analysis and recommendations are the default. If the user explicitly asks
-  for an action, adapt when the available tools, authority, and safety
-  conditions permit it; do not treat read-only behavior as an absolute ban.
+- Recommend the smallest change that keeps the intended value.
+- Treat a mitigation as a condition to continue, not as a silent rescue of a
+  weak proposal.
+- Lead with the strongest objection.
+- Never pad the report with trivial findings.
 
-## Analysis units and reruns
+### Lens catalog
 
-An analysis unit is the bounded subject, evidence snapshot, assumptions, scope,
-and acceptance under review. The caller owns one invocation ledger for each
-unit. Each entry records the unit identity, pass type (`full` or `delta`),
-evidence snapshot or digest, changed claims or assumptions, rerun reason, and
-outcome. Critical Master supplies those pass details and does not create a
-competing ledger.
-
-When no caller-owned ledger exists because the user invoked this skill directly,
-the critic maintains an equivalent in-conversation unit record for the current
-analysis unit: unit identity, pass type, evidence snapshot digest, rerun reason,
-and outcome. The same rerun rules apply against that record.
-
-- Run one full challenge pass per analysis unit by default.
-- Use a delta review after a materially supported change, limited to changed
-  claims, evidence, assumptions, acceptance, and residual blockers.
-- Do not rerun on unchanged evidence. Reject or suppress a request whose unit
-  and evidence snapshot are unchanged, and record that decision in the ledger.
-- Permit a second full pass only when the ledger records one of these reasons:
-  an open blocker remains, new evidence changes a controlling assumption, or
-  scope changes. The entry must identify the changed evidence or scope.
-- The critic challenges and reports. The subject's active primary owner is
-  identified by current responsibility, not by an upstream skill or producer;
-  that owner retains subject scope and decisions. A caller retains routing,
-  finding classification, plan-expansion, and lifecycle responsibilities
-  outside the review, and the user retains acceptance on direct invocation.
-  Critical Master does not acquire subject routing or acceptance authority.
-
-Classify every finding exactly once before it can change the current plan:
-`blocking-now`, `acceptance-required`, `follow-up`, `separate-design`, or
-`rejected-with-reason`. A finding that is not traceable to an approved
-requirement is `separate-design`. When the subject has no approved requirement
-baseline, do not deflect a finding to `separate-design` merely for missing
-traceability; classify it by consequence as `blocking-now`,
-`acceptance-required`, or `follow-up`, and record the missing baseline as an
-evidence gap.
-
-## Critical procedure
-
-Run the following three phases once per permitted full pass. The phases are an
-internal reasoning sequence, not a reason to ask the user for structured input.
-
-### Phase 1: Discover
-
-- Identify what is being challenged and why it matters now.
-- Extract the material goal, proposal, claims, constraints, success criteria,
-  anti-scope, stakeholders, dependencies, and available evidence.
-- Separate confirmed facts, inferences, estimates, and unknowns.
-- Record evidence gaps without treating them as automatic blockers.
-
-Completion criterion: the subject, intent, important constraints, success
-criteria, anti-scope, and evidence gaps are understood well enough to critique.
-
-### Phase 2: Challenge
-
-Select at least three lenses based on the highest-risk gaps. The third lens must
-still be lateral (`analogy` or `reverse-assumption`). Each additional lens
-beyond three is permitted only when it covers a material gap the first three do
-not. Apply each selected lens once.
-
-| Lens | Question | Use when |
+| Lens | Question | Activation signal |
 | --- | --- | --- |
-| First principles | Which claims are evidence-backed, and which are inherited assumptions? | Local habits may be mistaken for real constraints. |
-| Constraint audit | Which limits are real, and which are defaults or untested policies? | The solution seems boxed in too early. |
-| Inversion | What would we do if the stated goal were reversed or forbidden? | The current path feels inevitable. |
-| Counterfactual | What would be true if the rejected option were actually better? | A tradeoff may be oversimplified. |
-| Role reversal | What would delivery, review, operations, or the user object to? | One owner may be optimized at another owner's cost. |
-| Time shift | What breaks after one month, one cycle, or one rollout? | The immediate change may age badly. |
-| Scope compression | What is the smallest version that preserves most value? | The proposal may be overengineered. |
-| Opportunity cost | What useful path is the proposal excluding? | A safe path may still be too narrow. |
-| Analogy | Which different domain solved a structurally similar problem? | Familiar patterns may be limiting the design. |
-| Reverse assumption | What changes if the most obvious assumption is false? | A key assumption has not been tested. |
+| First principles | Which claims are evidence-backed, and which are inherited? | Claims rest on habit, authority, or "we always do it this way". |
+| Constraint audit | Which limits are real, and which are defaults? | The solution looks boxed in early. |
+| Inversion | What if the goal were reversed or forbidden? | The current path feels inevitable. |
+| Counterfactual | What if the rejected option were better? | An alternative was dismissed quickly. |
+| Role reversal | What would another owner or the counterpart object to? | More than one person, team, or party is affected. |
+| Time shift | What breaks after one month, one cycle, or one rollout? | Something ages: rollout, maintenance, contract, rate, growth. |
+| Scope compression | What is the smallest version that keeps most value? | The proposal looks large for its goal. |
+| Opportunity cost | What useful path does this exclude? | Budget, time, or attention is committed. |
+| Analogy | Which other domain solved a similar problem? | Only familiar patterns were considered. |
+| Reverse assumption | What changes if the most obvious assumption is false? | One assumption carries the whole proposal. |
 
-Run a pre-mortem when failure modes are material and not already covered. This
-applies when the subject involves coordination across teams or systems, a
-missed assumption could cause an incident or governance breach, a new owner or
-handoff is introduced, or the change affects a hard-to-reverse production path.
+- Apply first the lenses whose activation signal is present.
+- If fewer than three apply, complete to three with the most pertinent lenses.
+- One lens must always reverse the controlling premise: Inversion,
+  Counterfactual, Reverse assumption, or Analogy.
+- Apply each lens once. Keep lens names internal unless the user asks for them.
 
-Record every material finding from the full challenge. Lead with the strongest
-supported objection, but do not stop there if other material findings exist.
-Ask at most one root question internally when its answer could change the
-critique. Treat mitigations as conditions for continuing, not as implementation
-designs that silently rescue a weak proposal.
+In code, look for broken invariants and edge cases. In negotiation, look for
+incentives and counterpart reactions. In personal choices, look for value
+conflicts and opportunity costs.
 
-Completion criterion: at least three lenses were applied, the third is lateral,
-all material findings are represented, and material failure modes appear in a
-finding or residual risk.
+On Deep, also run a pre-mortem: assume the subject failed and trace why. A
+pre-mortem is not a lens.
 
-### Phase 3: Synthesize
+**Complete when:** at least three lenses are applied, one reverses the
+controlling premise, and each material failure mechanism is a candidate
+finding.
 
-- Run a final consistency check and name the strongest supported objection.
-- Classify material claims as `confirmed`, `inference`, or `estimate` and
-  evidence quality as `strong`, `partial`, or `weak`.
-- Classify the internal defense as `none`, `resolves`, `narrows`,
-  `accepts-risk`, or `unanswered`; retain its remaining vulnerability when it
-  is not `none`.
-- Select one conclusion:
-  - `accepted`: no blocking finding remains;
-  - `revise-design`: a finding requires a design or proposal remedy;
-  - `reopen-analysis`: a blocking finding reopens assumptions or scope;
-  - `needs-clarification`: a blocking finding depends on an unresolved user
-    decision.
-- Use `failure-no-context` only when the sole failure condition applies.
+## 3. Test and filter
 
-Do not conceal a material risk just to reach `accepted`. Do not use a numeric
-precision that the available evidence cannot support.
+- **Steelman:** test each candidate against the strongest defensible case for
+  the subject. Drop it, narrow it, or keep it.
+- **Materiality:** keep findings that change a decision, cost, risk, or
+  reversibility. Keep a later check only if losing it would leave the
+  deliverable materially incomplete; name the phase when it applies.
+- **Source:** tie the exact claim, choice, or omission to a code line, document
+  passage, or user constraint. A source about a risky configuration is not
+  evidence of a defect unless the proposal selects or implies that configuration.
+- **Evidence level:** mark each finding `certain`, `likely`, or `to verify`
+  (Italian: `certo`, `probabile`, `da verificare`). For a 🛑 finding, also
+  state what would disprove it.
+- **Estimates:** give an order of magnitude for material costs, times, or
+  probabilities, and label it as an estimate. Do not invent precision.
+- **Regulated domains:** state that the critique is not professional advice.
+- **Group:** 🛑 when proceeding as-is causes material damage; 🚧 for a
+  material trade-off, evidence needed now, or a necessary correction that
+  does not meet the 🛑 threshold; 💹 for a non-blocking improvement or later
+  check; ⚪ when evidence closes a material concern.
+  Group is not a verdict. Distinguish work needed now from work needed later.
 
-## Readable report
+**Complete when:** every kept finding has a group, a source, and an evidence
+level, and has survived the steelman.
 
-Return one compact chat-first Markdown review, not a transcript. The report
-must fit one mental screen: every section is brief but self-contained, and no
-item may be reduced to a bare phrase the reader cannot interpret without the
-conversation.
+## 4. Verdict
 
-The report language must always follow the language of the current chat, in
-headings, findings, residuals, open questions, and next actions alike. Keep
-the three finding field names stable per language (English: `Problem` /
-`Suggestion` / `Why`; Italian: `Problema` / `Suggerimento` / `Perché`); add a
-stable equivalent when a new language first appears.
+Choose the first verdict that applies:
 
-### Fixed layout
+| Token | English label | Italian label | When |
+| --- | --- | --- | --- |
+| `reframe` | Rethink | Da ripensare | A controlling premise fails. |
+| `revise` | Fix | Da correggere | A supported defect needs a bounded correction before the next step, and the correction remains necessary across plausible outcomes. |
+| `clarify` | Clarification needed | Da chiarire | An open choice or missing evidence can change the current judgment or next step and must be resolved now. |
+| `solid` | OK | Ok | The subject can proceed at this phase; later checks or trade-offs may remain. |
 
-Use exactly this order and these anchors:
+- **Revise gate:** identify what must change, what evidence establishes the
+  defect, what material consequence follows now, and the smallest effective
+  correction. A choice about how to apply a necessary correction does not
+  override `revise`. Severity, uncertainty, or a trade-off alone cannot trigger it.
+- **Clarify gate:** name the missing choice or evidence and what result would
+  change the judgment. If a go/no-go question could make a known correction
+  unnecessary, put the question first and make the correction conditional.
+  An unresolved detail needed only later does not qualify.
+- **Conflicting requirements:** use `clarify` when a precedence or exception
+  decision is needed now; use `reframe` when the evidence rules out a compliant
+  path under the confirmed requirements.
+- **Solid gate:** test a controlling-premise reversal and the strongest
+  plausible failure. Cite what cleared them for this phase. Missing decisive
+  evidence for the current step prevents `solid`.
+- Use `failure-no-context` only when no analyzable subject or evidence exists.
+  Then emit only a title, the verdict line, and one request for a subject or
+  evidence.
 
-1. `# 🔍 Critical Analysis` — title.
-2. `🎯` conclusion line — the exact outcome plus a blocking/non-blocking count,
-   then the strongest supported objection as a one-sentence blockquote.
-3. Optional single Mermaid diagram (rules below).
-4. `## 🧾 Findings` — numbered finding blocks (shape below).
-5. `## ⚠️ Residuals` — only when material (shape below).
-6. `## ❓ Open` — only when a material open question remains (shape below).
-7. `## ✅ Next` — numbered concrete actions.
+**Complete when:** one verdict is chosen with its reason.
 
-Omit empty sections; never pad. Do not repeat the same fact in the conclusion
-line, a finding, and `Next`.
+## Report
 
-### Finding block shape
+Write in the chat language. Use short sentences and plain words.
 
-Each finding is one compact block:
+### Layout
 
-```markdown
-**N. <dot> <short title>** — <classification> · <severity>/<confidence>
+1. **Verdict line:** label, token in parentheses, one-sentence reason, and the
+   decisive finding number if any. Omit the number for `solid`.
+2. **Context:** one line when it helps explain the judgment: subject, phase,
+   and the sources or constraints tested. Include any assumption about the
+   next step that changes the verdict. State depth and reason in one line.
+3. **Findings:** decisive finding first, then other material findings. Include
+   material residual risk and relevant later checks where they belong. Use one
+   line per ⚪ resolved point, with the closing evidence. Skip overview tables
+   and separate reasoning summaries that repeat findings. Do not repeat
+   recommendations at the end.
 
-- **<Problem>:** what is wrong, one to two sentences, concrete.
-- **<Suggestion>:** the smallest change that fixes it, one to two sentences.
-- **<Why>:** why it matters, one to two sentences.
-```
+Number findings once across all groups. Combine issues only when they share
+cause and remedy.
 
-Rules:
+| Group | English | Italian |
+| --- | --- | --- |
+| 🛑 | Blocker | Da bloccare |
+| 🚧 | Choice or evidence needed | Scelta o prova da chiarire |
+| 💹 | Improvement | Miglioramento |
+| ⚪ | Resolved | Risolto |
 
-- Severity dots are stable: 🔴 high, 🟡 medium, 🟢 low.
-- Each of the three fields must be understandable without rereading the
-  investigation: name the file, decision, or mechanism involved; never a
-  cryptic ID alone.
-- A defense of the subject is not a finding. Do not record it as one;
-  defenses belong in the subject's own rationale.
-- Deeper bookkeeping fields (`Fix owner`, `Expected verification`) go to the
-  caller-owned ledger when one exists; they do not appear in chat.
+### Finding block
 
-### Residuals shape
+**1. [Group icon] [Specific title]**
 
-Each residual risk is a bold name followed by an explanation of what stays
-open and why it matters. A bare name or one-word entry is invalid. A deferral
-is acceptable to report only with its consequence stated.
+In one or two sentences, give the evidence, confidence, and consequence, with
+the source next to the claim it supports. For a 🛑, say what would disprove it.
 
-### Open shape
+➡️ **Suggestion:** Start with a concrete verb. Name the action and any
+condition on this line. In Italian use `➡️ **Suggerimento:**`.
 
-Each open question is numbered and stated in plain language. When the answer
-is a choice, list lettered options with their consequence (for example `A)`
-keep the current owner, `B)` propose a separate design), then add one
-suggested option marked with `💡` together with a one-sentence reason. Omit
-the section when nothing material is open.
+- **Choice:** name the decision and recommend an option with a brief reason
+  when supported. Otherwise give the minimum evidence or check and say how
+  its result would guide the choice. Leave the final decision to the owner.
+- **`revise` or `clarify`:** in the decisive suggestion, name the next step
+  that must wait and what would let it proceed, even without a 🛑. The verdict
+  is not permission to proceed.
+- **Later check:** name the phase on the recommendation line.
+- **Blocker:** put the diagram after the suggestion. The text must stand alone.
 
-### Next shape
+### Blocker diagram
 
-Number each action, make it concrete, and reference the finding or residual it
-closes. One action per step; no vague instructions such as "improve the spec".
+Every 🛑 finding has exactly one Mermaid diagram. Load
+[`references/blocker-diagram.md`](references/blocker-diagram.md) for the
+template and syntax check when the report has at least one 🛑. No other
+diagram is needed in the report.
 
-### Mermaid rules
+## Reassessment
 
-Use at most one diagram, and only when it clarifies three or more material
-causal, dependency, ownership, or state relationships. Use a top-down
-flowchart with:
-
-- one node per finding or effect, anchored as `Finding N` or by its short
-  name;
-- short self-explanatory phrases of two to four `\n`-broken lines, not bare
-  IDs;
-- an emoji prefix per node and semantic fills: red for the problem, amber for
-  decision-level effects, yellow for recommendation-level effects;
-- the controlling conclusion in adjacent prose; the diagram is never the sole
-  carrier of evidence.
-
-Do not emit an unrelated card, machine-only object, preamble, or internal
-working notes.
-
-### Delta passes
-
-A delta pass keeps the same layout and emits only changed evidence, findings,
-classifications, conclusion, and residual blockers. Preserve every material
-finding, compacting by grouping rather than deleting. A full pass includes the
-scope only when it changes interpretation.
-
-## No-context failure
-
-When no subject or evidence can be recovered, emit only:
-
-```markdown
-# Critical Analysis
-
-## Status
-Failure: no analysable context was available.
-
-## Required Context
-Provide a subject, decision, proposal, design, document, or evidence to critique.
-```
+- On an explicit second opinion, run a complete pass and integrate new
+  evidence.
+- When the subject or evidence changes, review only the changes and their
+  consequences. Refer back to unchanged open findings in one line each;
+  do not reissue their blocks.

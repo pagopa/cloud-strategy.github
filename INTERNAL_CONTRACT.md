@@ -26,7 +26,7 @@ Treat the current skill-first architecture as the source of truth. Do not infer 
 - Expected behavior:
   - root `AGENTS.md` defines the strategic role of the AI configuration system, precedence model, tactical operating defaults, and default language rule
   - root `AGENTS.local.md` points to `.github/INVENTORY.md` as the exact live catalog
-  - root `AGENTS.md` defines rule placement early so operational procedures do not drift into the always-on entrypoint
+  - root `AGENTS.md` defines rule placement so operational procedures do not drift into the always-on entrypoint without requiring that the `Placement And Authoring` section remain near the top
   - root `AGENTS.md` may carry compact tactical defaults for mode selection, owner visibility, validation evidence, and root-cause preference
   - root `AGENTS.md` does not carry volatile inventory, file-shape recipes, command playbooks, domain checklists, or long surface-specific procedures
 
@@ -43,8 +43,9 @@ Treat the current skill-first architecture as the source of truth. Do not infer 
   - root `AGENTS.md` may reference optional `AGENTS.local.md` policy that is loaded only when present and remains non-portable by default
   - root `AGENTS.local.md` owns standards-repository-only policy and is not synchronized to home runtimes
   - root `AGENTS.md` stays portable: it does not name repository-owned skills, repository-specific catalog paths, or repository-specific projection paths, and that routing lives in root `AGENTS.local.md`
-  - root `AGENTS.md` may keep compact graph orientation rules in the shared baseline when those rules are globally safe and conditionally worded
-  - tests and validators must align to the current on-disk root-policy shape instead of assuming a separate `## Context Routing` section or the absence of root-level graph guidance
+  - broad repository graph routing and commands belong in root `AGENTS.local.md`
+  - root `AGENTS.md` may retain only an unscoped, portability-safe condition for graph or index use when a local or loaded owner directs it
+  - tests and validators must align to the current on-disk root-policy shape instead of assuming a separate `## Context Routing` section
 
 #### `skill-first-inventory-is-externalized`
 
@@ -171,6 +172,7 @@ Treat the current skill-first architecture as the source of truth. Do not infer 
 - Scope:
   - repo-root helper entry points
   - `.github/scripts/**`
+  - `.github/tools/**`
   - catalog review and consistency guidance
 - Expected behavior:
   - same-named files in different locations are not classified as duplicate from naming or path alone
@@ -286,7 +288,7 @@ Treat the current skill-first architecture as the source of truth. Do not infer 
   - `.github/skills/local-agent-sync-external-resources/SKILL.md`
 - Expected behavior:
   - overlap alone does not justify wrapping or replacing an imported asset
-  - repository-owned wrappers or replacements are justified when they add repository-specific routing, governance, terminology, output shape, safety expectations, or a missing internal owner
+  - repository-owned wrappers or replacements are justified when they add repository-specific routing, governance, terminology, output shape, safety expectations, a missing internal owner, or verified corrections and guidance that the read-only imported asset lacks
   - imported assets may remain verbatim when those gaps do not exist
 
 #### `resource-governance-canonical-operational-model-stays-explicit`
@@ -312,7 +314,7 @@ Treat the current skill-first architecture as the source of truth. Do not infer 
 - Scope:
   - `.github/skills/internal-github-pr/SKILL.md`
   - `CODEOWNERS`
-  - `.github/skills/internal-github-governance/SKILL.md`
+  - `.github/skills/internal-github-platform/SKILL.md`
 - Expected behavior:
   - self-authored PRs under required reviews are not treated as mergeable from green checks alone
   - the GitHub PR skill tells operators to verify a qualifying non-author approval before merge

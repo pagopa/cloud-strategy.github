@@ -1,0 +1,5 @@
+generated/
+graphify-out/
+*.csv
+*.xlsx
+!generated/summary.md
