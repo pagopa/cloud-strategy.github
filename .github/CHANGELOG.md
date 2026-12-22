@@ -17,6 +17,16 @@ Use this format for new updates:
 - Added `.github/skills/internal-skill-tester/` to run eval cases on approved
   models, grade them blind, and compare two versions of a skill. Skills, cases,
   and scripts name only the roles `frontier` and `economy`.
+- Made `internal-skill-creator` call `/internal-skill-tester` before it closes a
+  new, behaviorally changed, or reworked skill. One approval covers up to three
+  rounds. Typo, link, formatting, and metadata edits skip the tester.
+- Fixed both skills for OpenAI and Gemini hosts: the frontmatter checker now
+  rejects malformed quotes without PyYAML and descriptions over 1,024
+  characters; `skill_eval.py` runs OpenCode on a private server, keeps answers
+  that only name a skill path, and reads fenced verdicts.
+- Removed `cache-and-token-efficiency.md` and the delegation matrix, fixtures, and
+  four cases from `internal-skill-creator`. `internal-subagent-contract` owns the
+  delegation protocol.
 - Added the optional `role` field to `skill-eval-run/v1` in
   `.github/tools/skills/rules.py`. Existing run records stay valid.
 - Moved `internal-luna-executor` to GPT-6 Luna in both native profiles, kept the

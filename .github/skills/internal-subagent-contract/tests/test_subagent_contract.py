@@ -428,6 +428,20 @@ def test_result_rejects_artifact_hash_mismatch() -> None:
     assert any("artifact" in error and "hash" in error for error in errors)
 
 
+def test_result_rejects_artifact_outside_write_scope() -> None:
+    result = _valid_result()
+    result["artifacts"][0]["path"] = "AGENTS.md"
+
+    errors = validate_result(
+        result,
+        _valid_brief(),
+        repo_root=REPO_ROOT,
+        brief_bytes=(FIXTURES / "valid-brief.json").read_bytes(),
+    )
+
+    assert any("write_scope" in error for error in errors)
+
+
 def test_budgets_reject_refill_and_attempt_overruns() -> None:
     brief = _valid_brief()
     brief["budgets"]["context_refills"] = 2
