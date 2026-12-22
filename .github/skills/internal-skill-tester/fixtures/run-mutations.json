@@ -1,0 +1,460 @@
+[
+  {
+    "name": "run-configuration-list",
+    "changes": [
+      {
+        "path": [
+          "configuration"
+        ],
+        "value": [
+          "with-skill"
+        ]
+      }
+    ],
+    "expected_codes": [
+      "eval-run-unbacked-result"
+    ]
+  },
+  {
+    "name": "run-date-non-string",
+    "changes": [
+      {
+        "path": [
+          "date"
+        ],
+        "value": 20260926
+      }
+    ],
+    "expected_codes": [
+      "eval-run-unbacked-result"
+    ]
+  },
+  {
+    "name": "run-case-id-list",
+    "changes": [
+      {
+        "path": [
+          "case_results",
+          0,
+          "case_id"
+        ],
+        "value": [
+          "C-DETERMINISTIC"
+        ]
+      }
+    ],
+    "expected_codes": [
+      "eval-run-unbacked-result"
+    ]
+  },
+  {
+    "name": "run-status-list",
+    "changes": [
+      {
+        "path": [
+          "case_results",
+          0,
+          "status"
+        ],
+        "value": [
+          "passed"
+        ]
+      }
+    ],
+    "expected_codes": [
+      "eval-run-unbacked-result"
+    ]
+  },
+  {
+    "name": "run-assertion-id-list",
+    "changes": [
+      {
+        "path": [
+          "case_results",
+          0,
+          "assertions",
+          0,
+          "id"
+        ],
+        "value": [
+          "A-OUTPUT"
+        ]
+      }
+    ],
+    "expected_codes": [
+      "eval-run-assertion-mismatch"
+    ]
+  },
+  {
+    "name": "run-evidence-non-string",
+    "changes": [
+      {
+        "path": [
+          "case_results",
+          0,
+          "status"
+        ],
+        "value": "failed"
+      },
+      {
+        "path": [
+          "case_results",
+          0,
+          "assertions",
+          0,
+          "evidence"
+        ],
+        "value": 5
+      }
+    ],
+    "expected_codes": [
+      "eval-run-assertion-mismatch"
+    ]
+  },
+  {
+    "name": "run-assertion-set-differs",
+    "changes": [
+      {
+        "path": [
+          "case_results",
+          0,
+          "assertions",
+          0,
+          "id"
+        ],
+        "value": "A-OTHER"
+      }
+    ],
+    "expected_codes": [
+      "eval-run-assertion-mismatch"
+    ]
+  },
+  {
+    "name": "run-passed-with-failed-assertion",
+    "changes": [
+      {
+        "path": [
+          "case_results",
+          0,
+          "assertions",
+          0,
+          "passed"
+        ],
+        "value": false
+      }
+    ],
+    "expected_codes": [
+      "eval-run-unbacked-result"
+    ]
+  },
+  {
+    "name": "run-executed-with-failed-critical",
+    "changes": [
+      {
+        "path": [
+          "case_results",
+          0,
+          "status"
+        ],
+        "value": "executed"
+      },
+      {
+        "path": [
+          "case_results",
+          0,
+          "assertions",
+          0,
+          "passed"
+        ],
+        "value": false
+      }
+    ],
+    "expected_codes": [
+      "eval-run-unbacked-result"
+    ]
+  },
+  {
+    "name": "run-failed-with-failed-critical",
+    "changes": [
+      {
+        "path": [
+          "case_results",
+          0,
+          "status"
+        ],
+        "value": "failed"
+      },
+      {
+        "path": [
+          "case_results",
+          0,
+          "assertions",
+          0,
+          "passed"
+        ],
+        "value": false
+      }
+    ],
+    "expected_codes": []
+  },
+  {
+    "name": "run-blocked-with-unevaluated-assertion",
+    "changes": [
+      {
+        "path": [
+          "case_results",
+          0,
+          "status"
+        ],
+        "value": "blocked"
+      },
+      {
+        "path": [
+          "case_results",
+          0,
+          "assertions",
+          0,
+          "passed"
+        ],
+        "value": false
+      },
+      {
+        "path": [
+          "case_results",
+          0,
+          "assertions",
+          0,
+          "evidence"
+        ],
+        "value": ""
+      }
+    ],
+    "expected_codes": []
+  },
+  {
+    "name": "run-duplicate-case-result",
+    "changes": [
+      {
+        "path": [
+          "case_results"
+        ],
+        "value": [
+          {
+            "case_id": "C-DETERMINISTIC",
+            "status": "passed",
+            "transcript_ref": "transcripts/C-DETERMINISTIC.txt",
+            "assertions": [
+              {
+                "id": "A-OUTPUT",
+                "passed": true,
+                "evidence": "Output matched."
+              }
+            ]
+          },
+          {
+            "case_id": "C-DETERMINISTIC",
+            "status": "failed",
+            "transcript_ref": "transcripts/C-DETERMINISTIC-2.txt",
+            "assertions": [
+              {
+                "id": "A-OUTPUT",
+                "passed": false,
+                "evidence": "Output differed."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "expected_codes": [
+      "eval-run-unbacked-result"
+    ]
+  },
+  {
+    "name": "unbacked-run",
+    "changes": [
+      {
+        "path": [
+          "schema"
+        ],
+        "value": "skill-eval-run/v1"
+      },
+      {
+        "path": [
+          "skill"
+        ],
+        "value": "fixture-skill"
+      },
+      {
+        "path": [
+          "date"
+        ],
+        "value": "2026-09-26"
+      },
+      {
+        "path": [
+          "host"
+        ],
+        "value": "fixture"
+      },
+      {
+        "path": [
+          "model"
+        ],
+        "value": "fixture"
+      },
+      {
+        "path": [
+          "configuration"
+        ],
+        "value": "with-skill"
+      },
+      {
+        "path": [
+          "case_results"
+        ],
+        "value": [
+          {
+            "case_id": "C-DETERMINISTIC",
+            "status": "passed",
+            "assertions": [
+              {
+                "id": "A-OUTPUT",
+                "passed": true,
+                "evidence": "evidence"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "expected_codes": [
+      "eval-run-unbacked-result"
+    ]
+  },
+  {
+    "name": "run-assertion-mismatch",
+    "changes": [
+      {
+        "path": [
+          "schema"
+        ],
+        "value": "skill-eval-run/v1"
+      },
+      {
+        "path": [
+          "skill"
+        ],
+        "value": "fixture-skill"
+      },
+      {
+        "path": [
+          "date"
+        ],
+        "value": "2026-09-26"
+      },
+      {
+        "path": [
+          "host"
+        ],
+        "value": "fixture"
+      },
+      {
+        "path": [
+          "model"
+        ],
+        "value": "fixture"
+      },
+      {
+        "path": [
+          "configuration"
+        ],
+        "value": "with-skill"
+      },
+      {
+        "path": [
+          "case_results"
+        ],
+        "value": [
+          {
+            "case_id": "C-DETERMINISTIC",
+            "status": "failed",
+            "transcript_ref": "transcript.txt",
+            "assertions": []
+          }
+        ]
+      }
+    ],
+    "expected_codes": [
+      "eval-run-assertion-mismatch"
+    ]
+  },
+  {
+    "name": "run-role-economy",
+    "changes": [
+      {
+        "path": [
+          "role"
+        ],
+        "value": "economy"
+      }
+    ],
+    "expected_codes": []
+  },
+  {
+    "name": "run-role-frontier",
+    "changes": [
+      {
+        "path": [
+          "role"
+        ],
+        "value": "frontier"
+      }
+    ],
+    "expected_codes": []
+  },
+  {
+    "name": "run-role-model-name",
+    "changes": [
+      {
+        "path": [
+          "role"
+        ],
+        "value": "some-model-5"
+      }
+    ],
+    "expected_codes": [
+      "eval-run-unbacked-result"
+    ]
+  },
+  {
+    "name": "run-role-list",
+    "changes": [
+      {
+        "path": [
+          "role"
+        ],
+        "value": [
+          "economy"
+        ]
+      }
+    ],
+    "expected_codes": [
+      "eval-run-unbacked-result"
+    ]
+  },
+  {
+    "name": "run-unknown-field",
+    "changes": [
+      {
+        "path": [
+          "tier"
+        ],
+        "value": "economy"
+      }
+    ],
+    "expected_codes": [
+      "eval-run-unbacked-result"
+    ]
+  }
+]

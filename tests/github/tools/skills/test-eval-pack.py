@@ -14,6 +14,7 @@ REPO_ROOT = next(
 TOOLS_ROOT = REPO_ROOT / ".github/tools"
 CREATOR_ROOT = REPO_ROOT / ".github/skills/internal-skill-creator"
 FIXTURES = CREATOR_ROOT / "fixtures/eval-packs"
+RUN_FIXTURES = REPO_ROOT / ".github/skills/internal-skill-tester/fixtures"
 if str(TOOLS_ROOT) not in sys.path:
     sys.path.insert(0, str(TOOLS_ROOT))
 
@@ -75,28 +76,18 @@ def _fixture_pack_file(tmp_path: Path, entry: dict) -> Path:
     return path
 
 
-def test_host_pack_and_run_verdicts_match_shared_fixtures(tmp_path: Path) -> None:
+def test_host_pack_verdicts_match_shared_fixtures(tmp_path: Path) -> None:
     valid_path = FIXTURES / "valid-pack.json"
-    valid_pack = json.loads(valid_path.read_text(encoding="utf-8"))
     assert (
         _finding_codes(
             rules.validate_eval_pack_file(valid_path, CREATOR_ROOT, "fixture-skill")
         )
         == []
     )
-    valid_run = FIXTURES / "valid-run-record.json"
-    assert _finding_codes(rules.validate_eval_run_record(valid_run, valid_pack)) == []
 
     for entry in _fixture_entries():
-        if "record" in entry:
-            path = tmp_path / f"{entry['name']}.json"
-            path.write_text(json.dumps(entry["record"]), encoding="utf-8")
-            findings = rules.validate_eval_run_record(path, valid_pack)
-        else:
-            path = _fixture_pack_file(tmp_path, entry)
-            findings = rules.validate_eval_pack_file(
-                path, CREATOR_ROOT, "fixture-skill"
-            )
+        path = _fixture_pack_file(tmp_path, entry)
+        findings = rules.validate_eval_pack_file(path, CREATOR_ROOT, "fixture-skill")
         assert _finding_codes(findings) == sorted(entry["expected_codes"]), entry[
             "name"
         ]
@@ -114,25 +105,34 @@ def _mutated(base: dict, changes: list[dict]) -> dict:
 
 def test_host_verdicts_match_shared_mutation_fixtures(tmp_path: Path) -> None:
     valid_pack = json.loads((FIXTURES / "valid-pack.json").read_text(encoding="utf-8"))
-    valid_run = json.loads(
-        (FIXTURES / "valid-run-record.json").read_text(encoding="utf-8")
-    )
     entries = json.loads((FIXTURES / "pack-mutations.json").read_text(encoding="utf-8"))
 
     for entry in entries:
         path = tmp_path / f"{entry['name']}.json"
-        if entry["target"] == "run":
-            path.write_text(
-                json.dumps(_mutated(valid_run, entry["changes"])), encoding="utf-8"
-            )
-            findings = rules.validate_eval_run_record(path, valid_pack)
-        else:
-            path.write_text(
-                json.dumps(_mutated(valid_pack, entry["changes"])), encoding="utf-8"
-            )
-            findings = rules.validate_eval_pack_file(
-                path, CREATOR_ROOT, "fixture-skill"
-            )
+        path.write_text(
+            json.dumps(_mutated(valid_pack, entry["changes"])), encoding="utf-8"
+        )
+        findings = rules.validate_eval_pack_file(path, CREATOR_ROOT, "fixture-skill")
+        assert _finding_codes(findings) == sorted(entry["expected_codes"]), entry[
+            "name"
+        ]
+
+
+def test_host_run_verdicts_match_the_tester_fixtures(tmp_path: Path) -> None:
+    pack = json.loads((RUN_FIXTURES / "valid-pack.json").read_text(encoding="utf-8"))
+    valid_run = RUN_FIXTURES / "valid-run-record.json"
+    record = json.loads(valid_run.read_text(encoding="utf-8"))
+    entries = json.loads(
+        (RUN_FIXTURES / "run-mutations.json").read_text(encoding="utf-8")
+    )
+    assert _finding_codes(rules.validate_eval_run_record(valid_run, pack)) == []
+
+    for entry in entries:
+        path = tmp_path / f"{entry['name']}.json"
+        path.write_text(
+            json.dumps(_mutated(record, entry["changes"])), encoding="utf-8"
+        )
+        findings = rules.validate_eval_run_record(path, pack)
         assert _finding_codes(findings) == sorted(entry["expected_codes"]), entry[
             "name"
         ]

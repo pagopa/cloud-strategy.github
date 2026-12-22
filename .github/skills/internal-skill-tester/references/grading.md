@@ -1,17 +1,17 @@
-# Grading and Analysis
+# Grading
 
 Keep grading criteria independent from the outputs under review. When the
 evidence is weak or ambiguous, the assertion fails.
 
-## Grading
+## Verdicts
 
 - Inspect the produced files and state, not only the transcript describing
   them. Verify factual claims, required process, and output quality.
 - Treat superficial or coincidental matches as failures. Ask whether the cited
   evidence proves the assertion and whether the assertion separates correct
   work from a plausible mistake.
-- Challenge assertions that cannot be observed or reproduced. Replace them
-  with a testable behavior or a specific human-review question before a run.
+- If an assertion cannot be observed in the answer or the files, fail it and
+  report the defect to `/internal-skill-creator`. Do not edit the eval pack.
 - Give no partial credit within a critical assertion. Report whether each
   frozen assertion passes and link the evidence used to decide.
 - If a result passes while a critical assertion fails, classify the run as

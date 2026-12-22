@@ -28,26 +28,18 @@ def _write_pack(tmp_path, entry):
     return path
 
 
-def test_valid_pack_and_run_record_have_no_findings():
+def test_valid_pack_has_no_findings():
     pack_path = FIXTURES / "valid-pack.json"
-    pack = json.loads(pack_path.read_text(encoding="utf-8"))
 
     assert CHECKER.check_pack(pack_path, BUNDLE_ROOT, "fixture-skill") == []
-    assert CHECKER.check_run_record(FIXTURES / "valid-run-record.json", pack) == []
 
 
 def test_each_defective_fixture_returns_its_declared_codes(tmp_path):
     cases = json.loads((FIXTURES / "defective-packs.json").read_text(encoding="utf-8"))
-    valid_pack = json.loads((FIXTURES / "valid-pack.json").read_text(encoding="utf-8"))
 
     for entry in cases:
-        if "record" in entry:
-            record_path = tmp_path / f"{entry['name']}.json"
-            record_path.write_text(json.dumps(entry["record"]), encoding="utf-8")
-            findings = CHECKER.check_run_record(record_path, valid_pack)
-        else:
-            pack_path = _write_pack(tmp_path, entry)
-            findings = CHECKER.check_pack(pack_path, BUNDLE_ROOT, "fixture-skill")
+        pack_path = _write_pack(tmp_path, entry)
+        findings = CHECKER.check_pack(pack_path, BUNDLE_ROOT, "fixture-skill")
         assert _codes(findings) == sorted(entry["expected_codes"]), entry["name"]
 
 
@@ -63,23 +55,14 @@ def _mutated(base, changes):
 
 def test_each_mutation_fixture_returns_its_declared_codes(tmp_path):
     valid_pack = json.loads((FIXTURES / "valid-pack.json").read_text(encoding="utf-8"))
-    valid_run = json.loads(
-        (FIXTURES / "valid-run-record.json").read_text(encoding="utf-8")
-    )
     entries = json.loads((FIXTURES / "pack-mutations.json").read_text(encoding="utf-8"))
 
     for entry in entries:
         path = tmp_path / f"{entry['name']}.json"
-        if entry["target"] == "run":
-            path.write_text(
-                json.dumps(_mutated(valid_run, entry["changes"])), encoding="utf-8"
-            )
-            findings = CHECKER.check_run_record(path, valid_pack)
-        else:
-            path.write_text(
-                json.dumps(_mutated(valid_pack, entry["changes"])), encoding="utf-8"
-            )
-            findings = CHECKER.check_pack(path, BUNDLE_ROOT, "fixture-skill")
+        path.write_text(
+            json.dumps(_mutated(valid_pack, entry["changes"])), encoding="utf-8"
+        )
+        findings = CHECKER.check_pack(path, BUNDLE_ROOT, "fixture-skill")
         assert _codes(findings) == sorted(entry["expected_codes"]), entry["name"]
 
 

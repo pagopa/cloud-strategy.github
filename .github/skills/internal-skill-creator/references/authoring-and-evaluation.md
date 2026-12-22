@@ -8,8 +8,15 @@ success criteria, validation path, and anti-scope.
 
 ## Creator delegation matrix
 
-Apply the delegation gate in `SKILL.md` first. This matrix maps eligible
-creator tasks to a mode.
+Apply this gate first. Delegate only after the objective, value gate, bounded
+evidence, constraints, write scope, expected output, acceptance, validation, and
+budget are fixed, and only when the work is autonomous, verifiable, and
+materially more useful to delegate than a trivial local operation. Keep these
+local or blocked: a single command, one obvious edit, an unresolved policy,
+boundary, authority, or acceptance decision, incomplete acceptance, and
+unverifiable prose.
+
+This matrix maps eligible creator tasks to a mode.
 
 | Creator task | Mode | Expected output | Write scope | Parent acceptance |
 | --- | --- | --- | --- | --- |
@@ -49,7 +56,8 @@ terminal output prevents a worker payload, the caller records a
 `LifecycleRecord` and creates neither a synthetic `WorkerResult` nor a
 `VerificationReceipt`. Trigger, boundary, policy, scope, retry choice,
 independent validation, acceptance, semantic review, closeout, and subjective
-authoring decisions remain with the parent.
+authoring decisions remain with the parent. The agent name is an identifier; its
+own profile selects the model.
 
 ## Lifecycle and retirement
 
@@ -88,11 +96,10 @@ public protocol, or concrete evaluation case.
 ## Evaluation packs and baselines
 
 Use [`eval-packs.md`](eval-packs.md) to define requirements, cases, trigger
-queries, frozen criteria, and evidence states. Use
-[`grading-and-analysis.md`](grading-and-analysis.md) to grade artifacts and
-interpret comparisons. For a new skill, compare with the same task without it
-when the host can isolate that condition. For a material revision, compare
-with a frozen snapshot under `tmp/`.
+queries, frozen criteria, and evidence states. Keep a frozen snapshot of the
+previous version under `tmp/` before a material revision. Hand model runs,
+grading, and comparison to `/internal-skill-tester`: a new skill is compared
+with the same task without it, a revision with the frozen snapshot.
 
 ## Evidence and human review
 
@@ -106,29 +113,6 @@ optimize only for sampled prompts.
 Stop when the accepted prompts and validators pass, the user accepts subjective
 outputs, or another iteration adds no decision-relevant evidence. Keep required
 evidence gaps blocked.
-
-## Rule shape and merging
-
-Apply this pass to every workflow section you author or revise.
-
-- Principle: open the section with one line the agent can repeat, such as
-  "Freeze criteria before reading outputs."
-- Trigger word: open each conditional bullet with the condition word, such as
-  `Ask:`, `Stop:`, or `On a dirty tree:`. State invariants as direct
-  imperatives.
-- Concreteness: replace a vague bound with a threshold, template, or example a
-  reader can check, such as "under 30 lines" or `1. <step> -> verify: <check>`.
-  Add the reason only when no file, config, or command reveals it.
-- Example independence: write examples that differ from every eval prompt in
-  the bundle's pack. An example that mirrors a prompt teaches the case, not the
-  rule, and inflates the score.
-- Merging: merge two rules only when they share a trigger and an authorization
-  regime. An unconditional ban, a per-turn request, and an exact-path
-  authorization are three regimes. Before a merge, map the cases that cover
-  each rule and run or review them after the merge.
-
-Detailed writing technique, such as leading words, negation, and no-op tests,
-lives in `/mattpocock-writing-for-agents`; this section takes precedence.
 
 ## Portability and invocation contract
 

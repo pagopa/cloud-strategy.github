@@ -1,0 +1,149 @@
+---
+name: internal-skill-tester
+description: Use when running a skill's eval cases on models, checking whether a skill works on frontier and economy models, grading the answers, or comparing a skill before and after a change. Route writing skills or eval cases to /internal-skill-creator, and tests of scripts or application code to /internal-tdd.
+---
+
+# Internal Skill Tester
+
+Produce validated run records and a before/after comparison for one skill, on
+one frontier model and at least one economy model.
+
+## When to use
+
+- Run the cases in a skill's eval pack on real models.
+- Check whether a new or reworked skill works for a small model.
+- Compare two versions of a skill, or a skill against no skill.
+
+## When not to use
+
+- Writing or fixing a skill, a case, or a criterion: route to
+  `/internal-skill-creator`.
+- Testing scripts or application code: route to `/internal-tdd`.
+- Reading a skill and giving an opinion without runs: leave it with the review
+  owner.
+
+## Roles
+
+- `frontier`: the strongest model class available in the session.
+- `economy`: a low-cost model class.
+- `judge`: a frontier model that is not one of the models under test.
+
+Choose the real models at launch from those available now. Their names go in the
+launch command and the run records only, never in a skill, case, or script.
+
+## Rules for every run
+
+- **Approval:** ask before the first model call. State the models, the number of
+  runs, the judge, and any external service that will receive the content. The
+  approval covers only that plan.
+- **No substitution:** if an approved model is unavailable, stop and ask which
+  model to use. Report its cells as `not-run`.
+- **Frozen criteria:** do not edit the skill, the cases, or the criteria during a
+  test. If a case looks wrong, report it and leave it unchanged.
+- **Blind grading:** never show the judge `key.json`, `plan.json`, or which answer
+  comes from which version.
+- **Honest status:** `not-run` and `blocked` never count as passed.
+
+## Workflow
+
+Run the commands from the repository root. `<run-dir>` is a new folder outside
+the repository, so that a tested model cannot find the expected answers.
+
+### 1. Check the inputs
+
+Collect the candidate folder, the baseline folder (or `none` for a new skill),
+and the case IDs. If the skill has no eval pack, stop and route to
+`/internal-skill-creator`. If the user names no cases, propose two cases with
+critical assertions, one of them with `held_out: true`. If no held-out case is
+tested, say so in the report.
+
+Read [`references/running-cases.md`](references/running-cases.md) and choose a
+usable host for each model.
+
+**Complete when:** each folder contains a `SKILL.md`, every case ID exists in the
+pack, and every model has a usable host.
+
+### 2. Get approval
+
+Compute the runs: `cases x models x 2 versions x repeats`. Use one repeat unless
+the user asks for more. The judge adds one call per case. Send the plan and wait
+for the answer:
+
+```text
+Skill: <name>. Cases: <ids>. Runs: <number>, plus one retry for a blocked run.
+frontier: <model> via <host>. economy: <model> via <host>. judge: <model>.
+External services that receive the skill text: <names or none>.
+```
+
+**Complete when:** the user approved this exact plan.
+
+### 3. Prepare
+
+Repeat `--case` and `--model` for each value:
+
+```bash
+python3 <this-bundle>/scripts/skill_eval.py prepare --run-dir <run-dir> \
+  --candidate <new-folder> --baseline <old-folder-or-none> --case <case-id> \
+  --model frontier=<host>:<model> --model economy=<host>:<model>
+```
+
+**Complete when:** the command exits 0 and prints the number of cells you
+announced.
+
+### 4. Run
+
+```bash
+python3 <this-bundle>/scripts/skill_eval.py run --run-dir <run-dir>
+```
+
+For each `manual` cell, follow the manual host steps in the reference. If a cell
+is `blocked`, read its reason. Run the command once more only for a timeout or a
+temporary service error; it skips the cells that already have an answer.
+
+**Complete when:** every cell has a `response.md` or a recorded reason.
+
+### 5. Grade
+
+1. Read [`references/grading.md`](references/grading.md).
+2. Write the sheets:
+
+   ```bash
+   python3 <this-bundle>/scripts/skill_eval.py sheets --run-dir <run-dir>
+   ```
+
+3. Give each `grading/<case-id>.md` to the judge in a separate session.
+4. Save the returned JSON as `grading/<case-id>.verdicts.json`.
+5. Read the answer behind every failed critical assertion. If the evidence does
+   not support the verdict, ask the user to decide. Keep both opinions in the
+   report.
+
+**Complete when:** every sheet has a verdict file and every critical failure was
+checked against the answer.
+
+### 6. Record and compare
+
+```bash
+python3 <this-bundle>/scripts/skill_eval.py record --run-dir <run-dir>
+python3 <this-bundle>/scripts/skill_eval.py compare --run-dir <run-dir>
+```
+
+`compare` exits 0 only when every cell ran, nothing got worse, and the new version
+passes every critical check. Exit 1 is a result to report, not an error. Copy the records to
+`<skill>/tests/evaluation/runs/` only if the user wants to keep them.
+
+**Complete when:** `record` exits 0 and the comparison is in the report.
+
+## Report
+
+Lead with the result, in this order:
+
+1. **Effect:** `improved`, `no difference shown`, `regression`, or `incomplete`.
+   Name every regression, even when other checks improved.
+2. **Compatibility on the tested cases:** `compatible`, `incompatible`, or
+   `unverified`, with the result per role.
+3. **Failures:** case, role, critical assertion, and the quoted evidence.
+4. **Not run:** each missing cell and its reason.
+5. **Limits:** number of repeats, isolation gaps, and what was not tested.
+6. **Next action:** return failures to `/internal-skill-creator`, or none.
+
+One repeat per case is a signal, not statistical proof. Say so in the report.

@@ -1,0 +1,25 @@
+{
+  "skill": "fixture-skill",
+  "cases": [
+    {
+      "id": "C-DETERMINISTIC",
+      "assertions": [
+        {
+          "id": "A-OUTPUT",
+          "text": "The output is present.",
+          "critical": true
+        }
+      ]
+    },
+    {
+      "id": "C-RUBRIC",
+      "assertions": [
+        {
+          "id": "A-CLEAR",
+          "text": "The explanation is clear.",
+          "critical": true
+        }
+      ]
+    }
+  ]
+}

@@ -56,8 +56,10 @@ refresh behavior is host-dependent.
 
 ## Instruction-sediment review
 
-For each retained paragraph, ask whether removing it changes behavior. Remove
-no-op guidance and review accumulated instructions on every material revision.
+Review accumulated instructions on every material revision. Remove a paragraph
+only if another line says the same thing, or a run with the economy role shows
+no loss without it. A frontier author's own behavior is not evidence, because
+that author infers the missing line.
 A rule that must always hold belongs in a validator, hook, or permission rather
 than prose alone.
 
@@ -65,7 +67,7 @@ than prose alone.
 
 Measure cost per accepted task, not tokens alone. For a material revision,
 record before/after line, word, and estimated token counts for the description
-and `SKILL.md` body. Use runtime cost and cache fields when available; shorter
+and `SKILL.md` body. Estimate tokens as characters divided by four. Use runtime cost and cache fields when available; shorter
 text does not guarantee lower cost or equal outcomes.
 
 ## Evidence anchors

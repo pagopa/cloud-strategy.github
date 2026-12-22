@@ -1,0 +1,4 @@
+interface:
+  display_name: "internal-skill-tester"
+  short_description: "Test skills on frontier and economy models"
+  default_prompt: "Use $internal-skill-tester to run a skill's eval cases on one frontier and at least one economy model, grade the answers blind, and compare the skill before and after a change. Ask for approval before any model call, and report effect, compatibility per role, failures, and cells not run."

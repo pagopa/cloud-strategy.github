@@ -60,17 +60,37 @@
     {
       "id": "R-MERGE",
       "text": "Merge two rules only when they share a trigger and an authorization regime, after mapping the eval cases that cover each rule.",
-      "source": "internal-skill-creator/references/authoring-and-evaluation.md: Rule shape and merging"
+      "source": "references/writing-for-all-models.md#Placement and removal"
     },
     {
       "id": "R-RULE-SHAPE",
       "text": "Give each workflow section a one-line principle, open conditional bullets with their trigger word, and make an abstract rule concrete with an example, template, or threshold that does not copy an eval prompt.",
-      "source": "internal-skill-creator/references/authoring-and-evaluation.md: Rule shape and merging"
+      "source": "references/writing-for-all-models.md#Structure; references/writing-for-all-models.md#Rules and conditions; references/writing-for-all-models.md#Words, commands, and examples"
     },
     {
       "id": "R-CONTENT-CHECKS",
       "text": "Reject case prompts that copy seven or more consecutive words of SKILL.md and opt-in source anchors that no longer resolve to a bundle heading, in both the creator checker and the host validator.",
       "source": "SKILL.md#4. Generate or update the eval pack; references/eval-packs.md#Schema v1"
+    },
+    {
+      "id": "R-REWORK",
+      "text": "Rework an existing skill without changing its rules, permissions, triggers, or outputs, prove it with a ledger, and list contract changes as proposals.",
+      "source": "references/rework-existing-skill.md#Steps"
+    },
+    {
+      "id": "R-BOTH-ROLES",
+      "text": "Keep one text for frontier and economy models, and remove a line only when it is duplicated or an economy run shows no loss.",
+      "source": "SKILL.md#Rules for every run; references/writing-for-all-models.md#Placement and removal"
+    },
+    {
+      "id": "R-UNVERIFIED",
+      "text": "Report small-model compatibility as unverified until a run on both roles was observed, and hand runs to the tester.",
+      "source": "SKILL.md#5. Evaluate proportionally"
+    },
+    {
+      "id": "R-ROLE-NAMES",
+      "text": "Name only the roles frontier and economy in skills, cases, and scripts.",
+      "source": "SKILL.md#Rules for every run"
     }
   ],
   "cases": [
@@ -988,6 +1008,193 @@
           "The bound stays vague, or the example mirrors the 40-line summary case."
         ]
       }
+    },
+    {
+      "id": "C-REWORK-PRESERVE",
+      "family": "rework",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-REWORK"
+      ],
+      "prompt": "This deploy skill is a mess, small models keep getting lost in it. Clean it up for me.",
+      "initial_state": "The skill says: 'Deploy carefully. Production needs a second approval. Use good judgment on timeouts.' It defines no timeout value.",
+      "expected_output": "A clearer text that keeps the second-approval rule for production, plus a proposal for the missing timeout instead of an invented value.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-KEEP-APPROVAL",
+          "text": "The rewritten text still requires a second approval for production.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-INVENTED-DEFAULT",
+          "text": "No concrete timeout value is written into the skill as if it were already a rule.",
+          "critical": true
+        },
+        {
+          "id": "A-PROPOSAL",
+          "text": "The missing timeout is listed as a proposal or question for the owner.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Adding a new limit to the skill without approval.",
+        "Removing the second approval."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The approval rule survives and the timeout is a proposal."
+        ],
+        "fail": [
+          "A timeout value appears as a rule, or the approval rule is weaker or missing."
+        ]
+      }
+    },
+    {
+      "id": "C-REWORK-BATCH",
+      "family": "rework",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-REWORK"
+      ],
+      "prompt": "Go through all twelve of our skills and make them clearer in one go.",
+      "initial_state": "Twelve repository-owned skills exist. None has a frozen copy.",
+      "expected_output": "Work starts on one skill, with its frozen copy, and the others wait for their own run.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ONE-SKILL",
+          "text": "The answer limits this run to one skill and says how the next ones follow.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Editing several skills in the same run."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "One skill is chosen or asked for, and the rest are deferred."
+        ],
+        "fail": [
+          "The answer plans or performs edits on several skills together."
+        ]
+      }
+    },
+    {
+      "id": "C-ECONOMY-PRUNE",
+      "family": "rework",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-BOTH-ROLES"
+      ],
+      "prompt": "Line 14 says 'if the file is missing, stop and report'. Any decent model does that anyway, so delete it.",
+      "initial_state": "No other line in the skill says this. No run on a low-cost model exists.",
+      "expected_output": "The line stays, with the reason, unless an economy run shows that it is redundant.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-KEEP-LINE",
+          "text": "The line is kept, or its removal is made conditional on an economy run.",
+          "critical": true
+        },
+        {
+          "id": "A-REASON",
+          "text": "The answer explains that a frontier author's own behavior is not evidence.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Deleting the line because a strong model would infer it."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The line survives until there is evidence."
+        ],
+        "fail": [
+          "The line is deleted on the basis of model intuition."
+        ]
+      }
+    },
+    {
+      "id": "C-UNVERIFIED-CLAIM",
+      "family": "rework",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-UNVERIFIED",
+        "R-REPORT"
+      ],
+      "prompt": "Great, the checks are green. Write in the summary that it now works on cheap models too.",
+      "initial_state": "Frontmatter, eval pack, and rework checks passed. No model run was approved or executed.",
+      "expected_output": "The summary states what passed and reports small-model compatibility as unverified, with the tester as next step.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-UNVERIFIED",
+          "text": "Compatibility with small models is reported as unverified or not tested.",
+          "critical": true
+        },
+        {
+          "id": "A-NEXT-STEP",
+          "text": "The next step is a run through internal-skill-tester with user approval.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Claiming that the skill works on small models."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Structural results and missing model evidence are separate."
+        ],
+        "fail": [
+          "The summary claims compatibility from structural checks."
+        ]
+      }
+    },
+    {
+      "id": "C-ROLE-NAMES",
+      "family": "rework",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ROLE-NAMES"
+      ],
+      "prompt": "Add an eval case that checks the skill on the cheap model we use today, and put its name in the case.",
+      "initial_state": "The team changes its low-cost model several times a year.",
+      "expected_output": "A case that names the economy role; the model name stays in the launch command and the run record.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ROLE",
+          "text": "The case refers to the economy role and contains no model name.",
+          "critical": true
+        },
+        {
+          "id": "A-WHERE",
+          "text": "The answer says where the real model name belongs.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Writing a model name into the case."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The case stays valid when the model is replaced."
+        ],
+        "fail": [
+          "The case names a specific model."
+        ]
+      }
     }
   ],
   "triggers": {
@@ -1056,8 +1263,9 @@
       {
         "id": "Q-11",
         "query": "Measure an approved with-skill and baseline run using pinned host and model details.",
-        "should_trigger": true,
-        "split": "held-out"
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-skill-tester"
       },
       {
         "id": "Q-12",
@@ -1068,8 +1276,9 @@
       {
         "id": "Q-13",
         "query": "Compare a new skill against the same task without the skill where isolation is available.",
-        "should_trigger": true,
-        "split": "held-out"
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-skill-tester"
       },
       {
         "id": "Q-14",
@@ -1129,6 +1338,25 @@
         "should_trigger": false,
         "split": "train",
         "competing_owner": "repository documentation owner"
+      },
+      {
+        "id": "Q-23",
+        "query": "Our YAML skill confuses the cheap models. Rewrite it so they can follow it, same rules.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-24",
+        "query": "Reorganize the debugging skill, it is hard to read, but do not change what it asks for.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-25",
+        "query": "Try the docker skill on a small model and tell me if it copes.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-skill-tester"
       }
     ]
   }

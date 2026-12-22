@@ -26,15 +26,8 @@ The bundle checker remains usable without the host tool.
 asserts that `scripts/check_skill_frontmatter.py` accepts the first and
 rejects the second.
 
-## Runtime plan and current gap
+## Runtime evidence
 
-No runtime run record is included. A runtime pilot requires explicit user
-approval. Use the approved model and pin the host, model, tools, inputs, and budget
-before comparing isolated with-skill and baseline sessions. Keep each case's
-criteria fixed, include held-out tasks, inspect artifacts and transcripts, and
-record every result separately. Three repeats per case and variant are a pilot,
-not statistical proof.
-
-Runtime invocation and downstream effectiveness remain unmeasured because no
-executable skill resolver or approved model run is available in this repository.
-The cases provide structural coverage and a reviewable run plan only.
+No runtime run record is included. Model runs belong to `internal-skill-tester`
+and require explicit user approval. Until a run exists, the cases provide
+structural coverage only.

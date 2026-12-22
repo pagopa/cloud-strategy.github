@@ -8,6 +8,21 @@ Use this format for new updates:
 - One bullet per meaningful change.
 - Include file/path scope when useful.
 
+## 2026-12-22
+
+- Reworked `.github/skills/internal-skill-creator/` so that one skill text serves
+  frontier and economy models: added a contract-preserving rework branch with a
+  ledger and `scripts/check_rework.py`, writing rules for all models, and an
+  economy-based removal rule. Model runs, grading, and run records moved out.
+- Added `.github/skills/internal-skill-tester/` to run eval cases on approved
+  models, grade them blind, and compare two versions of a skill. Skills, cases,
+  and scripts name only the roles `frontier` and `economy`.
+- Added the optional `role` field to `skill-eval-run/v1` in
+  `.github/tools/skills/rules.py`. Existing run records stay valid.
+- Moved `internal-luna-executor` to GPT-6 Luna in both native profiles, kept the
+  model version in the `model` field only, and added the exact result shape and
+  the retry rule per status.
+
 ## 2026-12-13
 
 - Disabled `internal-knowledge` for direct and automatic invocation. Its

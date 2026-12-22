@@ -658,54 +658,5 @@
     "expected_codes": [
       "eval-pack-trigger-coverage"
     ]
-  },
-  {
-    "name": "unbacked-run",
-    "record": {
-      "schema": "skill-eval-run/v1",
-      "skill": "fixture-skill",
-      "date": "2026-09-26",
-      "host": "fixture",
-      "model": "fixture",
-      "configuration": "with-skill",
-      "case_results": [
-        {
-          "case_id": "C-DETERMINISTIC",
-          "status": "passed",
-          "assertions": [
-            {
-              "id": "A-OUTPUT",
-              "passed": true,
-              "evidence": "evidence"
-            }
-          ]
-        }
-      ]
-    },
-    "expected_codes": [
-      "eval-run-unbacked-result"
-    ]
-  },
-  {
-    "name": "run-assertion-mismatch",
-    "record": {
-      "schema": "skill-eval-run/v1",
-      "skill": "fixture-skill",
-      "date": "2026-09-26",
-      "host": "fixture",
-      "model": "fixture",
-      "configuration": "with-skill",
-      "case_results": [
-        {
-          "case_id": "C-DETERMINISTIC",
-          "status": "failed",
-          "transcript_ref": "transcript.txt",
-          "assertions": []
-        }
-      ]
-    },
-    "expected_codes": [
-      "eval-run-assertion-mismatch"
-    ]
   }
 ]

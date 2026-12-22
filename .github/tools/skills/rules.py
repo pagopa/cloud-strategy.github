@@ -106,6 +106,8 @@ EVAL_QUERY_FIELDS = frozenset({"id", "query", "should_trigger", "split"})
 EVAL_RUN_FIELDS = frozenset(
     {"schema", "skill", "date", "host", "model", "configuration", "case_results"}
 )
+EVAL_RUN_OPTIONAL_FIELDS = frozenset({"role"})
+EVAL_ROLES = frozenset({"frontier", "economy"})
 EVAL_RESULT_FIELDS = frozenset({"case_id", "status", "assertions"})
 EVAL_VERDICT_FIELDS = frozenset({"id", "passed", "evidence"})
 EVAL_CASE_KINDS = frozenset({"deterministic", "rubric"})
@@ -119,7 +121,8 @@ EVAL_ID_PATTERNS = {
     "case": re.compile(r"C-[A-Z0-9-]+"),
     "query": re.compile(r"Q-[A-Z0-9-]+"),
 }
-# Mirrors internal-skill-creator/scripts/check_eval_pack.py content checks.
+# Mirrors internal-skill-creator/scripts/check_eval_pack.py content checks. Run
+# records mirror internal-skill-tester/scripts/check_run_record.py.
 EVAL_COPY_NGRAM = 7
 EVAL_WORD_PATTERN = re.compile(r"[a-z0-9]+")
 EVAL_HEADING_PATTERN = re.compile(r"^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$", re.MULTILINE)
@@ -541,12 +544,13 @@ def validate_eval_run_record(
             )
         ]
     if (
-        not _eval_fields(record, EVAL_RUN_FIELDS)
+        not _eval_fields(record, EVAL_RUN_FIELDS, EVAL_RUN_OPTIONAL_FIELDS)
         or record["schema"] != EVAL_RUN_SCHEMA
         or record["skill"] != pack.get("skill")
         or not _eval_iso_date(record["date"])
         or not _eval_nonempty(record["host"])
         or not _eval_nonempty(record["model"])
+        or ("role" in record and not _eval_one_of(record["role"], EVAL_ROLES))
         or not _eval_one_of(record["configuration"], EVAL_CONFIGURATIONS)
         or not isinstance(record["case_results"], list)
     ):
