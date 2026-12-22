@@ -29,25 +29,16 @@ Interpret paired configurations one assertion at a time:
   skill effect.
 - High variation across repeats indicates instability. Keep the individual
   outcomes visible instead of averaging the variation away.
-- Report time, token use, and tool-call tradeoffs with task outcomes. A faster
-  or shorter response is not an improvement when it drops required work.
+- A faster or shorter response is not an improvement when it drops required
+  work. Report time, tokens, or cost only if the host printed them.
 
 Order the comparison by critical correctness and contract violations first,
-then output quality, then latency, calls, tokens, and cost per accepted
-outcome. Include failed attempts and retries in the resource totals. No average
-may hide a critical failure.
+then output quality. No average may hide a critical failure.
 
-## Human judgment and blind review
+## Human judgment
 
-Ask a human reviewer to resolve material disagreement between a grader and the
-observed artifact. Preserve both the disagreement and its resolution. An
-optional blind A/B review can reduce preference bias: remove condition labels,
-reorder the outputs, and ask reviewers to compare the same frozen criteria.
-Blind review supplements evidence; it does not prove facts that the artifacts
-do not show.
+Ask the user to resolve a disagreement between the judge and the observed
+answer. Preserve both the disagreement and its resolution.
 
-Read the transcripts and inspect output artifacts before recording a result.
-When repeat runs are needed, bundle a helper that invokes the same native
-runner with fixed inputs and records each run separately. A fallback that
-cannot use subagents or the intended host has narrower evidence; label it less
-rigorous and do not treat it as baseline-grade.
+For repeat runs, use `prepare --repeats <number>`. If a case could not use a
+separate session or the intended host, label its evidence as less rigorous.

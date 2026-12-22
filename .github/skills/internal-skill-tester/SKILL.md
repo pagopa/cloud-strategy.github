@@ -46,8 +46,12 @@ launch command and the run records only, never in a skill, case, or script.
 
 ## Workflow
 
-Run the commands from the repository root. `<run-dir>` is a new folder outside
-the repository, so that a tested model cannot find the expected answers.
+Run the commands from the repository root. Replace the placeholders:
+
+- `<this-bundle>`: the folder that contains this `SKILL.md`.
+- `<run-dir>`: a new absolute folder for each round, such as
+  `/tmp/skill-eval-<name>-round1`. Keep it outside the repository, so that a
+  tested model cannot find the expected answers.
 
 ### 1. Check the inputs
 
@@ -66,12 +70,15 @@ pack, and every model has a usable host.
 ### 2. Get approval
 
 Compute the runs: `cases x models x 2 versions x repeats`. Use one repeat unless
-the user asks for more. The judge adds one call per case. Send the plan and wait
-for the answer:
+the user asks for more. The judge adds one call per case. Plan one round, or up
+to three when `/internal-skill-creator` will correct failures between rounds. A
+later round needs no new approval only if the cases, models, and judge are the
+same. Send the plan and wait for the answer:
 
 ```text
-Skill: <name>. Cases: <ids>. Runs: <number>, plus one retry for a blocked run.
-frontier: <model> via <host>. economy: <model> via <host>. judge: <model>.
+Skill: <name>. Cases: <ids>. Rounds: <1 to 3>.
+Runs per round: <number>, plus <cases> judge calls and one retry for a blocked run.
+frontier: <model> via <host>. economy: <model> via <host>. judge: <model> via <host>.
 External services that receive the skill text: <names or none>.
 ```
 
@@ -92,6 +99,9 @@ announced.
 
 ### 4. Run
 
+If your host runs commands in a sandbox, first request permission to run this
+command outside it. The command needs the network and starts another CLI.
+
 ```bash
 python3 <this-bundle>/scripts/skill_eval.py run --run-dir <run-dir>
 ```
@@ -111,11 +121,13 @@ temporary service error; it skips the cells that already have an answer.
    python3 <this-bundle>/scripts/skill_eval.py sheets --run-dir <run-dir>
    ```
 
-3. Give each `grading/<case-id>.md` to the judge in a separate session.
+3. Give each `grading/<case-id>.md` to the judge in a separate session. If no
+   separate session is available, stop and report the grading as `blocked`. Do not
+   grade the answers yourself.
 4. Save the returned JSON as `grading/<case-id>.verdicts.json`.
 5. Read the answer behind every failed critical assertion. If the evidence does
-   not support the verdict, ask the user to decide. Keep both opinions in the
-   report.
+   not support the verdict, ask the user to decide and save that decision in the
+   verdict file. Keep both opinions in the report.
 
 **Complete when:** every sheet has a verdict file and every critical failure was
 checked against the answer.

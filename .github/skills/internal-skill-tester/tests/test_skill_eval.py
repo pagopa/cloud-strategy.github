@@ -278,18 +278,65 @@ def test_the_model_gets_an_empty_home_without_installed_skills(
     assert answers == {f"False {home / '.codex'}"}
 
 
+@pytest.mark.parametrize("home", ["/any", "~", "$HOME"])
 def test_an_answer_based_on_an_installed_copy_is_blocked(
-    skills, tmp_path, monkeypatch, capsys
+    skills, tmp_path, monkeypatch, capsys, home
 ):
     _fake_host(
         monkeypatch,
-        "import sys,pathlib;print('cat /any/.agents/skills/demo-skill/SKILL.md');"
+        f"import sys,pathlib;print('cat {home}/.agents/skills/demo-skill/SKILL.md');"
         "pathlib.Path(sys.argv[1]).write_text('done')",
     )
     _prepare_fake(skills, tmp_path / "run")
     assert EVAL.main(["run", "--run-dir", str(tmp_path / "run")]) == 1
     assert "installed copy" in capsys.readouterr().out
     assert not list(tmp_path.glob("run/cells/*/response.md"))
+
+
+INSTALLED = "/any/.agents/skills/demo-skill/SKILL.md"
+
+
+@pytest.mark.parametrize(
+    ("logged", "answer"),
+    [
+        (f"I would edit {INSTALLED}", f"I would edit {INSTALLED}"),
+        ("python3 .github/skills/demo-skill/scripts/check.py", "done"),
+    ],
+)
+def test_naming_the_skill_path_does_not_block_an_answer(
+    skills, tmp_path, monkeypatch, logged, answer
+):
+    _fake_host(
+        monkeypatch,
+        f"import sys,pathlib;print({logged!r});"
+        f"pathlib.Path(sys.argv[1]).write_text({answer!r})",
+    )
+    _prepare_fake(skills, tmp_path / "run")
+    assert EVAL.main(["run", "--run-dir", str(tmp_path / "run")]) == 0
+
+
+@pytest.mark.parametrize(("event_type", "code"), [("text", 0), ("tool_use", 1)])
+def test_event_logs_separate_the_answer_from_opened_files(
+    skills, tmp_path, monkeypatch, event_type, code
+):
+    events = [
+        {"type": event_type, "part": {"text": f"Open {INSTALLED}\nthen stop"}},
+        {"type": "text", "part": {"text": "done"}},
+    ]
+    log = "\n".join(json.dumps(event) for event in events)
+    host = EVAL.Host(
+        sys.executable,
+        lambda *_: [sys.executable, "-c", f"print({log!r})"],
+        EVAL.HOSTS["opencode"].read_answer,
+    )
+    monkeypatch.setitem(EVAL.HOSTS, "fake", host)
+    _prepare_fake(skills, tmp_path / "run")
+    assert EVAL.main(["run", "--run-dir", str(tmp_path / "run")]) == code
+
+
+def test_opencode_uses_a_private_server_so_that_its_limits_apply(tmp_path):
+    command = EVAL.HOSTS["opencode"].command("p/m", "hi", tmp_path / "answer.md")
+    assert "--standalone" in command
 
 
 def test_missing_host_program_stops_before_any_run(skills, tmp_path, monkeypatch):
@@ -424,6 +471,24 @@ def test_incomplete_verdicts_are_refused_not_passed(skills, tmp_path, damage):
     for command in ("record", "compare"):
         assert EVAL.main([command, "--run-dir", str(run_dir)]) == 2
     assert not (run_dir / "records").exists()
+
+
+def test_a_fenced_verdict_is_read(skills, tmp_path):
+    run_dir = tmp_path / "run"
+    _graded(skills, run_dir, lambda cell: set())
+    path = run_dir / "grading/C-ONE.verdicts.json"
+    path.write_text(f"```json\n{path.read_text()}\n```\n")
+    assert EVAL.main(["record", "--run-dir", str(run_dir)]) == 0
+
+
+@pytest.mark.parametrize("content", ["All good!", '{"R1": {}, "R1": {}}'])
+def test_an_unreadable_verdict_names_its_file(skills, tmp_path, capsys, content):
+    run_dir = tmp_path / "run"
+    _graded(skills, run_dir, lambda cell: set())
+    (run_dir / "grading/C-ONE.verdicts.json").write_text(content)
+    assert EVAL.main(["record", "--run-dir", str(run_dir)]) == 2
+    error = capsys.readouterr().err
+    assert "C-ONE.verdicts.json is not one JSON object" in error
 
 
 def _summary(run_dir: Path, capsys) -> dict:

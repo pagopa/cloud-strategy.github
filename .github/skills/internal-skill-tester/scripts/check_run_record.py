@@ -37,10 +37,12 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def parse_json(text: str) -> Any:
+    return json.loads(text, object_pairs_hook=_unique_object)
+
+
 def load_json(path: Path) -> Any:
-    return json.loads(
-        path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object
-    )
+    return parse_json(path.read_text(encoding="utf-8"))
 
 
 def _has_fields(

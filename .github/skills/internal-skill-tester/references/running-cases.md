@@ -32,10 +32,15 @@ user's login. If the host is not usable, propose `manual` or another host.
 
 The script removes environment variables that look like secrets. If a host needs
 one to log in, pass its name with `run --keep-env <NAME>`; never print its value.
+The empty home folder also hides the macOS keychain, where Copilot stores its
+login. If Copilot reports that it is not logged in, ask the user to set
+`COPILOT_GITHUB_TOKEN`.
 
 A skill installed for the user can have the same name as the skill under test. The
 script gives the model an empty home folder and blocks a cell whose transcript
-opens `skills/<name>/`, because that answer tests the installed copy.
+opens an absolute `.../skills/<name>/` path, because that answer tests the
+installed copy. Copilot prints only the answer, so this check cannot see which
+files it opened. Report that as a limit for `copilot` cells.
 
 User-level instruction files may still load in a CLI session. They affect both
 versions equally, so they do not bias the comparison. Report them as a limit.
@@ -44,13 +49,14 @@ versions equally, so they do not bias the comparison. Report them as a limit.
 
 Do these steps for each cell that `prepare` printed as `manual`:
 
-1. Start a new subagent on the approved model. Use one subagent per cell.
+1. Start a new subagent on the approved model. Use one subagent per cell. If the
+   host cannot select that model, stop and report the cell as `not-run`.
 2. Send only this text, so that the answer is saved without being copied by hand:
 
    ```text
-   Work only inside <run-dir>/cells/<cell-id>/ws. Read
-   <run-dir>/cells/<cell-id>/prompt.txt and do what it says. Do not read any other
-   folder. Write your complete final answer to
+   Treat <run-dir>/cells/<cell-id>/ws as the current folder and work only inside
+   it. Read <run-dir>/cells/<cell-id>/prompt.txt and do what it says. Do not read
+   any other folder. Write your complete final answer to
    <run-dir>/cells/<cell-id>/response.md, then reply only "done".
    ```
 
