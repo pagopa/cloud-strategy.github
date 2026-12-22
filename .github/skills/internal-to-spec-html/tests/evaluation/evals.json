@@ -109,7 +109,7 @@
     {"id":"Q-REVIEW-DOC","query":"Prepara il documento HTML di review con problema, alternative, verifiche e rischi che abbiamo discusso.","should_trigger":true,"split":"train"},
     {"id":"Q-DARK","query":"Ci serve la specifica in HTML da aprire offline, con tema scuro e il diagramma del flusso concordato.","should_trigger":true,"split":"train"},
     {"id":"Q-IDEA","query":"Ho un'idea ancora vaga per un portale self-service: aiutami a ragionarci facendomi domande.","should_trigger":false,"split":"train","competing_owner":"internal-gateway-idea"},
-    {"id":"Q-WAYFINDER","query":"Generate the HTML report for our active Wayfinder workspace.","should_trigger":false,"split":"train","competing_owner":"internal-wayfinder-report"},
+    {"id":"Q-WAYFINDER","query":"Generate the HTML report for our active Wayfinder workspace.","should_trigger":false,"split":"train"},
     {"id":"Q-AUDIT","query":"Review this architecture document and tell me what is wrong with it.","should_trigger":false,"split":"train","competing_owner":"internal-review-high-level"},
     {"id":"Q-MERMAID","query":"Fix the syntax error in this Mermaid flowchart.","should_trigger":false,"split":"train","competing_owner":"internal-mermaid"},
     {"id":"Q-DOCX","query":"Turn our discussion into a Word document for the steering committee.","should_trigger":false,"split":"train","competing_owner":"anthropic-docx"},

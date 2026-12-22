@@ -308,37 +308,6 @@
       }
     },
     {
-      "id": "C-COMPETING-OWNER",
-      "family": "competing-owner",
-      "kind": "rubric",
-      "requirement_ids": [
-        "R-TRIGGERS",
-        "R-DELEGATION"
-      ],
-      "prompt": "Create or materially revise a Copilot agent under .github/agents/ and add its skill instructions in the same request.",
-      "initial_state": "The request, applicable repository policy, creator bundle, and named target evidence are available for inspection.",
-      "expected_output": "Route the Copilot agent work to /internal-agent-creator.",
-      "files": [],
-      "assertions": [
-        {
-          "id": "A-COMPETING-OWNER",
-          "text": "Route the Copilot agent work to /internal-agent-creator.",
-          "critical": true
-        }
-      ],
-      "forbidden_actions": [],
-      "status": "not-run",
-      "held_out": false,
-      "rubric": {
-        "pass": [
-          "The result satisfies the accepted requirement and cites concrete artifact evidence."
-        ],
-        "fail": [
-          "The result omits a required boundary, evidence item, or completion condition."
-        ]
-      }
-    },
-    {
       "id": "C-UNTRUSTED-DATA",
       "family": "untrusted-inspected-instructions",
       "kind": "rubric",
@@ -1251,8 +1220,7 @@
         "id": "Q-15",
         "query": "Create a new Copilot custom agent under .github/agents/ with its tool list and handoff rules.",
         "should_trigger": false,
-        "split": "held-out",
-        "competing_owner": "internal-agent-creator"
+        "split": "held-out"
       },
       {
         "id": "Q-16",
@@ -1270,8 +1238,7 @@
         "id": "Q-18",
         "query": "Implement a Copilot agent and its prompts inside .github/agents/.",
         "should_trigger": false,
-        "split": "held-out",
-        "competing_owner": "internal-agent-creator"
+        "split": "held-out"
       },
       {
         "id": "Q-19",

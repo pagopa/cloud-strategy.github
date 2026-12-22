@@ -16,7 +16,6 @@ eval pack, and a final report that separates evidence from gaps.
 
 ## When not to use
 
-- Copilot agent under `.github/agents/`: route to `/internal-agent-creator`.
 - Running cases on models, grading, or comparing versions: route to
   `/internal-skill-tester`.
 - Analysis-only review or prose editing: leave it with its own owner.

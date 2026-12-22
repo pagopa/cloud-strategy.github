@@ -2772,8 +2772,7 @@
         "id": "Q-N-CHANGELOG",
         "query": "Automate release notes from merged pull requests and tags.",
         "should_trigger": false,
-        "split": "held-out",
-        "competing_owner": "internal-changelog-automation"
+        "split": "held-out"
       },
       {
         "id": "Q-T-ALIGN",

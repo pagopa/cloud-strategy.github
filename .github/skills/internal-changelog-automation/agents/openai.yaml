@@ -1,4 +1,0 @@
-interface:
-  display_name: "internal-changelog-automation"
-  short_description: "Changelog and release-note automation"
-  default_prompt: "Use $internal-changelog-automation when creating or improving changelog generation, release-note workflows, or repeatable release-documentation automation."

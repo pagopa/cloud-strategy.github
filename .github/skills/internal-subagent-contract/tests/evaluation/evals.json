@@ -235,7 +235,7 @@
       {"id": "Q-11", "query": "Should validation_execution be verified if the worker says its tests passed?", "should_trigger": true, "split": "held-out"},
       {"id": "Q-12", "query": "Split these five independent bug fixes across parallel agents.", "should_trigger": false, "split": "train", "competing_owner": "superpowers-dispatching-parallel-agents"},
       {"id": "Q-13", "query": "Execute the approved retained plan under tmp/superpowers/plans.", "should_trigger": false, "split": "train", "competing_owner": "internal-gateway-execute-plans"},
-      {"id": "Q-14", "query": "Create a new Copilot agent file under .github/agents for a reviewer.", "should_trigger": false, "split": "train", "competing_owner": "internal-agent-creator"},
+      {"id": "Q-14", "query": "Create a new Copilot agent file under .github/agents for a reviewer.", "should_trigger": false, "split": "train"},
       {"id": "Q-15", "query": "Review this pull request diff before merge.", "should_trigger": false, "split": "train", "competing_owner": "internal-review-code"},
       {"id": "Q-16", "query": "Revise the triggers of the internal-tdd skill.", "should_trigger": false, "split": "train", "competing_owner": "internal-skill-creator"},
       {"id": "Q-17", "query": "Execute this implementation plan task by task with subagents and reviews.", "should_trigger": false, "split": "held-out", "competing_owner": "superpowers-subagent-driven-development"},

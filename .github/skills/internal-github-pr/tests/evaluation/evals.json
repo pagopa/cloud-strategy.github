@@ -435,8 +435,7 @@
         "id": "Q-N-CHANGELOG",
         "query": "Generate release notes from merged PRs.",
         "should_trigger": false,
-        "split": "held-out",
-        "competing_owner": "internal-changelog-automation"
+        "split": "held-out"
       },
       {
         "id": "Q-N-HIGH-LEVEL",
