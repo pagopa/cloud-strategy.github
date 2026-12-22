@@ -78,12 +78,8 @@ user, keep the source text and list the proposal in the report.
      changed rules. Do not show it the ledger or your reasons. If no separate
      session is available, record that gap.
 
-Then run the pack checker in step 4 of `SKILL.md`. Step 5 there hands the baseline folder,
-the target folder, and the case IDs to `/internal-skill-tester`.
-
-If the tester reports a failed critical check, return to step 3 of this file
-with that case as evidence. Fix the general rule, not the case wording. Correct
-at most twice. After two corrections, stop and report the remaining failures.
+Then continue with steps 4 and 5 of `SKILL.md`. If step 5 sends a failed case
+back, restart from step 3 of this file.
 
 `SKILL.md` may exceed 120% only when a failed case needs the text. Pass that
 case with `--growth-case <case-id>`.

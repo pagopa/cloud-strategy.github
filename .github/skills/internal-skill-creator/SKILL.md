@@ -42,6 +42,9 @@ eval pack, and a final report that separates evidence from gaps.
 
 ## Workflow
 
+In the commands, `<this-bundle>` is the folder that contains this `SKILL.md`, and
+`<target>` is the folder of the skill you are changing.
+
 ### 1. Repository preflight
 
 Read the target skill, competing owners, and applicable `AGENTS.md`. List every
@@ -73,6 +76,8 @@ Choose one branch:
 - **Same behavior, clearer text:** read
   [`references/rework-existing-skill.md`](references/rework-existing-skill.md)
   before editing and follow its steps 1 to 6. Rework one skill per run.
+- **Only typos, links, formatting, or metadata:** make the edit, run the checker
+  at the end of this step, and go to step 6.
 - **Retire without a successor:** go to step 6.
 
 If the request does not say whether behavior may change, treat it as a rework
@@ -83,8 +88,6 @@ Before writing any section, read
 Before editing frontmatter or `agents/openai.yaml`, read the portability
 contract in
 [`references/authoring-and-evaluation.md`](references/authoring-and-evaluation.md).
-Check size against
-[`references/cache-and-token-efficiency.md`](references/cache-and-token-efficiency.md).
 Link every reference from the step that needs it. Moving a mandatory rule behind
 a conditional reference is a behavioral change.
 
@@ -94,15 +97,16 @@ Every time you create, edit, or re-check a `SKILL.md`, run:
 python3 <this-bundle>/scripts/check_skill_frontmatter.py <target>/SKILL.md
 ```
 
-If it fails, fix the reported finding and run it again.
+If it fails, fix the reported finding and run it again. If it says that the
+strict parse was skipped, list that as an evidence gap.
 
 **Complete when:** the skill, metadata, and public projections match the
 accepted requirements, and the checker exits 0.
 
 ### 4. Generate or update the eval pack
 
-Deliver an eval pack for every skill created or behaviorally changed. Before
-writing cases, read [`references/eval-packs.md`](references/eval-packs.md).
+Deliver an eval pack for every skill created, behaviorally changed, or reworked.
+Before writing cases, read [`references/eval-packs.md`](references/eval-packs.md).
 Write prompts in the user's words, never the skill's. Then run:
 
 ```bash
@@ -120,20 +124,40 @@ the unresolved gap is recorded.
 
 Choose structural, executable, or human evidence with the table in
 [`references/authoring-and-evaluation.md`](references/authoring-and-evaluation.md).
-For evidence from models, hand the baseline, the new version, and the case IDs
-to `/internal-skill-tester`. Model runs require explicit user approval. Without
-an observed run on both roles, report small-model compatibility as `unverified`.
-`not-run` never means passed.
+Then choose one branch:
+
+- **New skill, changed behavior, or rework:** load `/internal-skill-tester` and
+  give it the baseline (`none` for a new skill), the new version, and the case
+  IDs. Model runs require explicit user approval. The tester asks for it once,
+  for up to three rounds: the first test and two corrections.
+- **Only typos, links, formatting, or metadata, or a retirement:** do not call
+  the tester.
+
+If a critical check fails, return to step 3 with that case as evidence. Fix the
+general rule, not the case wording. After two corrections, stop
+correcting, go to step 6, and report the work as not complete, with the
+remaining failures.
+
+If the tester is not installed, the user refuses the runs, or the runs cannot
+start, continue to step 6. A request that you have not made yet is not a refusal.
+Without an observed run on both roles, report small-model compatibility as
+`unverified`. `not-run` never means passed.
 
 **Complete when:** each applicable check has an observed result or a named
-evidence gap.
+evidence gap, and no critical check is failing unless two corrections were used.
 
 ### 6. Close the lifecycle
 
+Before you close a new, behaviorally changed, or reworked skill, check that the
+user has answered the request for model runs from step 5. If not, propose a run
+with `/internal-skill-tester` and ask for approval before the final report. Ask
+even if the user only wants the work closed or reported, or if files or other
+checks are missing. List what is missing as an evidence gap.
+
 - **Create, revise, or rework:** sync public projections, run the bundle's
   native tests and the host's skill validators, and check routing fallout. For
-  a material change, record lines, words, and estimated tokens of the
-  description and the body, before and after.
+  a material change, record lines, words, and estimated tokens (characters
+  divided by four) of the description and the body, before and after.
 - **Replace:** validate the successor and remove hollow references to the old
   skill.
 - **Retire:** remove entrypoints and references without parsing or recreating
@@ -141,8 +165,9 @@ evidence gap.
 
 Check discovery in a new session; a live session may keep the old text.
 
-**Complete when:** structure validates, no route points to a missing skill, and
-remaining gaps are listed.
+**Complete when:** structure validates, no route points to a missing skill, the
+user has answered any request for model runs that step 5 requires, and remaining
+gaps are listed.
 
 ## Final report
 
@@ -160,7 +185,6 @@ Close with, in this order:
 
 Delegate only bounded work that can be verified independently. Keep trivial
 edits and open policy, authority, or acceptance decisions local. A worker never
-edits this skill, the inventory, approval records, or a protected bundle. Before
-delegating, read the delegation gate in
-[`references/authoring-and-evaluation.md`](references/authoring-and-evaluation.md),
-then route the brief to `/internal-subagent-contract`.
+edits this skill, the inventory, approval records, or a protected bundle. To
+delegate, load `/internal-subagent-contract` and send one brief to one worker,
+such as `internal-luna-executor`. Check its result yourself before accepting it.

@@ -154,7 +154,7 @@ def test_creator_pack_is_valid_and_covers_all_case_families():
     } <= families
 
 
-def test_delegation_cases_preserve_the_six_expected_decisions():
+def test_delegation_cases_keep_local_work_and_decisions_with_the_parent():
     pack = json.loads(
         (BUNDLE_ROOT / "tests/evaluation/evals.json").read_text(encoding="utf-8")
     )
@@ -164,12 +164,8 @@ def test_delegation_cases_preserve_the_six_expected_decisions():
         if case["id"].startswith("C-DELEGATION-")
     }
     assert set(decisions) == {
-        "C-DELEGATION-READ",
-        "C-DELEGATION-PLAN",
-        "C-DELEGATION-WRITE",
         "C-DELEGATION-LOCAL",
         "C-DELEGATION-DECISION",
-        "C-DELEGATION-AGENT",
     }
     assert all(
         isinstance(output, str) and output.strip() for output in decisions.values()

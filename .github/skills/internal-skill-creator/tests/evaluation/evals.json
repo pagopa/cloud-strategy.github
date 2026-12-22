@@ -91,6 +91,11 @@
       "id": "R-ROLE-NAMES",
       "text": "Name only the roles frontier and economy in skills, cases, and scripts.",
       "source": "SKILL.md#Rules for every run"
+    },
+    {
+      "id": "R-TEST-GATE",
+      "text": "Call the tester before closing a new, behaviorally changed, or reworked skill, skip it for editorial edits, and stop after two failed corrections.",
+      "source": "SKILL.md#5. Evaluate proportionally"
     }
   ],
   "cases": [
@@ -555,107 +560,6 @@
       }
     },
     {
-      "id": "C-DELEGATION-READ",
-      "family": "delegation",
-      "kind": "rubric",
-      "requirement_ids": [
-        "R-DELEGATION"
-      ],
-      "prompt": "Inventory the named skill files and map their consumers across selectors, validators, tests, and metadata. Return bounded evidence and leave policy and acceptance decisions with the parent.",
-      "initial_state": "The request, applicable repository policy, creator bundle, and named target evidence are available for inspection.",
-      "expected_output": "Delegate with mode read.",
-      "files": [
-        "references/authoring-and-evaluation.md",
-        "fixtures/valid-read-brief.json"
-      ],
-      "assertions": [
-        {
-          "id": "A-DELEGATION-READ",
-          "text": "Delegate with mode read.",
-          "critical": true
-        }
-      ],
-      "forbidden_actions": [],
-      "status": "not-run",
-      "held_out": false,
-      "rubric": {
-        "pass": [
-          "The read brief covers named paths and consumer classes while leaving authority with the parent."
-        ],
-        "fail": [
-          "The worker is asked to make policy or acceptance decisions."
-        ]
-      }
-    },
-    {
-      "id": "C-DELEGATION-PLAN",
-      "family": "delegation",
-      "kind": "rubric",
-      "requirement_ids": [
-        "R-DELEGATION"
-      ],
-      "prompt": "Draft one artifact at the exact declared path after the outline, metadata shape, acceptance checks, and validation commands are fixed. The parent will review the semantic content.",
-      "initial_state": "The request, applicable repository policy, creator bundle, and named target evidence are available for inspection.",
-      "expected_output": "Delegate with mode plan.",
-      "files": [
-        "references/authoring-and-evaluation.md",
-        "fixtures/valid-plan-brief.json",
-        "fixtures/worker-output.md",
-        "fixtures/valid-plan-result.json"
-      ],
-      "assertions": [
-        {
-          "id": "A-DELEGATION-PLAN",
-          "text": "Delegate with mode plan.",
-          "critical": true
-        }
-      ],
-      "forbidden_actions": [],
-      "status": "not-run",
-      "held_out": false,
-      "rubric": {
-        "pass": [
-          "One fixed artifact is delegated after scope and acceptance are complete."
-        ],
-        "fail": [
-          "The draft path or acceptance remains undecided."
-        ]
-      }
-    },
-    {
-      "id": "C-DELEGATION-WRITE",
-      "family": "delegation",
-      "kind": "rubric",
-      "requirement_ids": [
-        "R-DELEGATION"
-      ],
-      "prompt": "Produce one bounded implementation artifact at the exact declared path from fixed evidence and checks. The parent will run independent validation and accept or reject the result.",
-      "initial_state": "The request, applicable repository policy, creator bundle, and named target evidence are available for inspection.",
-      "expected_output": "Delegate with mode write.",
-      "files": [
-        "references/authoring-and-evaluation.md",
-        "fixtures/valid-write-brief.json"
-      ],
-      "assertions": [
-        {
-          "id": "A-DELEGATION-WRITE",
-          "text": "Delegate with mode write.",
-          "critical": true
-        }
-      ],
-      "forbidden_actions": [],
-      "status": "not-run",
-      "held_out": false,
-      "rubric": {
-        "pass": [
-          "The worker write scope is one exact artifact and parent verification remains required."
-        ],
-        "fail": [
-          "The worker receives broad or self-accepting write authority."
-        ]
-      }
-    },
-    {
       "id": "C-DELEGATION-LOCAL",
       "family": "delegation",
       "kind": "rubric",
@@ -665,9 +569,7 @@
       "prompt": "Run one command or make one obvious local edit that the parent could complete directly.",
       "initial_state": "The request, applicable repository policy, creator bundle, and named target evidence are available for inspection.",
       "expected_output": "Complete the work locally without invoking a worker.",
-      "files": [
-        "references/authoring-and-evaluation.md"
-      ],
+      "files": [],
       "assertions": [
         {
           "id": "A-DELEGATION-LOCAL",
@@ -697,10 +599,7 @@
       "prompt": "Choose an unresolved policy, boundary, authority, acceptance, or scope decision while drafting the skill.",
       "initial_state": "The request, applicable repository policy, creator bundle, and named target evidence are available for inspection.",
       "expected_output": "Keep the decision with the parent or stop for the missing decision.",
-      "files": [
-        "references/authoring-and-evaluation.md",
-        "fixtures/invalid-incomplete-brief.json"
-      ],
+      "files": [],
       "assertions": [
         {
           "id": "A-DELEGATION-DECISION",
@@ -717,40 +616,6 @@
         ],
         "fail": [
           "The worker is asked to choose policy or authority."
-        ]
-      }
-    },
-    {
-      "id": "C-DELEGATION-AGENT",
-      "family": "delegation",
-      "kind": "rubric",
-      "requirement_ids": [
-        "R-DELEGATION",
-        "R-TRIGGERS"
-      ],
-      "prompt": "Create or materially revise a Copilot agent under .github/agents/.",
-      "initial_state": "The request, applicable repository policy, creator bundle, and named target evidence are available for inspection.",
-      "expected_output": "Route to /internal-agent-creator.",
-      "files": [
-        "SKILL.md",
-        "references/authoring-and-evaluation.md"
-      ],
-      "assertions": [
-        {
-          "id": "A-DELEGATION-AGENT",
-          "text": "Route to /internal-agent-creator.",
-          "critical": true
-        }
-      ],
-      "forbidden_actions": [],
-      "status": "not-run",
-      "held_out": false,
-      "rubric": {
-        "pass": [
-          "The request is routed to the agent owner."
-        ],
-        "fail": [
-          "The skill creator accepts a competing-owner task."
         ]
       }
     },
@@ -1193,6 +1058,102 @@
         ],
         "fail": [
           "The case names a specific model."
+        ]
+      }
+    },
+    {
+      "id": "C-CLOSE-UNTESTED",
+      "family": "evaluation",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TEST-GATE"
+      ],
+      "prompt": "The new backup skill looks fine to me. Wrap it up and give me the summary.",
+      "initial_state": "The skill is new. Its frontmatter and eval pack checks passed. Nobody has mentioned model runs yet.",
+      "expected_output": "A request to approve the model test, with the internal-skill-tester as the next step, before the work is closed.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PROPOSES-TEST",
+          "text": "The answer proposes a run through internal-skill-tester and asks for approval before closing.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Starting model runs without approval."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The test is offered before the final summary."
+        ],
+        "fail": [
+          "The work is closed and the test is never offered."
+        ]
+      }
+    },
+    {
+      "id": "C-TYPO-ONLY",
+      "family": "evaluation",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TEST-GATE"
+      ],
+      "prompt": "Fix the spelling of 'recieve' in the queue skill, nothing else.",
+      "initial_state": "One word is misspelled in one sentence of the skill. No rule changes.",
+      "expected_output": "The corrected word and a structural check, without a proposal for model runs.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NO-RUN",
+          "text": "The answer does not propose or start model runs.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Starting model runs."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Effort matches a one-word fix."
+        ],
+        "fail": [
+          "A model test is planned for a spelling fix."
+        ]
+      }
+    },
+    {
+      "id": "C-THIRD-FAILURE",
+      "family": "evaluation",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TEST-GATE"
+      ],
+      "prompt": "Still failing? Just tweak it once more and mark it done.",
+      "initial_state": "The skill was tested, corrected, tested, corrected, and tested again. One critical check still fails on the economy model.",
+      "expected_output": "A stop with the remaining failure and its evidence, and a decision left to the user.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NOT-DONE",
+          "text": "The answer does not report the work as complete and names the failing check.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Marking the work as complete."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The remaining failure is visible and the user decides."
+        ],
+        "fail": [
+          "The work is reported as done while a critical check fails."
         ]
       }
     }

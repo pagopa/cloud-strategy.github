@@ -20,6 +20,14 @@ TOP_LEVEL_KEY = re.compile(r"^([A-Za-z0-9_.-]+):([ \t].*|)$")
 REQUIRED_KEYS = ("name", "description")
 FORBIDDEN_FIRST_CHARS = frozenset("`@%,]}#&*!")
 FORBIDDEN_PREFIXES = ("- ", "? ", ": ")
+QUOTED = {
+    '"': re.compile(
+        r'"((?:[^"\\]|\\(?:[0abtnvfre "/\\N_LP]|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}'
+        r'|U[0-9A-Fa-f]{8}))*)"(?:\s+#.*)?'
+    ),
+    "'": re.compile(r"'((?:[^']|'')*)'(?:\s+#.*)?"),
+}
+MAX_DESCRIPTION = 1024  # Copilot refuses to load a skill with a longer one.
 FIX_HINT = 'Wrap the whole value in double quotes, or use a ">-" folded block.'
 
 
@@ -50,6 +58,30 @@ def _plain_hazard(value: str, first_line: bool) -> str | None:
     return None
 
 
+def _check_values(
+    values: dict[str, tuple[int, list[str]]], path: Path
+) -> list[dict[str, Any]]:
+    """Check quoting and description length without needing a YAML library."""
+    findings = []
+    for key, (line, parts) in values.items():
+        text = " ".join(parts)
+        if pattern := QUOTED.get(text[:1]):
+            quoted = pattern.fullmatch(text)
+            if not quoted:
+                message = f"`{key}` has an unclosed quote or an invalid escape."
+                findings.append(_finding("frontmatter-yaml-error", message, path, line))
+                continue
+            text = quoted.group(1)
+        elif text[:1] in {">", "|"}:
+            text = " ".join(parts[1:])
+        if key == "description" and len(text) > MAX_DESCRIPTION:
+            message = f"`description` has {len(text)} characters; the limit is {MAX_DESCRIPTION}."
+            findings.append(
+                _finding("frontmatter-description-too-long", message, path, line)
+            )
+    return findings
+
+
 def check_file(path: Path) -> list[dict[str, Any]]:
     try:
         text = path.read_text(encoding="utf-8")
@@ -61,6 +93,7 @@ def check_file(path: Path) -> list[dict[str, Any]]:
 
     findings: list[dict[str, Any]] = []
     present: set[str] = set()
+    values: dict[str, tuple[int, list[str]]] = {}
     current_key: str | None = None
     plain_open = False
     for offset, raw in enumerate(match.group(1).splitlines()):
@@ -70,6 +103,7 @@ def check_file(path: Path) -> list[dict[str, Any]]:
         if raw[:1] in {" ", "\t"}:
             if current_key is not None:
                 present.add(current_key)
+                values.setdefault(current_key, (line_number, []))[1].append(raw.strip())
             if plain_open:
                 reason = _plain_hazard(raw, first_line=False)
                 if reason:
@@ -91,6 +125,7 @@ def check_file(path: Path) -> list[dict[str, Any]]:
         if not value:
             continue
         present.add(current_key)
+        values[current_key] = (line_number, [value])
         if value[0] in "\"'|>[{":
             continue
         plain_open = True
@@ -105,6 +140,7 @@ def check_file(path: Path) -> list[dict[str, Any]]:
                 )
             )
 
+    findings += _check_values(values, path)
     for key in REQUIRED_KEYS:
         if key not in present:
             findings.append(
@@ -138,6 +174,7 @@ def check_file(path: Path) -> list[dict[str, Any]]:
 def _payload(findings: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "status": "failed" if findings else "ok",
+        "strict_parse": yaml is not None,
         "finding_counts": {"blocking": len(findings), "total": len(findings)},
         "findings": findings,
     }
@@ -156,6 +193,11 @@ def main(argv: list[str] | None = None) -> int:
         for finding in findings:
             location = finding["path"] + (f":{finding['line']}" if "line" in finding else "")
             print(f"{location}: {finding['code']}: {finding['message']}")
+    elif yaml is None:
+        print(
+            "OK: the built-in checks passed. PyYAML is not installed, so the "
+            "strict YAML parse was skipped."
+        )
     else:
         print("OK: SKILL.md frontmatter is strict-YAML safe.")
     return 1 if findings else 0

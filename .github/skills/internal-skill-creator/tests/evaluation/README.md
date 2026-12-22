@@ -4,8 +4,8 @@
 Case specifications are `generated` or `not-run`; no runtime run records exist. `generated`,
 `not-run`, and `blocked` describe specification evidence state. `passed` is
 only available in a separate run record after an observed, graded run.
-The pack migrates all six delegation cases: three eligible modes, two local or
-parent-owned near-misses, and the Copilot agent competing-owner route.
+The delegation cases cover trivial work and open decisions, which stay with the
+parent. `internal-subagent-contract` owns the brief and result checks.
 
 ## Validate
 

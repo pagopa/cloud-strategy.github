@@ -16,7 +16,7 @@ travel with the bundle.
 
 ## Deliverables and workflow
 
-For each skill created or behaviorally changed, deliver the skill, its updated
+For each skill created, behaviorally changed, or reworked, deliver the skill, its updated
 eval pack, and either run evidence or a clear statement that the run remains
 unavailable. An editorial touch to a skill without a pack does not require a
 new pack; record the missing pack as a non-blocking gap when a host validator

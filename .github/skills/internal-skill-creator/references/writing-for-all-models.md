@@ -71,6 +71,17 @@ missing step, an implied default, or the meaning of a metaphor.
   authorization are three regimes. Before a merge, map the cases that cover
   each rule and run or review them after the merge.
 
+## Size
+
+- Keep the `SKILL.md` body within 220 non-empty lines. The host validator reports
+  a longer one.
+- Keep the description within 1,024 characters. Copilot refuses to load a longer
+  one, and the frontmatter checker blocks it.
+- Keep dates, counts, and run IDs out of the description. They change text that
+  every session loads.
+- Keep references one level deep. Add a list of contents to a reference over 100
+  lines.
+
 ## Limits for frontier models
 
 - Do not split work into steps that force one tool call each.

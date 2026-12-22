@@ -31,9 +31,17 @@ def _codes(text, tmp_path):
         "name: demo\ndescription: Use when the need is narrow,\n  with a, b, or c.",
         "name: demo\ndescription: Use when a URL like https://x.y/z appears.",
         "name: demo\ndescription: Use when needed.\nmetadata:\n  source: x\n  risk: low",
+        'name: demo\ndescription: "Use when the user says \\"rework\\"."  # note',
+        "name: demo\ndescription: 'Use when it''s needed.'",
+        'name: demo\ndescription: "Use when the need is narrow: a,\n  b, or c."',
     ],
 )
-def test_strict_yaml_safe_frontmatter_has_no_findings(frontmatter, tmp_path):
+@pytest.mark.parametrize("has_pyyaml", [True, False])
+def test_strict_yaml_safe_frontmatter_has_no_findings(
+    frontmatter, has_pyyaml, tmp_path, monkeypatch
+):
+    if not has_pyyaml:
+        monkeypatch.setattr(CHECKER, "yaml", None)
     assert _codes(f"---\n{frontmatter}\n---\n\n# Demo\n", tmp_path) == []
 
 
@@ -52,6 +60,41 @@ def test_unsafe_plain_scalar_is_reported(frontmatter, tmp_path):
     assert _codes(f"---\n{frontmatter}\n---\n", tmp_path) == [
         "frontmatter-unsafe-plain-scalar"
     ]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        '"Use when the user says "rework" a skill"',
+        "'Use when it's needed'",
+        '"Use when needed.',
+        '"Use when \\d+ matches"',
+    ],
+)
+def test_malformed_quotes_are_reported_without_pyyaml(value, tmp_path, monkeypatch):
+    monkeypatch.setattr(CHECKER, "yaml", None)
+    text = f"---\nname: demo\ndescription: {value}\n---\n"
+    assert _codes(text, tmp_path) == ["frontmatter-yaml-error"]
+
+
+@pytest.mark.parametrize("quote", ["", '"'])
+def test_description_over_the_host_limit_is_reported(quote, tmp_path):
+    def codes(length):
+        value = f"{quote}{'x' * length}{quote}"
+        return _codes(f"---\nname: demo\ndescription: {value}\n---\n", tmp_path)
+
+    assert codes(1024) == []
+    assert codes(1025) == ["frontmatter-description-too-long"]
+
+
+def test_a_skipped_strict_parse_is_visible(monkeypatch, capsys):
+    monkeypatch.setattr(CHECKER, "yaml", None)
+    valid = str(FIXTURES / "frontmatter-valid.md")
+
+    assert CHECKER.main([valid]) == 0
+    assert "strict YAML parse was skipped" in capsys.readouterr().out
+    assert CHECKER.main([valid, "--format", "compact"]) == 0
+    assert json.loads(capsys.readouterr().out)["strict_parse"] is False
 
 
 def test_missing_frontmatter_is_reported(tmp_path):

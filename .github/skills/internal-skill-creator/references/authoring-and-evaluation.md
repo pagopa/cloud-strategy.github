@@ -6,34 +6,6 @@ Recover known answers from the request and repository evidence. Capture the
 capability, invocation conditions, expected output, constraints, dependencies,
 success criteria, validation path, and anti-scope.
 
-## Creator delegation matrix
-
-Apply this gate first. Delegate only after the objective, value gate, bounded
-evidence, constraints, write scope, expected output, acceptance, validation, and
-budget are fixed, and only when the work is autonomous, verifiable, and
-materially more useful to delegate than a trivial local operation. Keep these
-local or blocked: a single command, one obvious edit, an unresolved policy,
-boundary, authority, or acceptance decision, incomplete acceptance, and
-unverifiable prose.
-
-This matrix maps eligible creator tasks to a mode.
-
-| Creator task | Mode | Expected output | Write scope | Parent acceptance |
-| --- | --- | --- | --- | --- |
-| Multi-file inventory or consumer mapping | `read` | bounded analysis/evidence | empty | Every named path and consumer class is covered; no unresolved decision is silently inferred. |
-| Evidence inventory across known sources | `read` | bounded analysis/evidence | empty | Evidence refs resolve and authority remains with the parent. |
-| Draft after outline, metadata, acceptance, and validation are fixed | `plan` | one artifact at one exact path | one exact draft path | Parent reviews semantic content and applies or accepts it. |
-| One bounded implementation artifact | `write` | one artifact | one exact file or artifact path | Parent runs independent validation and accepts the result. |
-| Bounded validation set with multiple observable checks | `read` | validation evidence | empty | All declared checks and pass signals are present. |
-
-Use one worker, one brief, and one result. Default to one attempt. A corrective
-retry requires new evidence and a concrete correction target, and it must carry
-a changed brief. Cosmetic, punctuation, prose-only, and semantic disagreement do
-not reopen the worker.
-Direct worker writes are limited to one exact declared artifact; the parent
-reviews and accepts it. The worker never edits the creator contract, inventory,
-approval records, protected bundles, or broad directories.
-
 ## Bundle evidence
 
 For a bundle change, inspect every existing sibling under `references/`,
@@ -45,19 +17,6 @@ intentionally unaffected. Checked-clean surfaces are evidence, not findings.
 Distinguish a file's existence from selection or consumption through routing,
 cross-skill calls, validators, tests, inventory, or sync. Keep generic
 analysis-only review outside this creator.
-
-After the parent locks the required inventory, consumer map, outline, metadata
-shape, or evaluation command, it may invoke `internal-luna-executor` through
-`/internal-subagent-contract` with one `DelegationBrief` v1. The caller verifies
-the adapter-composed `WorkerResult` v1 and caller-owned `VerificationReceipt`
-v1; unobserved worker validation and budget data remain claims or unavailable
-evidence. When timeout, interruption, executor unavailability, or missing
-terminal output prevents a worker payload, the caller records a
-`LifecycleRecord` and creates neither a synthetic `WorkerResult` nor a
-`VerificationReceipt`. Trigger, boundary, policy, scope, retry choice,
-independent validation, acceptance, semantic review, closeout, and subjective
-authoring decisions remain with the parent. The agent name is an identifier; its
-own profile selects the model.
 
 ## Lifecycle and retirement
 
@@ -87,7 +46,8 @@ writing, design, and judgment work use human review.
 | LLM routing or trigger | Executable resolver or concrete evaluation cases |
 | Mandatory rule moved behind a conditional reference | Treat as behavioral reachability change and evaluate the affected branch |
 | Subjective instructional prose | Human review with an explicit evidence gap when runtime evaluation is unavailable |
-| Editorial wording that preserves behavior | Markdown and token validation only |
+| Rework that preserves behavior | `check_rework.py` and concrete evaluation cases |
+| Only typos, links, or formatting | Markdown and token validation only |
 
 Raw instructional wording is not an executable or evaluable seam. Do not
 manufacture wording tests when a change has no parser, executable consumer,
@@ -112,7 +72,7 @@ optimize only for sampled prompts.
 
 Stop when the accepted prompts and validators pass, the user accepts subjective
 outputs, or another iteration adds no decision-relevant evidence. Keep required
-evidence gaps blocked.
+evidence gaps visible in the report.
 
 ## Portability and invocation contract
 
