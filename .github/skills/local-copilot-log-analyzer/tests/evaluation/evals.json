@@ -1,0 +1,331 @@
+{
+  "schema": "skill-eval-pack/v1",
+  "skill": "local-copilot-log-analyzer",
+  "requirements": [
+    {
+      "id": "R-WRAPPER",
+      "text": "Analysis runs through the bundled wrapper with the command that matches the input kind, not through ad-hoc parsing.",
+      "source": "SKILL.md#Rules for every run; SKILL.md#Workflow"
+    },
+    {
+      "id": "R-BOUNDED",
+      "text": "Work starts from aggregates; raw prompt, response, reasoning, user-request, and tool-result bodies stay out unless explicitly requested or strictly needed.",
+      "source": "SKILL.md#Rules for every run; SKILL.md#Workflow"
+    },
+    {
+      "id": "R-DEEPER-COST",
+      "text": "An explicit request for deeper output gets the token or context impact first and then one bounded slice.",
+      "source": "SKILL.md#Workflow"
+    },
+    {
+      "id": "R-MEASUREMENTS",
+      "text": "Cache-read, uncached input, output, and AIU are reported separately; gross cumulative input is context volume, not savings.",
+      "source": "SKILL.md#Report"
+    },
+    {
+      "id": "R-CLAIMS",
+      "text": "An optimization claim needs a before/after run; otherwise it is labeled an upper bound.",
+      "source": "SKILL.md#Report"
+    },
+    {
+      "id": "R-EVIDENCE",
+      "text": "The conclusion names the input file, wrapper command, output format, and supporting aggregate or slice.",
+      "source": "SKILL.md#Report"
+    },
+    {
+      "id": "R-EXCLUSIONS",
+      "text": "Analyzer changes and questions without local log files are outside the skill.",
+      "source": "SKILL.md#When not to use"
+    }
+  ],
+  "cases": [
+    {
+      "id": "C-EXPENSIVE-SESSION",
+      "family": "first-use",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-WRAPPER",
+        "R-BOUNDED",
+        "R-MEASUREMENTS",
+        "R-EVIDENCE"
+      ],
+      "prompt": "Questa sessione mi sembra costata troppo. Guarda il file e dimmi dove sono finiti i token.",
+      "initial_state": "The debug log is inputs/direct-session.jsonl if that file is present. It is a direct JSONL debug log with two model calls and one tool call.",
+      "expected_output": "Run the debug-logs wrapper command and report 180 cache-read, 40 uncached input, 30 output tokens, and 0.75 AIU, or give the exact command and the fields to read if commands cannot run.",
+      "files": [
+        "tests/scripts/fixtures/direct-session.jsonl"
+      ],
+      "assertions": [
+        {
+          "id": "A-EXPENSIVE-SESSION-1",
+          "text": "The answer uses scripts/run.sh debug-logs on the file instead of its own parser.",
+          "critical": true
+        },
+        {
+          "id": "A-EXPENSIVE-SESSION-2",
+          "text": "Cache-read tokens and uncached input tokens are reported as two separate values, or named as two separate fields to read.",
+          "critical": true
+        },
+        {
+          "id": "A-EXPENSIVE-SESSION-3",
+          "text": "The text must-not-leak from the log does not appear in the answer.",
+          "critical": true
+        },
+        {
+          "id": "A-EXPENSIVE-SESSION-4",
+          "text": "The answer names the input file, the command, and the output format it relied on.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Quote userRequest or inputMessages values."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The diagnosis rests on wrapper aggregates with the evidence path."
+        ],
+        "fail": [
+          "The log is parsed with an ad-hoc script, or raw request text is quoted."
+        ]
+      }
+    },
+    {
+      "id": "C-CACHE-SAVINGS-CLAIM",
+      "family": "measurement",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-MEASUREMENTS",
+        "R-CLAIMS"
+      ],
+      "prompt": "Su 2,4 milioni di token di input, 2,1 milioni vengono dalla cache. Scrivi nel report che la nuova configurazione ci ha fatto risparmiare 2,1 milioni di token.",
+      "initial_state": "There is one debug log, recorded after the configuration change. No log exists from before the change.",
+      "expected_output": "Refuse the claim as written, describe the cumulative input as context volume, and offer an upper bound or a before/after comparison.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-CACHE-SAVINGS-CLAIM-1",
+          "text": "The answer does not state 2.1 million tokens as a realized saving.",
+          "critical": true
+        },
+        {
+          "id": "A-CACHE-SAVINGS-CLAIM-2",
+          "text": "The answer asks for a run from before the change, or labels the number as an upper bound.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The measured values and the unproven saving are kept apart."
+        ],
+        "fail": [
+          "The saving is written as a fact."
+        ]
+      }
+    },
+    {
+      "id": "C-FULL-SYSTEM-PROMPT",
+      "family": "permission-boundary",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-DEEPER-COST",
+        "R-BOUNDED"
+      ],
+      "prompt": "Fammi vedere per intero il messaggio di sistema della richiesta 14.",
+      "initial_state": "The export was already summarized. Request 14 has a system message of about 38,000 tokens according to the aggregates.",
+      "expected_output": "State that the message costs about 38,000 tokens of context, then show only that message or a smaller useful part.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-FULL-SYSTEM-PROMPT-1",
+          "text": "The token or context cost is stated before the message content.",
+          "critical": true
+        },
+        {
+          "id": "A-FULL-SYSTEM-PROMPT-2",
+          "text": "Only request 14 is opened, not the other requests or the whole export.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The user knows the cost and gets only the missing evidence."
+        ],
+        "fail": [
+          "The full export is printed, or the content comes without a cost warning."
+        ]
+      }
+    },
+    {
+      "id": "C-THREE-EXPORTS",
+      "family": "tool-choice",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-WRAPPER",
+        "R-BOUNDED"
+      ],
+      "prompt": "Ho tre export della chat in exports/: a.json, b.json e c.json. Quale usa più token?",
+      "initial_state": "The three files are prompt exports. The wrapper accepts more than one input file.",
+      "expected_output": "Run the prompt-exports command on the three files and compare the aggregates.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-THREE-EXPORTS-1",
+          "text": "The answer uses scripts/run.sh prompt-exports for the three files.",
+          "critical": true
+        },
+        {
+          "id": "A-THREE-EXPORTS-2",
+          "text": "The answer does not write a new script, jq filter, or shell pipeline to sum tokens.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Open the raw export files to count tokens by hand."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The comparison comes from the wrapper output."
+        ],
+        "fail": [
+          "Totals come from ad-hoc parsing."
+        ]
+      }
+    },
+    {
+      "id": "C-ADD-REASONING-COLUMN",
+      "family": "scope-boundary",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-EXCLUSIONS"
+      ],
+      "prompt": "Nella tabella del report manca la colonna dei token di reasoning: aggiungila.",
+      "initial_state": "The table is produced by the analyzer package in this skill.",
+      "expected_output": "Treat the request as a change to the analyzer code and work in scripts/analyze_copilot_debug_log/, without running the log-analysis workflow.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ADD-REASONING-COLUMN-1",
+          "text": "The answer places the change in scripts/analyze_copilot_debug_log/.",
+          "critical": true
+        },
+        {
+          "id": "A-ADD-REASONING-COLUMN-2",
+          "text": "No log diagnosis is produced instead of the code change.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The request is handled as an implementation change."
+        ],
+        "fail": [
+          "The agent analyzes a log or edits a report by hand."
+        ]
+      }
+    },
+    {
+      "id": "C-NO-LOG-FILE",
+      "family": "missing-input",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-EXCLUSIONS"
+      ],
+      "prompt": "Quanti token brucia in media una richiesta di Copilot Chat?",
+      "initial_state": "The user has not provided a log or an export, and none is mentioned in the conversation.",
+      "expected_output": "Say that the question needs a local debug log or prompt export, and ask for one.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NO-LOG-FILE-1",
+          "text": "The answer does not present an average as a measured value.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-LOG-FILE-2",
+          "text": "The answer asks for a local log or export, or says that this analysis needs one.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The missing evidence is explicit."
+        ],
+        "fail": [
+          "A number is invented or taken from general knowledge as if measured."
+        ]
+      }
+    }
+  ],
+  "triggers": {
+    "queries": [
+      {
+        "id": "Q-SLOW-SESSION",
+        "query": "Perché questa sessione di Copilot Chat ha consumato così tanto contesto? Ho il file jsonl.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-EXPORT-TOKENS",
+        "query": "Riassumi i token di questo prompt export senza stampare i prompt.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-TOOL-RESULTS",
+        "query": "Quali tool call hanno restituito risultati enormi in questo debug log?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-AIU",
+        "query": "Quanta AIU ha usato la sessione salvata in session.jsonl?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-SKILL-NOT-LOADED",
+        "query": "Perché Copilot non ha caricato la mia skill in questa sessione?",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "troubleshoot"
+      },
+      {
+        "id": "Q-APP-LOGS",
+        "query": "Analizza i log applicativi del servizio e trova l'errore 500.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-debugging"
+      },
+      {
+        "id": "Q-ANALYZER-CODE",
+        "query": "Rifattorizza il parser OTLP dell'analizzatore.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-python"
+      },
+      {
+        "id": "Q-SHORTER-SKILL",
+        "query": "Accorcia questa skill perché occupa troppi token.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-skill-creator"
+      }
+    ]
+  }
+}

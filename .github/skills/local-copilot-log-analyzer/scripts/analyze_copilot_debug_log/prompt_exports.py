@@ -40,6 +40,7 @@ SYSTEM_ROLES = frozenset({"0", "system", "developer"})
 SEQUENCE_DIAGNOSTIC_LIMIT = 10
 CACHE_DROP_EVENT_THRESHOLD_TOKENS = 8_000
 PAYLOAD_TO_NONCACHE_TOOL_BYTES_THRESHOLD = 10_000
+NANO_AIU_PER_AIU = 1_000_000_000
 
 VOLATILE_KEYS = frozenset(
     {
@@ -360,7 +361,10 @@ def summarize_prompt_log(log: dict[str, object]) -> dict[str, object]:
     )
     copilot_usage = read_dict(usage.get("copilot_usage") or usage.get("copilotUsage"))
 
-    usage_aiu_total = first_float(copilot_usage, "total_nano_aiu", "totalNanoAiu")
+    usage_nano_aiu = first_float(copilot_usage, "total_nano_aiu", "totalNanoAiu")
+    usage_aiu_total = (
+        None if usage_nano_aiu is None else usage_nano_aiu / NANO_AIU_PER_AIU
+    )
     metadata_aiu_total = first_float(metadata, "copilotUsageAic", "copilot_usage_aic")
 
     prompt_tokens = first_int(
@@ -704,8 +708,17 @@ def summarize_prompt_export(
     return summaries
 
 
+def load_json(path: Path) -> object:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            f"{path.name}: invalid JSON at line {error.lineno} column {error.colno}"
+        ) from error
+
+
 def summarize_input(path: Path) -> tuple[str, list[dict[str, object]], int]:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = load_json(path)
     if isinstance(data, dict) and isinstance(data.get("prompts"), list):
         return "prompt-export", summarize_prompt_export(data, source_name=path.name), 1
     return "unknown", [], 0
@@ -937,7 +950,7 @@ def build_report(paths: list[Path]) -> dict[str, object]:
     unsupported_inputs: list[str] = []
 
     for path in paths:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = load_json(path)
         kind, summaries, snapshot_like_count = summarize_input(path)
         if kind == "prompt-export":
             prompt_export_count += snapshot_like_count
@@ -1068,8 +1081,8 @@ def main(argv: list[str] | None = None) -> int:
     except FileNotFoundError as exc:
         print(f"Error: file not found: {exc.filename}", file=sys.stderr)
         return 1
-    except json.JSONDecodeError as exc:
-        print(f"Error: invalid JSON in {exc.doc!r}: {exc.msg}", file=sys.stderr)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
         return 1
 
     if args.format == "json":

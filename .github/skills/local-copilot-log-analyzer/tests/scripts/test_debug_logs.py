@@ -13,6 +13,7 @@ SCRIPT_ROOT = REPO_ROOT / ".github/skills/local-copilot-log-analyzer/scripts"
 if str(SCRIPT_ROOT) not in sys.path:
     sys.path.insert(0, str(SCRIPT_ROOT))
 
+from analyze_copilot_debug_log.cli import main as cli_main  # noqa: E402
 from analyze_copilot_debug_log.debug_logs import (  # noqa: E402
     build_report,
     load_input,
@@ -91,3 +92,44 @@ def test_markdown_reports_cache_uncached_and_aiu() -> None:
     assert "| 0.75 |" in markdown
     assert "must-not-leak" not in markdown
     assert "| ok |" not in markdown
+
+
+@pytest.mark.parametrize("command", ["prompt-exports", "debug-logs"])
+def test_invalid_json_reports_position_without_content(
+    command: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "export.json"
+    path.write_text('{"prompts": ["must-not-leak"', encoding="utf-8")
+
+    assert cli_main([command, str(path)]) == 1
+
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert output.err.startswith("Error: export.json: invalid JSON")
+    assert "line 1" in output.err
+    assert "must-not-leak" not in output.err
+
+
+@pytest.mark.parametrize("command", ["prompt-exports", "debug-logs"])
+def test_missing_input_is_reported_as_an_error_line(
+    command: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "missing.json"
+
+    assert cli_main([command, str(path)]) == 1
+    assert capsys.readouterr().err == f"Error: file not found: {path}\n"
+
+
+@pytest.mark.parametrize("command", ["prompt-exports", "debug-logs"])
+def test_prompt_export_nano_aiu_is_reported_in_aiu(
+    command: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    usage = {"prompt_tokens": 10, "copilot_usage": {"total_nano_aiu": 500_000_000}}
+    path = tmp_path / "export.json"
+    path.write_text(
+        json.dumps({"prompts": [{"logs": [{"metadata": {"usage": usage}}]}]}),
+        encoding="utf-8",
+    )
+
+    assert cli_main([command, str(path)]) == 0
+    assert json.loads(capsys.readouterr().out)["aggregate"]["aiu_total"] == 0.5
