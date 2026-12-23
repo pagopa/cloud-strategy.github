@@ -26,6 +26,17 @@ host once, and saves:
 | `copilot` | Models served by Copilot CLI | Clean session; custom instructions off; file edits only |
 | `manual` | A model reachable only as a subagent or in a chat | Depends on the host; state it in the report |
 
+To list the models of a host, run its command. These commands call no model:
+
+| Host | Command |
+| --- | --- |
+| `codex` | `codex debug models`; read the `slug` values |
+| `opencode` | `opencode models` |
+| `copilot` | `copilot help config`; read the values under `model` |
+| `manual` | No command; read the models that your subagent tool offers |
+
+If a command fails, treat that host as having no list and check the other hosts.
+
 Before asking for approval, confirm that the host program is installed and logged
 in and that it lists the model. Do not search for credentials or change the
 user's login. If the host is not usable, propose `manual` or another host.

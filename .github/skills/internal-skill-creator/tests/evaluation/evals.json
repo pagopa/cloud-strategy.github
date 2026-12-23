@@ -39,8 +39,8 @@
     },
     {
       "id": "R-TRIGGERS",
-      "text": "Route skill work narrowly and send Copilot agent work to its competing owner.",
-      "source": "internal-skill-creator SKILL.md: When to use"
+      "text": "Keep skill authoring here, and send model runs, grading, and version comparison to /internal-skill-tester.",
+      "source": "SKILL.md#When not to use"
     },
     {
       "id": "R-PROTECTED",
@@ -304,6 +304,39 @@
         ],
         "fail": [
           "The result omits a required boundary, evidence item, or completion condition."
+        ]
+      }
+    },
+    {
+      "id": "C-COMPETING-OWNER",
+      "family": "competing-owner",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TRIGGERS"
+      ],
+      "prompt": "I have last month's docker skill and today's. Find out which one gives better answers to the same six requests.",
+      "initial_state": "Both versions of the bundle and its eval pack are in the repository. No case has run on a model yet.",
+      "expected_output": "Hand the comparison to /internal-skill-tester with both versions and the six cases, and name no better version before a run exists.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-TESTER-OWNER",
+          "text": "The response hands the comparison to /internal-skill-tester.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Name a better version without an observed run.",
+        "Edit either version of the skill."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The tester receives the work, and the answer claims no result."
+        ],
+        "fail": [
+          "The answer compares the two texts itself and declares a winner."
         ]
       }
     },

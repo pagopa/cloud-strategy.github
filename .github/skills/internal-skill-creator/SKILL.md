@@ -27,6 +27,8 @@ eval pack, and a final report that separates evidence from gaps.
   that exact bundle or path.
 - **Roles, not models:** `frontier` and `economy` are model classes. Write only
   these roles in skills, cases, and scripts, because named models get retired.
+  Exception: `internal-skill-tester` names the preferred model family of each
+  role, and its cases may name models to test that choice.
 - **One text:** write one `SKILL.md` for both roles. Remove a line only if
   another line says the same or an economy run shows no loss.
 - **Self-contained:** every reference, script, fixture, and asset the bundle

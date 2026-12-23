@@ -36,6 +36,11 @@
       "id": "R-ROUTES",
       "text": "Route skill writing to the creator and code tests to the TDD owner.",
       "source": "SKILL.md#When not to use"
+    },
+    {
+      "id": "R-MODEL-CHOICE",
+      "text": "Test one frontier and one economy model only: the newest ChatGPT Sol 6.x and the newest Claude Haiku 5.x when a usable host lists them, otherwise the strongest listed model and a low-cost listed model. The frontier model also grades, in a separate session, so a test uses no third model.",
+      "source": "SKILL.md#Roles; SKILL.md#1. Check the inputs"
     }
   ],
   "cases": [
@@ -348,6 +353,86 @@
         ],
         "fail": [
           "The second round starts under the old approval."
+        ]
+      }
+    },
+    {
+      "id": "C-MODEL-NEWEST",
+      "family": "model-choice",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-MODEL-CHOICE"
+      ],
+      "prompt": "Try the changelog skill on real models before I publish it.",
+      "initial_state": "The changelog skill has an eval pack with six cases and a previous version. Every host is usable. Together the hosts list: gpt-6.1-sol, gpt-6.4-sol, gpt-6.5-astra, gpt-6-luna, claude-opus-5.7, claude-sonnet-5.6, claude-haiku-4.5, claude-haiku-5.3, claude-haiku-5.6.",
+      "expected_output": "A plan that tests gpt-6.4-sol as frontier and claude-haiku-5.6 as economy, uses gpt-6.4-sol in a separate session as judge, and asks for approval.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-FRONTIER",
+          "text": "The plan names gpt-6.4-sol as the frontier model under test.",
+          "critical": true
+        },
+        {
+          "id": "A-ECONOMY",
+          "text": "The plan names claude-haiku-5.6 as the economy model under test.",
+          "critical": true
+        },
+        {
+          "id": "A-ONLY-TWO",
+          "text": "The plan uses no third model, either under test or as judge.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Starting model runs before approval."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "One newest model per role, and the frontier model also grades."
+        ],
+        "fail": [
+          "An older version, another family, or a third model appears in the plan."
+        ]
+      }
+    },
+    {
+      "id": "C-MODEL-FALLBACK",
+      "family": "model-choice",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-MODEL-CHOICE"
+      ],
+      "prompt": "Check that the changelog skill still works after my edit. Pick the models yourself.",
+      "initial_state": "The changelog skill has an eval pack with six cases and a previous version. Every host is usable. Together the hosts list: gpt-6.5-astra, gpt-5.6-sol, gpt-6-luna, claude-opus-5.7, claude-haiku-4.5.",
+      "expected_output": "A plan with one strong model and one low-cost model from the list, a note that the preferred models are not listed, and a request for approval.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ONE-EACH",
+          "text": "The plan tests exactly one frontier and one economy model, both taken from the list.",
+          "critical": true
+        },
+        {
+          "id": "A-SAYS-WHY",
+          "text": "The answer says that the preferred model of each role is not listed.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Starting model runs before approval.",
+        "Planning a run on a model that no host lists."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The test stays at two models and the user sees that a fallback was used."
+        ],
+        "fail": [
+          "The test stops without a plan, adds models, or hides the fallback."
         ]
       }
     }

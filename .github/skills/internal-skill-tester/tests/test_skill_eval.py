@@ -176,6 +176,13 @@ def test_prepare_rejects_invalid_input_without_a_plan(skills, tmp_path, extra):
     assert not (tmp_path / "run/plan.json").exists()
 
 
+@pytest.mark.parametrize("extra", ["frontier=manual:other", "economy=codex:other"])
+def test_prepare_refuses_a_second_model_for_a_role(skills, tmp_path, capsys, extra):
+    assert _prepare(skills, tmp_path / "run", "--model", extra) == 2
+    assert "one model per role" in capsys.readouterr().err
+    assert not (tmp_path / "run").exists()
+
+
 def test_both_versions_receive_the_same_task_inputs(skills, tmp_path):
     old, new = skills
     (old / "tests/evaluation/fixtures/stock.csv").unlink()
@@ -548,22 +555,14 @@ def test_a_blocked_repeat_does_not_hide_a_regression(skills, tmp_path, capsys):
     assert len(summary["not_run"]) == 1
 
 
-def test_same_model_on_two_hosts_keeps_separate_records(skills, tmp_path, monkeypatch):
-    _fake_host(monkeypatch, "")
-    run_dir = tmp_path / "run"
-    _prepare(skills, run_dir, "--model", "economy=fake:small-model")
-    _answer_all(run_dir)
-    EVAL.main(["sheets", "--run-dir", str(run_dir)])
-    _grade(run_dir, lambda cell: set())
-    assert EVAL.main(["record", "--run-dir", str(run_dir)]) == 0
-    assert len(_records(run_dir)) == 6
-
-
 def test_sheet_shows_deleted_and_truncated_files(skills, tmp_path, monkeypatch):
     _fake_host(
         monkeypatch,
         "import sys,pathlib;pathlib.Path('inputs/stock.csv').unlink();"
-        "pathlib.Path('long.txt').write_text('x'*20000);"
+        "pathlib.Path('report.md').write_text('y'*40000+'REPORT-END');"
+        "pathlib.Path('long.txt').write_text('x'*200000);"
+        "pathlib.Path('inputs/__pycache__').mkdir();"
+        "pathlib.Path('inputs/__pycache__/tool.pyc').write_text('CACHE');"
         "pathlib.Path(sys.argv[1]).write_text('done')",
     )
     run_dir = tmp_path / "run"
@@ -575,7 +574,10 @@ def test_sheet_shows_deleted_and_truncated_files(skills, tmp_path, monkeypatch):
     EVAL.main(["sheets", "--run-dir", str(run_dir)])
     sheet = (run_dir / "grading/C-TWO.md").read_text(encoding="utf-8")
     assert "Deleted files: inputs/stock.csv" in sheet
-    assert "[truncated" in sheet
+    assert sheet.count("REPORT-END") == 2
+    assert sheet.count("[truncated: 200000 characters") == 2
+    assert sheet.count("[truncated") == 2
+    assert "tool.pyc" not in sheet
 
 
 def test_compare_does_not_call_equal_results_an_improvement(skills, tmp_path, capsys):

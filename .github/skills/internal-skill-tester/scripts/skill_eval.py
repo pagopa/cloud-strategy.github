@@ -35,7 +35,7 @@ from check_run_record import (  # noqa: E402
 )
 
 BASELINE, CANDIDATE = "baseline", "candidate"
-ARTIFACT_LIMIT = 6000
+ARTIFACT_LIMIT = 50_000
 FENCED = re.compile(r"```(?:json)?\s*\n(.*?)\n\s*```", re.DOTALL)
 SKILL_PARTS = frozenset({"SKILL.md", "references", "scripts", "assets", "agents"})
 IGNORED = shutil.ignore_patterns("tests", "__pycache__", ".venv", "*.pyc")
@@ -216,6 +216,8 @@ def prepare(args: argparse.Namespace) -> int:
     if pack.get("skill") != candidate.name:
         raise InputError(f"pack is for {pack.get('skill')!r}, not {candidate.name!r}")
     models = [_parse_model(value) for value in args.model]
+    if len({model["role"] for model in models}) != len(models):
+        raise InputError("--model accepts one model per role; extra models cost credits")
     cases = {case["id"]: case for case in pack["cases"]}
     wanted = args.case or list(cases)
     if unknown := [case_id for case_id in wanted if case_id not in cases]:
@@ -258,7 +260,9 @@ def prepare(args: argparse.Namespace) -> int:
 def _collect_artifacts(workspace: Path, original: Path, target: Path) -> None:
     for path in sorted(workspace.rglob("*")):
         relative = path.relative_to(workspace)
-        if not path.is_file() or path.is_symlink() or relative.parts[0] == ".git":
+        if not path.is_file() or path.is_symlink():
+            continue
+        if relative.parts[0] == ".git" or "__pycache__" in relative.parts:
             continue
         before = original / relative
         if before.is_file() and before.read_bytes() == path.read_bytes():

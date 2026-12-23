@@ -115,9 +115,9 @@ skill. Include enough initial state and files for another person to reproduce
 the case.
 
 Write each case so that an economy model and a frontier model can both attempt
-it. Name only the roles `frontier` and `economy` in a case, never a model. Give
-each critical assertion one observable fact, so that a failed run shows which
-instruction was missed.
+it. Name only the roles `frontier` and `economy` in a case, never a model, unless
+the exception in `SKILL.md` applies. Give each critical assertion one observable
+fact, so that a failed run shows which instruction was missed.
 
 Each critical assertion must test a rule that the skill states. If an assertion
 needs an observed result, such as a measured failure rate, list the files that
