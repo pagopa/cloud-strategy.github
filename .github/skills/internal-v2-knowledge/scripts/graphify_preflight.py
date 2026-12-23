@@ -630,7 +630,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 )
 
         leaked_excluded: list[str] = []
-        leaked_confidential: list[str] = []
+        policy_match_paths: list[str] = []
         leaked_raw: list[str] = []
 
         for relative in selected_files:
@@ -639,11 +639,11 @@ def main(argv: Optional[list[str]] = None) -> int:
                 leaked_excluded.append(relative)
 
             if path_parts & CONFIDENTIAL_FOLDERS:
-                leaked_confidential.append(relative)
+                policy_match_paths.append(relative)
 
             for pattern in args.confidential:
                 if custom_pattern_match(relative, pattern):
-                    leaked_confidential.append(relative)
+                    policy_match_paths.append(relative)
                     break
 
             if Path(relative).suffix.lower() in RAW_DATA_SUFFIXES:
@@ -657,12 +657,12 @@ def main(argv: Optional[list[str]] = None) -> int:
                     leaked_excluded,
                 )
             )
-        if leaked_confidential:
+        if policy_match_paths:
             blockers.append(
                 blocker(
                     "confidential-leaked",
                     "A confidential, private, secrets, or user-pattern-matched file is selected.",
-                    leaked_confidential,
+                    policy_match_paths,
                 )
             )
         if leaked_raw:

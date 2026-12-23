@@ -1947,19 +1947,36 @@ def test_idea_refine_normalization_keeps_tmp_output_after_upstream_changes(
         override.target_path.startswith(target_root + "/") for override in overrides
     )
 
+    baselines = {
+        "SKILL.md": """---
+name: addyosmani-idea-refine
+---
+
+# Idea Refine
+
+## Output
+
+Save the final one-pager to `docs/ideas/[idea-name].md`.
+""",
+        "scripts/idea-refine.sh": """#!/bin/bash
+set -e
+
+IDEAS_DIR="docs/ideas"
+
+if [ ! -d "$IDEAS_DIR" ]; then
+  mkdir -p "$IDEAS_DIR"
+  echo "Created directory: $IDEAS_DIR" >&2
+else
+  echo "Directory already exists: $IDEAS_DIR" >&2
+fi
+
+echo '{"status": "ready", "directory": "'"$IDEAS_DIR"'"}'
+""",
+    }
+
     for relative_file in ("SKILL.md", "scripts/idea-refine.sh"):
         target_path = f"{target_root}/{relative_file}"
-        baseline = subprocess.run(
-            [
-                "git",
-                "show",
-                f"9d75fb4b829f10949215b4916f36a6b3ecc1bc2e:{target_path}",
-            ],
-            cwd=repo_root,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
+        baseline = baselines[relative_file]
         if upstream_changed:
             baseline = baseline.replace("## Output", "## Updated Deliverables")
             baseline = baseline.replace("IDEAS_DIR", "OUTPUT_DIRECTORY")
