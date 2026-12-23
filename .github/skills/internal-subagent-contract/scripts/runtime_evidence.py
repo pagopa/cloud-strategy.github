@@ -10,9 +10,15 @@ from typing import Mapping, Sequence
 
 from subagent_contract import (
     ATTESTATION_NAMES,
+    DETERMINISTIC_RESULT_FIELDS,
     LIFECYCLE_EVENTS,
+    SEMANTIC_RESULT_FIELDS,
+    _hash_matches,
+    _scope_allows,
+    budget_evidence_ref,
     canonical_json,
     compute_progress_signature,
+    lifecycle_path_for,
     receipt_path_for,
     sha256_bytes,
     sha256_path,
@@ -23,27 +29,12 @@ from subagent_contract import (
 )
 
 
-SEMANTIC_RESULT_FIELDS = frozenset(
-    {
-        "schema_version",
-        "delegation_id",
-        "status",
-        "value_delivered",
-        "summary",
-        "artifacts",
-        "evidence",
-        "non_blocking_findings",
-        "remaining",
-        "retry",
-    }
-)
-DETERMINISTIC_RESULT_FIELDS = frozenset(
-    {"brief_sha256", "progress_signature", "budgets_used"}
-)
-
-
 class AdapterError(ValueError):
     """Raised when an adapter cannot safely compose or persist a handoff."""
+
+    def __init__(self, message: str, errors: Sequence[str] = ()):
+        self.errors = tuple(f"{message}: {error}" for error in errors) or (message,)
+        super().__init__(": ".join([message, "; ".join(errors)]) if errors else message)
 
 
 @dataclass(frozen=True)
@@ -71,7 +62,7 @@ def compose_lifecycle_record(
 
     brief_errors = validate_brief(brief, repo_root=repo_root)
     if brief_errors:
-        raise AdapterError("invalid brief: " + "; ".join(brief_errors))
+        raise AdapterError("invalid brief", brief_errors)
     if not isinstance(brief_bytes, bytes):
         raise AdapterError("brief_bytes must be bytes")
     if event not in LIFECYCLE_EVENTS:
@@ -113,23 +104,8 @@ def compose_lifecycle_record(
         brief_bytes=brief_bytes,
     )
     if lifecycle_errors:
-        raise AdapterError("invalid lifecycle record: " + "; ".join(lifecycle_errors))
+        raise AdapterError("invalid lifecycle record", lifecycle_errors)
     return record
-
-
-def lifecycle_path_for(result_path: str | Path) -> str:
-    """Return the deterministic caller-owned lifecycle sibling for a result path."""
-
-    path = Path(result_path)
-    if not str(result_path).strip() or not path.name:
-        raise ValueError("result_path must name a result file")
-    suffix = ".result.json"
-    lifecycle_name = (
-        f"{path.name[:-len(suffix)]}.lifecycle.json"
-        if path.name.endswith(suffix)
-        else f"{path.name}.lifecycle.json"
-    )
-    return path.with_name(lifecycle_name).as_posix()
 
 
 def validate_path_identity(
@@ -240,15 +216,6 @@ def _validate_raw_worker_bytes(raw_worker: Mapping[str, object], raw_worker_byte
         raise AdapterError("deterministic adapter detected semantic worker mutation")
 
 
-def _scope_allows(path: str, scopes: list[str]) -> bool:
-    candidate = path.rstrip("/")
-    return any(
-        candidate == scope.rstrip("/")
-        or candidate.startswith(scope.rstrip("/") + "/")
-        for scope in scopes
-    )
-
-
 def resolve_evidence_allowlist(
     brief: Mapping[str, object],
     *,
@@ -316,10 +283,30 @@ def _artifact_envelopes(
         if not _inside(artifact_path, repo_root) or not artifact_path.is_file():
             raise AdapterError("worker artifact is missing or outside repository scope")
         digest = sha256_path(artifact_path)
-        if "sha256" in item and item["sha256"] != digest:
+        if "sha256" in item and not _hash_matches(item["sha256"], digest):
             raise AdapterError("worker artifact hash disagrees with deterministic bytes")
         envelopes.append({"path": path, "sha256": digest, "kind": item.get("kind")})
     return envelopes
+
+
+def _bind_observation(
+    evidence: dict[str, str], brief: Mapping[str, object]
+) -> dict[str, str]:
+    """Accept an observation only for a validation command that the brief declares."""
+
+    command = evidence.get("command")
+    if command is None:
+        return evidence
+    declared = {item["command"] for item in brief["validation"]}  # type: ignore[attr-defined]
+    if command not in declared:
+        raise AdapterError(f"observed command is not declared in brief.validation: {command}")
+    if evidence["state"] == "verified" and len(declared) > 1:
+        return {
+            "state": "worker_claim",
+            "source": "worker",
+            "evidence_ref": f"partly observed: {evidence['evidence_ref']}",
+        }
+    return evidence
 
 
 def _attestation(state: str, source: str, evidence_ref: str) -> dict[str, str]:
@@ -339,7 +326,7 @@ def compose_handoff(
 
     brief_errors = validate_brief(brief, repo_root=repo_root)
     if brief_errors:
-        raise AdapterError("invalid brief: " + "; ".join(brief_errors))
+        raise AdapterError("invalid brief", brief_errors)
     unexpected = set(raw_worker) - SEMANTIC_RESULT_FIELDS
     missing = SEMANTIC_RESULT_FIELDS - set(raw_worker)
     if unexpected & DETERMINISTIC_RESULT_FIELDS:
@@ -375,9 +362,9 @@ def compose_handoff(
         result_path=brief.get("result_path"),
     )
     if result_errors:
-        raise AdapterError("invalid composed result: " + "; ".join(result_errors))
+        raise AdapterError("invalid composed result", result_errors)
 
-    validation_evidence = evaluate_runtime_evidence(runtime)
+    validation_evidence = _bind_observation(evaluate_runtime_evidence(runtime), brief)
     budget_state = (
         "verified"
         if runtime.attempts is not None
@@ -402,6 +389,9 @@ def compose_handoff(
         "result_persistence": "unavailable",
         "caller_acceptance": "unavailable",
     }
+    evidence_refs = {name: f"adapter:{name}" for name in ATTESTATION_NAMES}
+    evidence_refs["validation_execution"] = validation_evidence["evidence_ref"]
+    evidence_refs["budget_accounting"] = budget_evidence_ref(budgets_used)
     receipt = {
         "schema_version": 1,
         "delegation_id": brief["delegation_id"],
@@ -412,7 +402,7 @@ def compose_handoff(
             name: _attestation(
                 states[name],
                 validation_evidence["source"] if name == "validation_execution" else "adapter",
-                validation_evidence["evidence_ref"] if name == "validation_execution" else f"adapter:{name}",
+                evidence_refs[name],
             )
             for name in ATTESTATION_NAMES
         },
@@ -434,7 +424,7 @@ def compose_handoff(
         result_path=brief.get("result_path"),
     )
     if receipt_errors:
-        raise AdapterError("invalid verification receipt: " + "; ".join(receipt_errors))
+        raise AdapterError("invalid verification receipt", receipt_errors)
     return result, receipt
 
 
@@ -487,7 +477,7 @@ def persist_lifecycle_record(
         brief_bytes=brief_bytes,
     )
     if lifecycle_errors:
-        raise AdapterError("invalid lifecycle record: " + "; ".join(lifecycle_errors))
+        raise AdapterError("invalid lifecycle record", lifecycle_errors)
     if record.get("delegation_id") != brief.get("delegation_id"):
         raise AdapterError("lifecycle record delegation_id does not match brief")
     if record.get("worker_result") is not None:

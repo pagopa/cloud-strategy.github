@@ -1,6 +1,7 @@
 import copy
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -23,14 +24,18 @@ from runtime_evidence import (  # noqa: E402
 )
 from subagent_contract import (  # noqa: E402
     bind_final_artifact,
+    compute_progress_signature,
     compute_semantic_fingerprint,
     invalidate_attestation,
+    main,
     primary_owner_decision,
     sha256_path,
     validate_lifecycle_record,
     validate_payload_schema,
     validate_receipt,
 )
+
+ARTIFACT_SHA256 = "c7c5c1d70c5dec4416ab6158afd0b223ef40c29b1dc1f97ed9428b94d4cadb1c"
 
 
 def _brief(root: Path, mode: str = "write") -> dict:
@@ -130,7 +135,7 @@ def test_compose_handoff_preserves_worker_semantics_for_all_modes(
             context_refills=0,
             wall_seconds=2,
             validation_observed=True,
-            command="python3 -m pytest -q",
+            command="true",
             outcome="pass",
             evidence_ref="runtime:test-output",
         ),
@@ -200,7 +205,7 @@ def test_compose_handoff_rejects_artifact_hash_scope_and_semantic_mismatches(
             out_of_scope,
             brief,
             repo_root=tmp_path,
-            brief_bytes=b"brief",
+            brief_bytes=json.dumps(brief).encode(),
             raw_worker_bytes=raw_bytes,
         )
 
@@ -211,7 +216,7 @@ def test_compose_handoff_rejects_artifact_hash_scope_and_semantic_mismatches(
             bad_hash,
             brief,
             repo_root=tmp_path,
-            brief_bytes=b"brief",
+            brief_bytes=json.dumps(brief).encode(),
             raw_worker_bytes=raw_bytes,
         )
 
@@ -222,9 +227,28 @@ def test_compose_handoff_rejects_artifact_hash_scope_and_semantic_mismatches(
             semantic_mutation,
             brief,
             repo_root=tmp_path,
-            brief_bytes=b"brief",
+            brief_bytes=json.dumps(brief).encode(),
             raw_worker_bytes=raw_bytes,
         )
+
+
+@pytest.mark.parametrize("bare", [str.lower, str.upper])
+def test_compose_handoff_accepts_a_correct_hash_without_the_prefix(
+    tmp_path: Path, bare: Callable[[str], str]
+) -> None:
+    brief, raw, _ = _setup(tmp_path)
+    # SHA-256 of the bytes `artifact`, computed with `shasum -a 256`.
+    raw["artifacts"][0]["sha256"] = bare(ARTIFACT_SHA256)
+
+    result, _ = compose_handoff(
+        raw,
+        brief,
+        repo_root=tmp_path,
+        brief_bytes=json.dumps(brief).encode(),
+        raw_worker_bytes=json.dumps(raw).encode(),
+    )
+
+    assert result["artifacts"][0]["sha256"] == f"sha256:{ARTIFACT_SHA256}"
 
 
 def test_compose_handoff_rejects_raw_worker_semantic_mutation(tmp_path: Path) -> None:
@@ -247,7 +271,7 @@ def test_unobserved_validation_and_telemetry_are_not_presented_as_verified(
 ) -> None:
     brief, raw, raw_bytes = _setup(tmp_path, "read")
     result, receipt = compose_handoff(
-        raw, brief, repo_root=tmp_path, brief_bytes=b"brief", raw_worker_bytes=raw_bytes
+        raw, brief, repo_root=tmp_path, brief_bytes=json.dumps(brief).encode(), raw_worker_bytes=raw_bytes
     )
 
     assert result["budgets_used"]["wall_seconds"] is None
@@ -403,10 +427,34 @@ def test_validate_lifecycle_record_rejects_fabricated_terminal_payload(
     assert "lifecycle_record.worker_result must be null" in errors
 
 
+@pytest.mark.parametrize(
+    ("section", "field"), [("lifecycle", "event"), ("terminal", "state")]
+)
+def test_validate_lifecycle_record_reports_a_value_of_the_wrong_type(
+    tmp_path: Path, section: str, field: str
+) -> None:
+    brief, _, _ = _setup(tmp_path, "read")
+    brief_bytes = json.dumps(brief).encode()
+    record = compose_lifecycle_record(
+        brief,
+        repo_root=tmp_path,
+        brief_bytes=brief_bytes,
+        event="timeout",
+        reason="worker did not emit terminal output",
+    )
+    record[section][field] = []
+
+    errors = validate_lifecycle_record(
+        record, brief, repo_root=tmp_path, brief_bytes=brief_bytes
+    )
+
+    assert f"lifecycle_record.{section}.{field} is invalid" in errors
+
+
 def test_persistence_rejects_result_path_mismatch(tmp_path: Path) -> None:
     brief, raw, raw_bytes = _setup(tmp_path, "read")
     result, receipt = compose_handoff(
-        raw, brief, repo_root=tmp_path, brief_bytes=b"brief", raw_worker_bytes=raw_bytes
+        raw, brief, repo_root=tmp_path, brief_bytes=json.dumps(brief).encode(), raw_worker_bytes=raw_bytes
     )
     receipt["result_path"] = "handoff/other.result.json"
 
@@ -557,3 +605,340 @@ def test_payload_schema_rejects_unknown_and_malformed_payloads() -> None:
 
     assert any("missing" in error for error in errors)
     assert any("unknown" in error for error in errors)
+
+
+def _write_inputs(tmp_path: Path, brief: dict, raw: dict) -> tuple[str, str]:
+    brief_path = tmp_path / "brief.json"
+    payload_path = tmp_path / "payload.json"
+    brief_path.write_text(json.dumps(brief), encoding="utf-8")
+    payload_path.write_text(json.dumps(raw), encoding="utf-8")
+    return str(payload_path), str(brief_path)
+
+
+@pytest.mark.parametrize(
+    ("observed", "state"),
+    [
+        ([], "worker_claim"),
+        (["--observed-outcome", "pass"], "unavailable"),
+        (
+            [
+                "--observed-command",
+                "true",
+                "--observed-outcome",
+                "pass",
+                "--observed-ref",
+                "caller:rerun",
+            ],
+            "verified",
+        ),
+    ],
+)
+def test_compose_cli_persists_only_what_the_caller_observed(
+    tmp_path: Path, observed: list[str], state: str
+) -> None:
+    brief, raw, _ = _setup(tmp_path)
+    payload_path, brief_path = _write_inputs(tmp_path, brief, raw)
+
+    code = main(
+        ["compose", payload_path, brief_path, *observed, "--repo-root", str(tmp_path)]
+    )
+
+    receipt = json.loads((tmp_path / "handoff/write.receipt.json").read_text())
+    assert code == 0
+    assert (tmp_path / "handoff/write.result.json").is_file()
+    assert receipt["attestations"]["validation_execution"]["state"] == state
+    assert receipt["caller_decision"]["decision"] == "not_decided"
+
+
+def test_compose_cli_writes_nothing_for_a_rejected_payload(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    brief, raw, _ = _setup(tmp_path)
+    raw["brief_sha256"] = "sha256:" + "0" * 64
+    payload_path, brief_path = _write_inputs(tmp_path, brief, raw)
+
+    code = main(["compose", payload_path, brief_path, "--repo-root", str(tmp_path)])
+
+    assert code == 1
+    assert "deterministic fields" in capsys.readouterr().out
+    assert not (tmp_path / "handoff").exists()
+
+
+@pytest.mark.parametrize(
+    ("command", "prefix", "expected"),
+    [
+        ("compose", "invalid brief: ", {"objective", "mode"}),
+        ("lifecycle", "invalid brief: ", {"objective", "mode"}),
+        ("compose", "invalid composed result: ", {"summary", "status"}),
+    ],
+)
+def test_adapter_cli_prints_one_error_per_line(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+    prefix: str,
+    expected: set[str],
+) -> None:
+    brief, raw, _ = _setup(tmp_path)
+    broken = brief if prefix == "invalid brief: " else raw
+    broken.update(dict.fromkeys(expected, 7))
+    payload_path, brief_path = _write_inputs(tmp_path, brief, raw)
+    inputs = (
+        [payload_path, brief_path]
+        if command == "compose"
+        else [brief_path, "--event", "timeout", "--reason", "No answer."]
+    )
+
+    code = main([command, *inputs, "--repo-root", str(tmp_path)])
+
+    lines = capsys.readouterr().out.splitlines()
+    assert code == 1
+    assert len(lines) >= len(expected)
+    assert all(line.startswith(prefix) for line in lines)
+    for field in expected:
+        assert sum(field in line for line in lines) == 1
+
+
+def test_receipt_cli_accepts_a_decision_but_not_unproven_value(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    brief, raw, _ = _setup(tmp_path, "read")
+    payload_path, brief_path = _write_inputs(tmp_path, brief, raw)
+    main(["compose", payload_path, brief_path, "--repo-root", str(tmp_path)])
+    receipt_path = tmp_path / "handoff/read.receipt.json"
+    receipt = json.loads(receipt_path.read_text())
+    receipt["caller_decision"]["decision"] = "accepted"
+    command = [
+        "receipt",
+        str(receipt_path),
+        str(tmp_path / "handoff/read.result.json"),
+        payload_path,
+        brief_path,
+        "--repo-root",
+        str(tmp_path),
+    ]
+
+    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+    assert main(command) == 1
+    assert "caller_acceptance" in capsys.readouterr().out
+
+    receipt["attestations"]["caller_acceptance"] = {
+        "state": "verified",
+        "source": "caller",
+        "evidence_ref": "caller:rerun",
+    }
+    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+    assert main(command) == 0
+
+    capsys.readouterr()
+    receipt["value_verified"] = True
+    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+    assert main(command) == 1
+    assert "every attestation" in capsys.readouterr().out
+
+
+def test_lifecycle_cli_records_a_timeout_without_a_result(tmp_path: Path) -> None:
+    brief, raw, _ = _setup(tmp_path, "read")
+    _, brief_path = _write_inputs(tmp_path, brief, raw)
+
+    code = main(
+        [
+            "lifecycle",
+            brief_path,
+            "--event",
+            "timeout",
+            "--reason",
+            "no output after 10 minutes",
+            "--repo-root",
+            str(tmp_path),
+        ]
+    )
+
+    record = json.loads((tmp_path / "handoff/read.lifecycle.json").read_text())
+    assert code == 0
+    assert record["terminal"] == {"state": "stalled", "output": None}
+    assert record["lifecycle"]["reason"] == "no output after 10 minutes"
+    assert not (tmp_path / "handoff/read.result.json").exists()
+    assert not (tmp_path / "handoff/read.receipt.json").exists()
+
+
+def test_compose_handoff_rejects_bytes_of_another_brief(tmp_path: Path) -> None:
+    brief, raw, raw_bytes = _setup(tmp_path)
+    original_bytes = json.dumps(brief).encode()
+    brief["objective"] = "A different objective."
+
+    with pytest.raises(AdapterError, match="brief bytes"):
+        compose_handoff(
+            raw,
+            brief,
+            repo_root=tmp_path,
+            brief_bytes=original_bytes,
+            raw_worker_bytes=raw_bytes,
+        )
+
+
+@pytest.mark.parametrize(
+    ("commands", "outcome", "expected"),
+    [
+        (["true"], "pass", "verified"),
+        (["true"], "fail", "failed"),
+        (["true", "make lint"], "pass", "worker_claim"),
+        (["true", "make lint"], "fail", "failed"),
+    ],
+)
+def test_one_observation_verifies_only_a_brief_with_one_command(
+    tmp_path: Path, commands: list[str], outcome: str, expected: str
+) -> None:
+    brief, raw, raw_bytes = _setup(tmp_path)
+    brief["validation"] = [
+        {"id": f"V{n}", "owner": "worker", "command": c, "pass_signal": "exit-code-0"}
+        for n, c in enumerate(commands)
+    ]
+
+    _, receipt = compose_handoff(
+        raw,
+        brief,
+        repo_root=tmp_path,
+        brief_bytes=json.dumps(brief).encode(),
+        raw_worker_bytes=raw_bytes,
+        observation=RuntimeObservation(
+            validation_observed=True,
+            command="true",
+            outcome=outcome,
+            evidence_ref="caller:rerun",
+        ),
+    )
+
+    assert receipt["attestations"]["validation_execution"]["state"] == expected
+
+
+def test_compose_cli_rejects_a_command_the_brief_does_not_declare(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    brief, raw, _ = _setup(tmp_path)
+    brief["validation"][0]["command"] = "make test"
+    payload_path, brief_path = _write_inputs(tmp_path, brief, raw)
+
+    code = main(
+        [
+            "compose",
+            payload_path,
+            brief_path,
+            "--observed-command",
+            "true",
+            "--observed-outcome",
+            "pass",
+            "--observed-ref",
+            "caller:rerun",
+            "--repo-root",
+            str(tmp_path),
+        ]
+    )
+
+    assert code == 1
+    assert "brief.validation" in capsys.readouterr().out
+    assert not (tmp_path / "handoff").exists()
+
+
+@pytest.mark.parametrize(
+    ("name", "field", "value"),
+    [
+        ("result", "summary", "A better summary."),
+        ("result", "non_blocking_findings", ["Added later"]),
+        ("brief", "objective", "A different objective."),
+        ("payload", "summary", "A better summary."),
+    ],
+)
+def test_receipt_cli_rejects_a_record_edited_after_composition(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+    field: str,
+    value: object,
+) -> None:
+    brief, raw, _ = _setup(tmp_path, "read")
+    payload_path, brief_path = _write_inputs(tmp_path, brief, raw)
+    main(["compose", payload_path, brief_path, "--repo-root", str(tmp_path)])
+    files = {
+        "receipt": str(tmp_path / "handoff/read.receipt.json"),
+        "result": str(tmp_path / "handoff/read.result.json"),
+        "payload": payload_path,
+        "brief": brief_path,
+    }
+    command = ["receipt", *files.values(), "--repo-root", str(tmp_path)]
+    assert main(command) == 0
+    capsys.readouterr()
+
+    edited = json.loads(Path(files[name]).read_text())
+    edited[field] = value
+    Path(files[name]).write_text(json.dumps(edited), encoding="utf-8")
+
+    assert main(command) == 1
+    assert capsys.readouterr().out.strip()
+
+
+@pytest.mark.parametrize(
+    "observation",
+    [None, RuntimeObservation(attempts=2, context_refills=1, wall_seconds=30)],
+)
+def test_receipt_rejects_budgets_edited_after_composition(
+    tmp_path: Path, observation: RuntimeObservation | None
+) -> None:
+    brief, raw, raw_bytes = _setup(tmp_path)
+    brief["budgets"] = {"attempts": 2, "context_refills": 1}
+    brief_bytes = json.dumps(brief).encode()
+    result, receipt = compose_handoff(
+        raw,
+        brief,
+        repo_root=tmp_path,
+        brief_bytes=brief_bytes,
+        raw_worker_bytes=raw_bytes,
+        observation=observation,
+    )
+
+    def check(candidate: dict) -> list[str]:
+        return validate_receipt(
+            receipt,
+            brief,
+            candidate,
+            repo_root=tmp_path,
+            brief_bytes=brief_bytes,
+            raw_worker_bytes=raw_bytes,
+        )
+
+    assert check(result) == []
+    edited = copy.deepcopy(result)
+    edited["budgets_used"]["wall_seconds"] = 5
+    assert check(edited) == [
+        "result.budgets_used does not match the composed receipt"
+    ]
+
+
+def test_receipt_rejects_an_artifact_the_worker_did_not_report(tmp_path: Path) -> None:
+    brief, raw, raw_bytes = _setup(tmp_path)
+    brief_bytes = json.dumps(brief).encode()
+    result, receipt = compose_handoff(
+        raw,
+        brief,
+        repo_root=tmp_path,
+        brief_bytes=brief_bytes,
+        raw_worker_bytes=raw_bytes,
+    )
+    extra = tmp_path / "out/extra.md"
+    extra.write_text("extra", encoding="utf-8")
+    result["artifacts"].append(
+        {"path": "out/extra.md", "sha256": sha256_path(extra), "kind": "markdown"}
+    )
+    result["progress_signature"] = compute_progress_signature(result)
+
+    errors = validate_receipt(
+        receipt,
+        brief,
+        result,
+        repo_root=tmp_path,
+        brief_bytes=brief_bytes,
+        raw_worker_bytes=raw_bytes,
+    )
+
+    assert len(errors) == 1
+    assert "artifacts" in errors[0]

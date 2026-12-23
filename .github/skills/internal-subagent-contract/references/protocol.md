@@ -10,6 +10,7 @@ the executable boundary.
 - [WorkerResult](#workerresult)
 - [LifecycleRecord v1](#lifecyclerecord-v1)
 - [VerificationReceipt v1](#verificationreceipt-v1)
+- [Python API](#python-api)
 - [Progress and retry eligibility](#progress-and-retry-eligibility)
 - [Stable prompt order and telemetry](#stable-prompt-order-and-telemetry)
 - [Migration notes](#migration-notes)
@@ -54,6 +55,9 @@ The producer writes one JSON object with exactly these top-level fields:
 ```
 
 `read` briefs have an empty `write_scope` and a null expected-output path.
+`write` and `plan` briefs have a non-empty `write_scope` that contains the
+expected-output path. `result_path` names a file. It stays outside
+`write_scope`, and so do its `.receipt.json` and `.lifecycle.json` siblings.
 Every path is repository-relative and must not contain an absolute prefix or a
 parent traversal. The producer may lower the attempt/refill budgets but may
 not raise the protocol bounds. Evidence and acceptance entries are bounded
@@ -112,7 +116,7 @@ worker.
     "outcome": "pass|fail|not_run"
   }],
   "non_blocking_findings": ["Minor observation"],
-  "remaining": ["unmet acceptance or material gap"],
+  "remaining": [],
   "progress_signature": "sha256:<64-hex-digits>",
   "retry": {
     "recommended": false,
@@ -127,7 +131,19 @@ An evidence entry may use `kind` instead of `acceptance_id` for a generic
 evidence inventory; callers use acceptance IDs when proving a value claim.
 The consumer verifies artifact bytes and does not trust a path or hash stated
 by the worker. A result with `value_delivered: true` must contain an artifact
-or an acceptance-bound pass evidence entry.
+or an acceptance-bound pass evidence entry. The validator also rejects:
+
+- `completed` when an acceptance ID of the brief has no `pass` evidence, when
+  `remaining` is not empty, or when no artifact is at or below the brief's
+  `expected_output.path`;
+- `completed` when an acceptance ID has both `pass` and `fail` evidence. Record
+  an earlier failed run, such as a red test before the fix, with `kind`;
+- `partial` with an empty `remaining` list;
+- `blocked` or `invalid_input` when both `remaining` and `required_new_input`
+  are empty;
+- an artifact without a path;
+- a recommended retry without `required_new_input`, or with the status
+  `completed`, `blocked`, `invalid_input`, or `stalled`.
 
 The runtime adapter may compose deterministic v1 fields from the exact brief
 bytes, observed telemetry, and persisted artifact bytes, but it must not
@@ -159,7 +175,8 @@ When no terminal worker payload exists, the caller records a separate
 
 `stalled` is used for timeout, interruption, and missing terminal output.
 `unavailable` identifies an unavailable executor. The caller may persist this
-record as a deterministic `.lifecycle.json` sibling outside worker scope.
+record as a deterministic `.lifecycle.json` sibling outside worker scope with
+the `lifecycle` CLI command.
 
 ## VerificationReceipt v1
 
@@ -193,18 +210,40 @@ optional raw-payload reference. Its fixed top-level shape is:
 Each attestation state is exactly `verified`, `worker_claim`, `unavailable`,
 or `failed`. A worker-declared validation remains `worker_claim` until the
 runtime or caller observes its command, outcome, and evidence. Missing
-telemetry is `unavailable`; it is never invented. The caller decision is
+telemetry is `unavailable`; it is never invented. An observed command must be
+one of the brief's `validation` commands; the adapter rejects any other. One
+observation covers one command, so a pass leaves `validation_execution` at
+`worker_claim` when the brief declares several. The caller decision is
 separate and is exactly `accepted`, `rejected`, or `not_decided`.
+
+The receipt binds the exact brief bytes, the raw worker payload, and the worker
+fields of the result. Validation fails if any of them changed after composition.
+It also binds `budgets_used`: the adapter writes its hash in the
+`budget_accounting` reference as `adapter:budget_accounting:sha256:<hash>`. A
+receipt without that prefix stays valid, but its budgets are not bound.
+`validate_receipt` compares the payload only when it receives
+`raw_worker_bytes`; the `receipt` CLI command always supplies them.
 
 The caller or adapter persists `result_path` outside worker `write_scope` and
 stores the receipt at its deterministic `.receipt.json` sibling.
 `value_verified` belongs only to the receipt and can be true only after caller
-acceptance and verified attestations. When the result has artifacts, a
-verified receipt also needs `final_artifact` (`path`, `sha256`,
+acceptance and verified attestations. The `compose` CLI command never attests
+confinement, budgets, or caller acceptance, so its receipts keep
+`value_verified: false`; a caller may still record `accepted`. An `accepted`
+decision requires the `caller_acceptance` attestation in state `verified` with
+source `caller`. When the result has artifacts, a verified receipt also needs `final_artifact` (`path`, `sha256`,
 `semantic_fingerprint`), set by `bind_final_artifact()` against the current
 final bytes; a later material edit invalidates it. V1 validates one brief/result pair;
 `retry`, `attempts`, `context_refills`, and `progress_signature` remain
 compatibility fields, while retry eligibility is not a new lifecycle owner.
+
+## Python API
+
+A runtime adapter that observes budgets or confinement passes a
+`RuntimeObservation` to `compose_handoff`, then calls `persist_handoff`. Both
+are in `scripts/runtime_evidence.py`, with `compose_lifecycle_record` and
+`persist_lifecycle_record`. `scripts/subagent_contract.py` has
+`validate_receipt`, `validate_lifecycle_record`, and `bind_final_artifact`.
 
 ## Progress and retry eligibility
 

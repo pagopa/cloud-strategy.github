@@ -3,17 +3,17 @@
   "delegation_id": "delegation-valid-brief",
   "status": "completed",
   "value_delivered": true,
-  "summary": "The bounded artifact contract was validated against the supplied evidence.",
+  "summary": "The release summary was written with one bullet for each supplied fact.",
   "artifacts": [
     {
-      "path": ".github/skills/internal-subagent-contract/fixtures/valid-brief.json",
-      "kind": "input"
+      "path": "inputs/worker-output.md",
+      "kind": "markdown"
     }
   ],
   "evidence": [
     {
       "acceptance_id": "A1",
-      "ref": ".github/skills/internal-subagent-contract/tests/test_subagent_contract.py::test_valid_result_binds_delegation_brief_artifact_and_acceptance",
+      "ref": "V1: python3 inputs/check_worker_output.py",
       "outcome": "pass"
     }
   ],

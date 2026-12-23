@@ -10,11 +10,13 @@
   },
   "evidence": [
     {
-      "ref": "README.md",
+      "ref": "fact:The office opens at 09:00.",
       "purpose": "A single obvious input."
     }
   ],
-  "constraints": ["Return a short answer."],
+  "constraints": [
+    "Return a short answer."
+  ],
   "write_scope": [],
   "expected_output": {
     "kind": "analysis",

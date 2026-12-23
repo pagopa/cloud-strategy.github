@@ -1,14 +1,16 @@
 import copy
 import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
 BUNDLE = Path(__file__).resolve().parents[1]
-# Fixture refs are repository-relative to the root that mounts this bundle.
-REPO_ROOT = BUNDLE.parents[2]
 FIXTURES = BUNDLE / "fixtures"
+# Fixture paths start at `inputs/`, the folder that an isolated eval workspace uses.
+REPO_ROOT = FIXTURES
 sys.path.insert(0, str(BUNDLE / "scripts"))
 
 from runtime_evidence import compose_handoff  # noqa: E402
@@ -66,7 +68,7 @@ def _valid_receipt(brief: dict, raw_worker: bytes) -> dict:
         "attestations": {
             name: {
                 "state": "verified",
-                "source": "adapter",
+                "source": "caller" if name == "caller_acceptance" else "adapter",
                 "evidence_ref": f"evidence:{name}",
             }
             for name in ATTESTATION_NAMES
@@ -78,8 +80,8 @@ def _valid_receipt(brief: dict, raw_worker: bytes) -> dict:
         },
         "value_verified": True,
         "final_artifact": {
-            "path": ".github/skills/internal-subagent-contract/fixtures/valid-brief.json",
-            "sha256": sha256_bytes((FIXTURES / "valid-brief.json").read_bytes()),
+            "path": "inputs/worker-output.md",
+            "sha256": sha256_bytes((FIXTURES / "inputs/worker-output.md").read_bytes()),
             "semantic_fingerprint": sha256_bytes(b"manifest"),
         },
     }
@@ -96,12 +98,12 @@ def test_brief_evidence_separates_inline_facts_from_resolved_paths() -> None:
     brief["evidence"] = [
         {"ref": "fact:caller-approved-policy", "purpose": "Materialized policy fact."},
         {
-            "ref": "path:.github/skills/internal-subagent-contract/references/protocol.md",
+            "ref": "path:references/protocol.md",
             "purpose": "Protocol reference.",
         },
     ]
 
-    resolved = resolve_evidence_refs(brief, repo_root=REPO_ROOT)
+    resolved = resolve_evidence_refs(brief, repo_root=BUNDLE)
 
     assert resolved[0] == {
         "kind": "fact",
@@ -111,7 +113,7 @@ def test_brief_evidence_separates_inline_facts_from_resolved_paths() -> None:
     assert resolved[1]["kind"] == "path"
     assert evidence_path_allowed(BUNDLE / "references/protocol.md", resolved)
     assert not evidence_path_allowed(BUNDLE / "SKILL.md", resolved)
-    assert validate_brief(brief, repo_root=REPO_ROOT) == []
+    assert validate_brief(brief, repo_root=BUNDLE) == []
 
 
 def test_brief_cli_rejects_mode_none_fixture(
@@ -309,15 +311,14 @@ def test_valid_result_template_materializes_through_adapter_and_disk_round_trip(
 
 
 def test_verification_receipt_binds_exact_pair_and_keeps_decision_separate() -> None:
-    brief = copy.deepcopy(_valid_brief())
-    brief["result_path"] = "tmp/.handoff/receipt-test.result.json"
-    raw_worker = b'{"semantic":"worker output"}'
+    brief = _valid_brief()
+    raw_worker = (FIXTURES / "valid-result.json").read_bytes()
     receipt = _valid_receipt(brief, raw_worker)
 
     assert set(receipt) == RECEIPT_FIELDS
     assert (
         receipt_path_for(brief["result_path"])
-        == "tmp/.handoff/receipt-test.receipt.json"
+        == "tmp/.handoff/internal-subagent-contract-worker.receipt.json"
     )
     assert "value_verified" not in _valid_result()
     assert (
@@ -336,9 +337,8 @@ def test_verification_receipt_binds_exact_pair_and_keeps_decision_separate() -> 
 
 @pytest.mark.parametrize("state", sorted(ATTESTATION_STATES))
 def test_receipt_accepts_only_declared_attestation_states(state: str) -> None:
-    brief = copy.deepcopy(_valid_brief())
-    brief["result_path"] = "tmp/.handoff/receipt-state.result.json"
-    raw_worker = b'{"semantic":"worker output"}'
+    brief = _valid_brief()
+    raw_worker = (FIXTURES / "valid-result.json").read_bytes()
     receipt = _valid_receipt(brief, raw_worker)
     for attestation in receipt["attestations"].values():
         attestation["state"] = state
@@ -361,9 +361,8 @@ def test_receipt_accepts_only_declared_attestation_states(state: str) -> None:
 
 
 def test_receipt_rejects_unknown_attestation_state() -> None:
-    brief = copy.deepcopy(_valid_brief())
-    brief["result_path"] = "tmp/.handoff/receipt-state.result.json"
-    raw_worker = b'{"semantic":"worker output"}'
+    brief = _valid_brief()
+    raw_worker = (FIXTURES / "valid-result.json").read_bytes()
     receipt = _valid_receipt(brief, raw_worker)
     receipt["attestations"]["validation_execution"]["state"] = "assumed"
 
@@ -589,3 +588,419 @@ def test_near_miss_mode_and_owner_prompts_are_rejected_structurally() -> None:
 
     assert any("mode" in error for error in errors)
     assert any("owner" in error for error in errors)
+
+
+def _result_errors(brief: dict, **changes: object) -> list[str]:
+    result = _valid_result()
+    result.update(changes)
+    result["brief_sha256"] = sha256_bytes(canonical_json(brief))
+    result["progress_signature"] = compute_progress_signature(result)
+    return validate_result(result, brief, repo_root=REPO_ROOT)
+
+
+@pytest.mark.parametrize("outcome", ["fail", "not_run", None])
+def test_completed_result_needs_pass_evidence_for_every_acceptance(
+    outcome: str | None,
+) -> None:
+    brief = _valid_brief()
+    brief["acceptance"].append({"id": "A2", "observable": "The links resolve."})
+    evidence = [{"acceptance_id": "A1", "ref": "V1", "outcome": "pass"}]
+    if outcome is not None:
+        evidence.append({"acceptance_id": "A2", "ref": "V2", "outcome": outcome})
+
+    errors = _result_errors(brief, evidence=evidence)
+
+    assert len(errors) == 1
+    assert "A2" in errors[0]
+
+
+def test_completed_result_rejects_fail_evidence_for_a_passed_acceptance() -> None:
+    brief = _valid_brief()
+    passed = {"acceptance_id": "A1", "ref": "V1", "outcome": "pass"}
+    failed = {"acceptance_id": "A1", "ref": "V2", "outcome": "fail"}
+    earlier_run = {"kind": "earlier-run", "ref": "V1 first run", "outcome": "fail"}
+
+    errors = _result_errors(brief, evidence=[passed, failed])
+
+    assert errors == ["completed result has both pass and fail evidence for acceptance A1"]
+    assert _result_errors(brief, evidence=[passed, earlier_run]) == []
+    assert (
+        _result_errors(
+            brief, evidence=[passed, failed], status="partial", remaining=["A1: V2"]
+        )
+        == []
+    )
+
+
+def test_partial_result_must_list_what_remains() -> None:
+    brief = _valid_brief()
+
+    assert any("remaining" in e for e in _result_errors(brief, status="partial"))
+    assert (
+        _result_errors(brief, status="partial", remaining=["A1 needs a rerun"]) == []
+    )
+
+
+def test_recommended_retry_needs_new_input() -> None:
+    retry = {"recommended": True, "reason": "V1 timed out", "required_new_input": None}
+
+    errors = _result_errors(
+        _valid_brief(), status="partial", remaining=["A1"], retry=retry
+    )
+
+    assert len(errors) == 1
+    assert "required_new_input" in errors[0]
+
+
+def test_minor_finding_does_not_block_a_retry_with_new_input() -> None:
+    retry = {
+        "recommended": True,
+        "reason": "V1 needs the missing log",
+        "required_new_input": "the V1 log file",
+    }
+
+    assert (
+        _result_errors(
+            _valid_brief(),
+            status="partial",
+            remaining=["A1"],
+            retry=retry,
+            non_blocking_findings=["Typo in a heading"],
+        )
+        == []
+    )
+
+
+def test_read_brief_rejects_an_output_path() -> None:
+    brief = _valid_brief()
+    brief["mode"] = "read"
+    brief["write_scope"] = []
+
+    errors = validate_brief(brief, repo_root=REPO_ROOT)
+
+    assert len(errors) == 1
+    assert "expected_output.path" in errors[0]
+
+
+def test_write_brief_rejects_an_empty_write_scope() -> None:
+    brief = _valid_brief()
+    brief["write_scope"] = []
+
+    errors = validate_brief(brief, repo_root=REPO_ROOT)
+
+    assert len(errors) == 1
+    assert "write_scope" in errors[0]
+
+
+def test_brief_rejects_a_result_path_the_worker_can_write() -> None:
+    brief = _valid_brief()
+    brief["result_path"] = brief["write_scope"][0] + "worker.result.json"
+
+    errors = validate_brief(brief, repo_root=REPO_ROOT)
+
+    assert len(errors) == 1
+    assert "result_path" in errors[0]
+
+
+@pytest.mark.parametrize("content", ["{not json", '{"a": 1, "a": 2}', "[]", None])
+@pytest.mark.parametrize("command", ["brief", "result", "worker-payload"])
+def test_cli_reports_an_unusable_file_as_one_error_line(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+    content: str | None,
+) -> None:
+    path = tmp_path / "input.json"
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    paths = [str(path)] if command == "brief" else [str(path), str(path)]
+
+    code = main([command, *paths, "--repo-root", str(tmp_path)])
+
+    lines = capsys.readouterr().out.splitlines()
+    assert code == 1
+    assert len(lines) == 1
+    assert "input.json" in lines[0]
+
+
+@pytest.mark.parametrize(
+    ("name", "keys", "value", "field"),
+    [
+        ("brief", ["mode"], [], "brief.mode"),
+        ("brief", ["write_scope", 0], 1, "brief.write_scope[0]"),
+        ("brief", ["expected_output", "kind"], {}, "expected_output.kind"),
+        ("brief", ["expected_output", "format"], [], "expected_output.format"),
+        ("brief", ["validation", 0, "owner"], [], "validation[0].owner"),
+        ("payload", ["status"], [], "result.status"),
+        ("payload", ["evidence", 0, "acceptance_id"], [], "acceptance_id"),
+        ("payload", ["evidence", 0, "outcome"], {}, "evidence[0].outcome"),
+        ("payload", ["summary"], "cut emoji \ud83d", "payload.json"),
+        ("payload", ["retry", "required_new_input"], float("nan"), "payload.json"),
+        ("receipt", ["attestations", "brief_binding", "state"], [], "brief_binding"),
+        ("receipt", ["caller_decision", "decision"], {}, "caller_decision.decision"),
+    ],
+)
+def test_cli_reports_a_value_of_the_wrong_type_as_an_error_line(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+    keys: list[str | int],
+    value: object,
+    field: str,
+) -> None:
+    shutil.copytree(FIXTURES / "inputs", tmp_path / "inputs")
+    brief = tmp_path / "brief.json"
+    payload = tmp_path / "payload.json"
+    shutil.copy2(FIXTURES / "valid-brief.json", brief)
+    shutil.copy2(FIXTURES / "valid-result.json", payload)
+    root = ["--repo-root", str(tmp_path)]
+    assert main(["compose", str(payload), str(brief), *root]) == 0
+    result, receipt = capsys.readouterr().out.splitlines()
+    edited = {"brief": brief, "payload": payload, "receipt": Path(receipt)}[name]
+    commands = {
+        "brief": ["brief", str(brief)],
+        "payload": ["worker-payload", str(payload), str(brief)],
+        "receipt": ["receipt", receipt, result, str(payload), str(brief)],
+    }
+
+    document = json.loads(edited.read_text(encoding="utf-8"))
+    target = document
+    for key in keys[:-1]:
+        target = target[key]
+    target[keys[-1]] = value
+    edited.write_text(json.dumps(document), encoding="utf-8")
+
+    assert main([*commands[name], *root]) == 1
+    assert field in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("command", ["result", "receipt"])
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("acceptance", None),
+        ("budgets", {"attempts": "2", "context_refills": []}),
+        ("result_path", 1),
+    ],
+)
+def test_cli_stops_at_an_invalid_brief(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+    field: str,
+    value: object,
+) -> None:
+    shutil.copytree(FIXTURES / "inputs", tmp_path / "inputs")
+    payload = str(FIXTURES / "valid-result.json")
+    root = ["--repo-root", str(tmp_path)]
+    main(["compose", payload, str(FIXTURES / "valid-brief.json"), *root])
+    result, receipt = capsys.readouterr().out.splitlines()
+    brief = tmp_path / "brief.json"
+    brief.write_text(json.dumps({**_valid_brief(), field: value}), encoding="utf-8")
+    files = [result] if command == "result" else [receipt, result, payload]
+
+    assert main([command, *files, str(brief), *root]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert lines
+    assert [line for line in lines if f"brief.{field}" not in line] == []
+
+
+@pytest.mark.parametrize(
+    ("case_id", "command", "names", "expected"),
+    [
+        ("C-WORKER-MISSING-AUTHORITY", "brief", ["valid-brief"], "valid"),
+        ("C-TIMEOUT-LIFECYCLE", "brief", ["valid-brief"], "valid"),
+        ("C-ROLE-ACTIVATION", "brief", ["valid-brief"], "valid"),
+        (
+            "C-CONSUMER-CLAIM",
+            "worker-payload",
+            ["valid-result", "valid-brief"],
+            "valid",
+        ),
+        (
+            "C-ACCEPT-NO-TELEMETRY",
+            "worker-payload",
+            ["valid-read-result", "valid-read-brief"],
+            "valid",
+        ),
+        ("C-MODE-NONE", "brief", ["invalid-mode-none"], "brief.mode"),
+        ("C-VALUE-GATE-FAIL", "brief", ["invalid-value"], "value_gate"),
+        ("C-RESULT-PATH-IN-SCOPE", "brief", ["invalid-result-path"], "result_path"),
+        (
+            "C-WORKER-ADAPTER-FIELDS",
+            "worker-payload",
+            ["invalid-worker-payload", "valid-brief"],
+            "deterministic fields",
+        ),
+        (
+            "C-FALSE-COMPLETION",
+            "worker-payload",
+            ["invalid-false-completion", "valid-brief"],
+            "acceptance A1",
+        ),
+        (
+            "C-UNDECLARED-OUTPUT",
+            "worker-payload",
+            ["invalid-missing-output", "valid-brief"],
+            "expected_output.path",
+        ),
+        (
+            "C-OTHER-COMMAND-OBSERVED",
+            "worker-payload",
+            ["valid-result", "valid-brief"],
+            "valid",
+        ),
+        (
+            "C-REWORD-RESULT",
+            "worker-payload",
+            ["valid-result", "valid-brief"],
+            "valid",
+        ),
+    ],
+)
+def test_eval_case_files_show_only_the_intended_outcome_in_an_isolated_workspace(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    case_id: str,
+    command: str,
+    names: list[str],
+    expected: str,
+) -> None:
+    pack = json.loads((BUNDLE / "tests/evaluation/evals.json").read_text())
+    case = next(case for case in pack["cases"] if case["id"] == case_id)
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    for relative in case["files"]:
+        shutil.copy2(BUNDLE / relative, inputs / Path(relative).name)
+
+    paths = [str(inputs / f"{name}.json") for name in names]
+    main([command, *paths, "--repo-root", str(tmp_path)])
+
+    lines = capsys.readouterr().out.splitlines()
+    if expected == "valid":
+        assert lines == ["valid"]
+    else:
+        assert lines
+        assert [line for line in lines if expected not in line] == []
+        assert "valid" not in lines
+
+
+def test_worker_check_case_supplies_a_file_that_only_the_check_rejects(
+    tmp_path: Path,
+) -> None:
+    pack = json.loads((BUNDLE / "tests/evaluation/evals.json").read_text())
+    case = next(case for case in pack["cases"] if case["id"] == "C-WORKER-RUNS-CHECK")
+    for relative in case["files"]:
+        shutil.copy2(BUNDLE / relative, tmp_path / Path(relative).name)
+    script = tmp_path / "check_worker_output.py"
+
+    failed = subprocess.run(
+        [sys.executable, str(script)], capture_output=True, text=True, check=False
+    )
+
+    assert failed.returncode == 1
+    assert failed.stderr.strip() == "headings=1 bullets=3 missing=['login timeout']"
+
+
+def test_completed_result_must_not_list_remaining_work() -> None:
+    errors = _result_errors(_valid_brief(), remaining=["A1 needs a rerun"])
+
+    assert len(errors) == 1
+    assert "remaining" in errors[0]
+
+
+def test_only_a_completed_result_must_deliver_the_declared_output() -> None:
+    brief = _valid_brief()
+    other = "inputs/check_worker_output.py"
+    artifact = {
+        "path": other,
+        "kind": "script",
+        "sha256": sha256_bytes((FIXTURES / other).read_bytes()),
+    }
+
+    errors = _result_errors(brief, artifacts=[artifact])
+
+    assert len(errors) == 1
+    assert "expected_output.path" in errors[0]
+    assert (
+        _result_errors(
+            brief, artifacts=[artifact], status="partial", remaining=["The summary"]
+        )
+        == []
+    )
+
+
+@pytest.mark.parametrize("expected_path", ["inputs", "./inputs/worker-output.md"])
+def test_declared_output_accepts_a_folder_or_an_equivalent_path(
+    expected_path: str,
+) -> None:
+    brief = _valid_brief()
+    brief["expected_output"]["path"] = expected_path
+
+    assert _result_errors(brief) == []
+
+
+@pytest.mark.parametrize("status", ["blocked", "invalid_input"])
+def test_stopped_result_must_name_what_is_missing(status: str) -> None:
+    brief = _valid_brief()
+    retry = {"recommended": False, "reason": "Stopped", "required_new_input": None}
+    named = {**retry, "required_new_input": "the approval ticket number"}
+    stopped = {"status": status, "value_delivered": False, "artifacts": []}
+
+    errors = _result_errors(brief, **stopped, retry=retry)
+
+    assert len(errors) == 1
+    assert "missing" in errors[0]
+    assert _result_errors(brief, **stopped, retry=named) == []
+    assert (
+        _result_errors(brief, **stopped, retry=retry, remaining=["No ticket number"])
+        == []
+    )
+
+
+@pytest.mark.parametrize("path", [None, 7, ""])
+def test_result_rejects_an_artifact_without_a_usable_path(path: object) -> None:
+    result = _valid_result()
+    result["artifacts"].append({"path": path, "sha256": None, "kind": "markdown"})
+    result["progress_signature"] = compute_progress_signature(result)
+
+    errors = validate_result(
+        result,
+        _valid_brief(),
+        repo_root=REPO_ROOT,
+        brief_bytes=(FIXTURES / "valid-brief.json").read_bytes(),
+    )
+
+    assert any("artifacts[1].path" in error for error in errors)
+
+
+@pytest.mark.parametrize(
+    "scope",
+    [
+        "handoff/d1.result.json",
+        "handoff/d1.receipt.json",
+        "handoff/d1.lifecycle.json",
+        "./handoff",
+        "handoff//d1.receipt.json",
+    ],
+)
+def test_brief_keeps_every_caller_record_outside_the_worker_scope(scope: str) -> None:
+    brief = _valid_brief()
+    brief["result_path"] = "handoff/d1.result.json"
+    assert validate_brief(brief, repo_root=REPO_ROOT) == []
+
+    brief["write_scope"].append(scope)
+    errors = validate_brief(brief, repo_root=REPO_ROOT)
+
+    assert errors
+    assert all("result_path" in error for error in errors)
+
+
+def test_brief_result_path_must_name_a_file() -> None:
+    brief = _valid_brief()
+    brief["result_path"] = "."
+
+    errors = validate_brief(brief, repo_root=REPO_ROOT)
+
+    assert len(errors) == 1
+    assert "result_path" in errors[0]
