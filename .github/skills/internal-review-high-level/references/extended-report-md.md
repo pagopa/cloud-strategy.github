@@ -64,7 +64,9 @@ fields, with independent severity and confidence. Each finding includes:
 - Verbatim snippet of 5-15 lines with its `path:line` anchor,
 - an example that shows the consequence,
 - the direction for closure and its limits,
-- sources, and the evidence status (`[documented]`, `[observed]`,
+- sources, and the evidence status (`direct observation` or
+  `supported inference`),
+- a label for each relationship it describes (`[documented]`, `[observed]`,
   `[proposed]`, or `[unknown]`).
 
 ### Notes and counter-validation

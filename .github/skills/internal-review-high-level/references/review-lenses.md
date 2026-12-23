@@ -1,7 +1,7 @@
 # Review Lenses
 
-Use this vocabulary to calibrate evidence, materiality, confidence, and the
-verdict. Keep observations, inferences, findings, and unknowns distinct.
+Use this vocabulary to calibrate evidence, materiality, and confidence. Keep
+observations, inferences, findings, and unknowns distinct.
 
 ## Evidence status
 
@@ -10,7 +10,8 @@ verdict. Keep observations, inferences, findings, and unknowns distinct.
 - `supported inference`: the fact is not stated directly, but the available
   evidence supports the conclusion.
 - `evidence gap`: the available evidence cannot establish or rule out the
-  concern. Keep the concern qualified until verification provides support.
+  concern. Keep the concern qualified until verification provides support. It
+  goes in the evidence gaps section, never in a finding.
 
 ## Evidence outcome
 
@@ -35,6 +36,11 @@ Severity describes the consequence if a supported concern remains unresolved:
 - `medium`: meaningful weakness or plausible regression.
 - `low`: limited clarity, maintainability, or validation weakness.
 
+Rate the consequence for the declared use of the artifact, not how certain or
+how visible the fact is. First ask whether the reader would decide or act
+differently because of the concern. If not, it is at most `low`: report it as a
+`low` finding or as a note.
+
 Do not assign severity to a purely speculative concern.
 
 ## Confidence
@@ -50,21 +56,9 @@ Do not emit a speculative concern as a material finding.
 
 ## Verdict
 
-- `REVIEW READY`: the available evidence supports suitability for the declared
-  use with no material unresolved concern.
-- `REVIEW READY WITH LIMITATIONS`: the artifact is suitable for the declared
-  use, but a visible, bounded limitation or non-decisive evidence gap remains.
-- `REVISION REQUIRED`: a supported material concern prevents suitability for
-  the declared use or breaks a material contract. This is a review finding,
-  not authorization to remediate.
-- `REVIEW INCONCLUSIVE`: evidence gaps prevent a reliable suitability
-  assessment and no supported finding already determines that revision is
-  required.
-
-Verdict and evidence outcome are independently reportable. When a supported
-blocking defect and a decisive evidence gap coexist, use `REVISION REQUIRED`
-when the defect blocks the declared use, retain `MATERIAL CONCERNS SUPPORTED`,
-and list the gap separately. These outcomes are not interchangeable.
+`SKILL.md` defines the four verdicts and their order. The verdict and the
+evidence outcome are reported independently. When a supported blocking defect
+and a decisive evidence gap coexist, list the gap separately.
 
 ## Recommendations
 

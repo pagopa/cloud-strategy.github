@@ -46,8 +46,8 @@ stable in the current report language:
 - 🎯 **<Why>:** why it matters for the verdict, one to two sentences.
 - 📍 **Location:** the affected artifact, section, transition, or mechanism,
   with a traceable anchor such as `path:line` or a section reference.
-- 🔬 **Evidence:** `direct observation`, `supported inference`, or
-  `evidence gap`, with the supporting anchor.
+- 🔬 **Evidence:** `direct observation` or `supported inference`, with the
+  supporting anchor.
 - 💥 **Consequence:** the effect on the declared use, affected transition, or
   accountability boundary.
 - ✅ **Expected verification:** the closure condition when closure is not
@@ -63,9 +63,9 @@ Rules:
 - Each field must be understandable without rereading the investigation:
   name the file, section, decision, or mechanism involved; never a cryptic ID
   alone.
-- Do not emit `Fix owner` in chat; route it to the caller-owned record when one
-  exists. Keep `Expected verification` visible whenever the finding is not
-  self-closing.
+- Do not name a `Fix owner` (who must apply the fix) in chat; put it in the
+  caller-owned record when one exists. Keep `Expected verification` visible
+  whenever the finding is not self-closing.
 - Keep residual risk beside the finding or evidence gap it qualifies.
 
 For a flow finding, `Location`, `Evidence`, `Consequence`, and `Expected

@@ -2,13 +2,14 @@
 
 This protocol is portable review guidance for the GitHub Actions contributor.
 It does not copy native `.github/instructions/` content and does not replace
-the declared review engine.
+the declared review engine. The caller is `internal-review-code`, which the
+envelope names as `parent`.
 
 ## Activation
 
 - When the target contains `.github/workflows/**`,
   `.github/actions/**/action.yml`, or `.github/actions/**/action.yaml`, the
-  caller may use this minimal envelope:
+  caller invokes `/internal-github-actions` directly with this minimal envelope:
 
   ```yaml
   role: domain-routing
@@ -17,11 +18,10 @@ the declared review engine.
   evidence: target and linked static evidence
   ```
 
-- The envelope fields are the caller-owned contract. The caller invokes
-  `/internal-github-actions` directly with this envelope. Because `parent`
-  names the caller, the contributor returns exactly the contributor record
-  schema defined here and never routes back to the parent. Invoke no
-  contributor for unrelated code.
+- The envelope fields are the caller-owned contract. Because `parent` names the
+  caller, the contributor returns exactly the contributor record schema defined
+  here and never routes back to the caller.
+- Invoke no contributor for unrelated code.
 
 ## Contributor record
 
@@ -59,8 +59,9 @@ declared review engine remains responsible for substantive review.
 
 ## Unavailable evidence
 
-If target, source, or declared review engine evidence is insufficient for a
-safe review, the wrapper returns `REVIEW BLOCKED`. If static review is possible
-but runtime capture is unavailable, preserve the local observations and record
-an explicit evidence gap; route live evidence to the operations owner as a
-separate follow-up.
+- The caller returns `REVIEW BLOCKED` only if the review preflight in its
+  `SKILL.md` cannot confirm the target or the declared review engine.
+- For any other gap, such as a linked source that cannot be read or missing
+  runtime capture, preserve the local observations, record an explicit evidence
+  gap, and continue the review.
+- Route live evidence to `/internal-github-platform` as a separate follow-up.

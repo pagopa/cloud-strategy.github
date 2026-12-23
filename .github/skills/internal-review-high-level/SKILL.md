@@ -25,8 +25,8 @@ The hard boundary is non-code, report-only assurance.
   authoring, and remediation are out of scope. When code or remediation is the
   primary request, state that the review is outside this boundary and identify
   the accepted non-code limit.
-- For GitHub Actions YAML and implementation correctness, route to
-  `/internal-review-code`.
+- For GitHub Actions YAML, implementation correctness, syntax, formatting, and
+  line-by-line code review, route to `/internal-review-code`.
 - Route live runner or rollout evidence to `/internal-github-platform` and PR
   state to `/internal-github-pr`.
 - For an interactive pre-action critical challenge of a plan, proposal,
@@ -54,13 +54,13 @@ Use one adaptive method for standalone targets and changes:
 
 1. Establish the review frame.
 2. Select only applicable profiles and local lenses that can change the
-   verdict for the declared use.
+   verdict for the declared use. Optional lenses per artifact class are in
+   [`references/analysis-dimensions.md`](references/analysis-dimensions.md).
 3. Build a Bounded Context Pack before judging: the contract surface the
    target exposes, 1-hop adjacencies (immediate consumers, examples, and
    defaults, plus test or mock reality versus runtime reality), and 5-15 line
    verbatim evidence anchors with `path:line`. Stop expanding at one hop unless
-   a decisive question requires more. Syntax, formatting, and line-by-line code
-   correctness stay with `/internal-review-code`.
+   a decisive question requires more.
 4. Inspect the target and immediate consumers or governing surfaces.
 5. Compare declared intent with the observed artifact.
 6. For a change, apply plan-to-change mapping and scope or governance drift
@@ -75,11 +75,9 @@ Use one adaptive method for standalone targets and changes:
     residual risk are clear. Formulate substantive recommendations when a
     proposal is in scope; keep the chat report concise.
 
-Use
-[`references/analysis-dimensions.md`](references/analysis-dimensions.md) for
-optional artifact-specific lenses and
-[`references/review-lenses.md`](references/review-lenses.md) for evidence
-status, calibration, and verdict terms.
+Before you rate the first finding, read
+[`references/review-lenses.md`](references/review-lenses.md) for the evidence
+status, severity, and confidence scales.
 
 ## Report
 
@@ -90,31 +88,50 @@ headings, findings, open questions, and next actions alike. The fixed title
 prefix `🛰️ Review High Level` and the verdict and evidence-outcome values stay
 unchanged; translate section headings. Keep the three finding field names
 stable per language (English: `Problem` / `Suggestion` / `Why`; Italian:
-`Problema` / `Suggerimento` / `Perché`); add a stable equivalent when a new
-language first appears. Write the text in Latin script and use emoji as
-structural markers: the title, verdict, section, severity, and field emoji
-defined in this skill and in
+`Problema` / `Suggerimento` / `Perché`). For another language, choose one
+translation per name and use it in the whole report. Write the text in Latin
+script and use emoji as structural markers: the title, verdict, section,
+severity, and field emoji defined in this skill and in
 [`references/report-layout.md`](references/report-layout.md) show how the
 report is organized. Keep that fixed set on every report and add no others.
 
 ### Verdict and evidence outcome
 
-The verdict must be exactly one of `REVIEW READY`,
-`REVIEW READY WITH LIMITATIONS`, `REVISION REQUIRED`, or
-`REVIEW INCONCLUSIVE`.
+The verdict must be exactly one of these values. Check them in this order and
+use the first that applies:
+
+1. `REVISION REQUIRED`: a supported material concern prevents suitability for
+   the declared use or breaks a material contract. This holds even when a
+   decisive evidence gap also exists. Proof that the artifact cites but
+   that was not supplied is a gap, not such a concern. This verdict does not
+   authorize remediation.
+2. `REVIEW INCONCLUSIVE`: evidence gaps prevent a reliable suitability
+   assessment.
+3. `REVIEW READY WITH LIMITATIONS`: the artifact is suitable, but a visible,
+   bounded limitation or a non-decisive evidence gap remains.
+4. `REVIEW READY`: the evidence supports suitability and no material concern is
+   unresolved.
+
+When proof is missing, make this check before you write `REVISION REQUIRED`:
+suppose that the proof arrives and confirms what the artifact claims. If the
+artifact would then be suitable for the declared use, the verdict is
+`REVIEW INCONCLUSIVE`. Keep the other findings in the report.
 
 The evidence outcome must be exactly one of `NO MATERIAL CONCERNS FOUND`,
 `MATERIAL CONCERNS SUPPORTED`, or `INSUFFICIENT EVIDENCE TO ASSESS`. Keep these
 values distinct. Use `MATERIAL CONCERNS SUPPORTED` when the review is
-adequately evidenced and at least one material finding is supported. A concern
-without enough support remains an evidence gap and does not become a finding.
+adequately evidenced and at least one material finding is supported. This also
+holds when a gap remains or when the finding does not require a revision. A
+concern without enough support remains an evidence gap and does not become a
+finding.
 
 ### Report order
 
 Lead with the review-specific verdict, then only the findings and evidence gaps
 that control the decision. Omit non-applicable sections instead of emitting
 boilerplate. Do not copy the reviewed artifact or use a generic cross-skill
-summary layout. Use exactly this compact order:
+summary layout. The headings below are in English: write each one in the chat
+language and keep its emoji. Use exactly this compact order:
 
 1. `# 🛰️ Review High Level: <target>`: the fixed title prefix
    `🛰️ Review High Level` differentiates this report from the critical-review
@@ -139,6 +156,16 @@ Each material finding keeps `Problem` / `Suggestion` / `Why`, independent
 severity and confidence, a location or evidence anchor, consequence, and
 `Expected verification` when closure is not obvious. Label relationships as
 `[documented]`, `[observed]`, `[proposed]`, or `[unknown]`.
+
+Before you write a finding, ask whether the concern would be settled by a
+document, annex, or test result that the artifact cites but that you did not
+receive. If yes, report it only as an evidence gap, without a severity.
+
+When two parts of the artifact contradict each other and no supplied source
+says which one is right, the finding is the conflict, not one of its sides.
+Suggest that the owner decides, and list both options under `❓ Open`, where you
+may mark one with `💡` as advice. A suggestion, expected verification, or next
+action must never assume one side.
 
 An absence is a finding only when its anchor names the searched scope, for
 example "no data-retention period in sections 2-5 or the glossary". Without

@@ -38,9 +38,8 @@ The `fixtures/actions-review-target/` scenario preserves the generic exact-two
 contract and adds an optional `required_conditional_loaded_skills` manifest
 field. When present, the sanitized run must provide the ordered
 `conditional_loaded_skills` list exactly. The merged Actions scenario expects
-the wrapper and Addy engine plus the ordered gateway and
-`internal-github-actions` contributor identities for workflow and
-composite-action surfaces, and records
+the wrapper and Addy engine plus the `internal-github-actions` contributor
+identity for workflow and composite-action surfaces, and records
 workflow-to-composite-to-script observations through explicit finding IDs.
 
 The scorer checks only structured run fields: contributor identity, finding

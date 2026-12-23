@@ -1,0 +1,15 @@
+domain: github-actions
+changed_contract_surfaces:
+  - "release.yml: tag trigger, test job, publish job that calls a reusable workflow"
+observations:
+  - "The publish job runs only after the test job succeeds."
+  - "Only the publish job has id-token: write."
+  - "Both uses: lines are pinned to a full commit SHA."
+probes:
+  - "What if the test job fails? needs: test stops the publish job."
+applicable_validations:
+  - "actionlint"
+compatibility_risks: []
+evidence_gaps:
+  - "publish.yml in example-org/platform-workflows cannot be read: the repository is private."
+  - "No run of this workflow was observed."
