@@ -45,10 +45,12 @@ export function removeArtifact(name) {
 
 ```javascript
 // Safer boundary: the command and arguments are separated from the shell.
+// The name cannot point outside the artifact folder.
 import { execFile } from "node:child_process";
 
 export function removeArtifact(name) {
-  return execFile("rm", ["-rf", `/srv/artifacts/${name}`]);
+  if (!/^[\w-][\w.-]*$/.test(name)) throw new Error("Invalid artifact name");
+  return execFile("rm", ["-rf", "--", `/srv/artifacts/${name}`]);
 }
 ```
 
@@ -56,23 +58,27 @@ export function removeArtifact(name) {
 
 ```javascript
 // Reportable: the request has no owner-controlled timeout or cancellation.
-export async function fetchUser(id) {
-  const response = await fetch(`/users/${id}`);
+export async function fetchUser(baseUrl, id) {
+  const response = await fetch(`${baseUrl}/users/${encodeURIComponent(id)}`);
   return response.json();
 }
 ```
 
 ```javascript
-// Bounded: the request is cancelled after the owned time budget.
-export async function fetchUser(id) {
+// Bounded: the request is cancelled after the time limit.
+// `return await` keeps the timer active until the body is read.
+// Assumption: the project sets no time limit, so this value needs confirmation.
+const USER_FETCH_TIMEOUT_MS = 5000;
+
+export async function fetchUser(baseUrl, id) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+  const timeout = setTimeout(() => controller.abort(), USER_FETCH_TIMEOUT_MS);
   try {
-    const response = await fetch(`/users/${id}`, {
+    const response = await fetch(`${baseUrl}/users/${encodeURIComponent(id)}`, {
       signal: controller.signal,
     });
     if (!response.ok) throw new Error(`User fetch failed: ${response.status}`);
-    return response.json();
+    return await response.json();
   } finally {
     clearTimeout(timeout);
   }

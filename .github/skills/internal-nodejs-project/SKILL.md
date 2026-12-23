@@ -5,6 +5,9 @@ description: Use when creating, modifying, reviewing, or refactoring Node.js or 
 
 # Internal Node.js Project
 
+Produce a Node.js or TypeScript application change or review, checked at the
+application boundary that changed.
+
 ## When to use
 
 - Create, modify, review, or refactor application behavior across services,
@@ -25,23 +28,30 @@ application change requires them.
 - Frontend design, Docker, workflows, and infrastructure; route them to their
   domain owners.
 
+## References
+
+- For the full mistake table, read
+  [`references/common-mistakes.md`](references/common-mistakes.md).
+- If you need a minimal module or test example, read
+  [`references/examples.md`](references/examples.md).
+
 ## Boundaries and errors
 
-- Keep machine-readable payloads stable and undecorated at data boundaries,
-  and keep human-friendly formatting at CLI or UI boundaries only.
-- Keep logs structured and do not mix log streams with stdout payloads
-  consumed by other tools.
+- Keep machine-readable payloads stable and undecorated at data boundaries.
+- Keep human-friendly formatting at CLI or UI boundaries only.
+- Keep logs structured. If other tools consume stdout as a payload, write logs
+  and progress messages to stderr, never to stdout.
 - Validate external input with schema checks at API and module boundaries
   before domain logic runs.
-- Classify operational failures at transport and infrastructure boundaries
-  and handle them through one central async error path instead of ad-hoc
+- Classify operational failures at transport and infrastructure boundaries.
+  Handle them through one central async error path instead of ad-hoc
   per-handler response logic.
 - Let programmer errors fail fast and stay visible.
 
 ## Application behavior
 
-- Keep framework wiring thin and move request-shaping logic out of transport
-  handlers when reuse or testing would improve.
+- Keep framework wiring thin. If reuse or testing would improve, move
+  request-shaping logic out of transport handlers.
 - Keep async boundaries explicit between transport handlers, domain modules,
   and infrastructure adapters.
 - Keep the event loop non-blocking; move CPU-heavy work to worker threads,
@@ -54,6 +64,9 @@ application change requires them.
 - Use concurrency primitives only when their dependency assumptions are clear.
 - Bound outbound work and clean up streams, timers, listeners, and other owned
   resources at the application boundary.
+- Take the time limit for outbound work from the project's configuration or its
+  existing clients. If neither sets one, propose a value, keep it in a named
+  constant or setting, and say in the report that the value is an assumption.
 
 ## Test design
 
@@ -67,10 +80,3 @@ application change requires them.
 
 - Run the repository-native tests and the closest configured validation for the
   changed application boundary.
-
-## References
-
-- [`references/common-mistakes.md`](references/common-mistakes.md): load for
-  the full mistake table.
-- [`references/examples.md`](references/examples.md): load when you need a
-  minimal module or test example.

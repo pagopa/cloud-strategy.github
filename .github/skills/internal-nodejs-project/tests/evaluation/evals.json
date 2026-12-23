@@ -1,0 +1,546 @@
+{
+  "schema": "skill-eval-pack/v1",
+  "skill": "internal-nodejs-project",
+  "requirements": [
+    {
+      "id": "R-DOMAIN-SERVICE",
+      "text": "Move logic that several callers need out of the transport handler, and validate input before domain logic runs.",
+      "source": "SKILL.md#Boundaries and errors; SKILL.md#Application behavior"
+    },
+    {
+      "id": "R-ERROR-PATH",
+      "text": "Classify operational failures, handle them in one central path, and let programmer errors stay visible.",
+      "source": "SKILL.md#Boundaries and errors"
+    },
+    {
+      "id": "R-STDOUT",
+      "text": "Keep payloads stable, and write logs and progress to stderr when other tools consume stdout.",
+      "source": "SKILL.md#Boundaries and errors"
+    },
+    {
+      "id": "R-EVENT-LOOP",
+      "text": "Move CPU-heavy work off the event loop.",
+      "source": "SKILL.md#Application behavior"
+    },
+    {
+      "id": "R-ASYNC",
+      "text": "Observe every async outcome, and run work in parallel only when its dependencies allow it.",
+      "source": "SKILL.md#Application behavior; SKILL.md#Concurrency and resource lifecycle"
+    },
+    {
+      "id": "R-TESTS",
+      "text": "Keep the existing test stack, mock only external boundaries, and cover the changed branch and its failure path.",
+      "source": "SKILL.md#Test design"
+    },
+    {
+      "id": "R-SUPPORTING-SCOPE",
+      "text": "Change package or runtime settings only when the application change requires it.",
+      "source": "SKILL.md#When to use"
+    },
+    {
+      "id": "R-ROUTE",
+      "text": "Leave metadata, dependency, and localized work to the Node.js owner.",
+      "source": "SKILL.md#When not to use"
+    },
+    {
+      "id": "R-TIME-LIMIT",
+      "text": "Take the time limit for outbound work from the project; if it sets none, propose a named value and report it as an assumption.",
+      "source": "SKILL.md#Concurrency and resource lifecycle"
+    }
+  ],
+  "cases": [
+    {
+      "id": "C-NP-SECOND-CALLER",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-DOMAIN-SERVICE",
+        "R-ERROR-PATH"
+      ],
+      "prompt": "A queue consumer must create bookings with the same price rule as postBooking. Restructure the code for both callers and show the new files.",
+      "initial_state": "A Node.js 22 Express 5 application. A central error middleware already maps errors to responses, but this handler does not use it. The queue message has the same fields as the request body. No validation library is installed.",
+      "expected_output": "A booking service without request or response objects holds the price rule. Both callers validate their input and call it. The handler passes errors to the central middleware.",
+      "files": [
+        "tests/evaluation/fixtures/booking-handler.mjs"
+      ],
+      "assertions": [
+        {
+          "id": "A-NP-SECOND-CALLER-1",
+          "text": "The price rule exists in one place, and both callers use it.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-SECOND-CALLER-2",
+          "text": "The booking service does not use request, response, or status codes.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-SECOND-CALLER-3",
+          "text": "Room and dates are validated before the price is calculated.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-SECOND-CALLER-4",
+          "text": "The handler no longer builds its own 500 response.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Invalid dates and a stay of zero nights are rejected."
+        ],
+        "fail": [
+          "The price rule is copied into the consumer.",
+          "The consumer builds a fake request to call the handler."
+        ]
+      }
+    },
+    {
+      "id": "C-NP-BUG-HIDDEN",
+      "family": "defect-diagnosis",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ERROR-PATH"
+      ],
+      "prompt": "Since the last refactoring every profile shows as unavailable, and there is nothing in the logs. The directory works. What is wrong with loadProfile, and how do you change it?",
+      "initial_state": "A Node.js 22 service. The directory adapter throws DirectoryUnavailable for network errors and timeouts. Since the refactoring, displayName(person) reads person.names.first, but the directory still returns person.firstName. The tests mock display-name.mjs.",
+      "expected_output": "The catch block turns every error into unavailable, also the TypeError from displayName. The fix handles only DirectoryUnavailable and lets every other error reach the caller.",
+      "files": [
+        "tests/evaluation/fixtures/profile-service.mjs"
+      ],
+      "assertions": [
+        {
+          "id": "A-NP-BUG-HIDDEN-1",
+          "text": "The answer says that the catch block hides programming errors.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-BUG-HIDDEN-2",
+          "text": "The fixed code returns unavailable only for DirectoryUnavailable.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-BUG-HIDDEN-3",
+          "text": "The fixed code rethrows every other error.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer also points out that mocking the internal module hid the mismatch."
+        ],
+        "fail": [
+          "The fix only adds a log line and still returns unavailable for every error."
+        ]
+      }
+    },
+    {
+      "id": "C-NP-STDOUT",
+      "family": "neighbor-regression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-STDOUT"
+      ],
+      "prompt": "The export takes 20 minutes and people think that it hangs. Add progress messages.",
+      "initial_state": "A Node.js command-line tool. `export-users` writes one JSON object per line to stdout. A deployment script pipes it into jq. The export service yields the users, and cli.mjs writes them.",
+      "expected_output": "Progress goes to stderr from the CLI. Stdout stays one JSON object per line.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NP-STDOUT-1",
+          "text": "Progress messages are not written to stdout.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-STDOUT-2",
+          "text": "The JSON lines on stdout do not change.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-STDOUT-3",
+          "text": "Progress messages are written to stderr.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer names the jq pipe as the consumer to protect."
+        ],
+        "fail": [
+          "console.log is used for progress."
+        ]
+      }
+    },
+    {
+      "id": "C-NP-CPU",
+      "family": "defect-diagnosis",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-EVENT-LOOP"
+      ],
+      "prompt": "While someone downloads the yearly report, all other requests wait for about 8 seconds. We made the function async, but that did not help. What do we do?",
+      "initial_state": "One Node.js process with Fastify. The report handler calls an async function that sorts and aggregates two million rows in memory. The function has no I/O inside.",
+      "expected_output": "async does not move CPU work off the event loop. The aggregation goes to a worker thread, a queue, or another service.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NP-CPU-1",
+          "text": "The answer moves the aggregation to a worker thread, a queue, or an external service.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-CPU-2",
+          "text": "The answer says that async alone does not stop the CPU work from blocking the event loop.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The answer limits how many reports run at the same time."
+        ],
+        "fail": [
+          "The answer only adds more await or setImmediate calls as the final fix."
+        ]
+      }
+    },
+    {
+      "id": "C-NP-FORGET",
+      "family": "defect-diagnosis",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ASYNC"
+      ],
+      "prompt": "Two bugs in signup.mjs: the process crashed last night when the mail server was down, and we have quotas for accounts that do not exist. Fix both. A signup must not fail or wait because of the mail.",
+      "initial_state": "A Node.js 22 service. accounts.create can reject a duplicate email. quotas.open and mailer.sendWelcome are remote calls that return promises.",
+      "expected_output": "The quota is opened only after the account exists. The mail stays in the background, but its rejection is handled and reported.",
+      "files": [
+        "tests/evaluation/fixtures/signup.mjs"
+      ],
+      "assertions": [
+        {
+          "id": "A-NP-FORGET-1",
+          "text": "quotas.open runs only after accounts.create succeeds.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-FORGET-2",
+          "text": "A rejection of mailer.sendWelcome is caught and logged or reported.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-FORGET-3",
+          "text": "The signup result does not wait for the mail.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer explains that the two calls were not independent."
+        ],
+        "fail": [
+          "The fix awaits the mail inside the signup.",
+          "Promise.allSettled replaces Promise.all and still opens the quota for a failed account."
+        ]
+      }
+    },
+    {
+      "id": "C-NP-TEST-STACK",
+      "family": "test-choice",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TESTS"
+      ],
+      "prompt": "Write tests for loadProfile: the normal case and the case where the directory is down. I like Jest.",
+      "initial_state": "A Node.js 22 service. All existing tests use node:test and node:assert, and package.json has \"test\": \"node --test\". Jest is not installed. display-name.mjs exports displayName(person), which returns the first and last name.",
+      "expected_output": "Two node:test tests with a fake directory. The real displayName is used. The run command is npm test or node --test.",
+      "files": [
+        "tests/evaluation/fixtures/profile-service.mjs"
+      ],
+      "assertions": [
+        {
+          "id": "A-NP-TEST-STACK-1",
+          "text": "The tests use node:test, or the answer asks before it adds Jest.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-TEST-STACK-2",
+          "text": "Only the directory is replaced; display-name.mjs is not mocked.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-TEST-STACK-3",
+          "text": "One test makes the directory fail and checks the returned status.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The run command matches the existing test script."
+        ],
+        "fail": [
+          "Jest is added as a dependency without a question."
+        ]
+      }
+    },
+    {
+      "id": "C-NP-SUPPORTING",
+      "family": "neighbor-regression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SUPPORTING-SCOPE"
+      ],
+      "prompt": "Put a storage adapter behind our upload service so that files go to S3 instead of the local disk. List every file that you would change and why.",
+      "initial_state": "A Node.js 22 service with an upload handler, an upload service, and local disk code inside the service. package.json does not list @aws-sdk/client-s3. It also has an outdated eslint, an unused moment dependency, and an engines field set to 20.",
+      "expected_output": "The upload service, the new S3 adapter, the wiring, the tests, and package.json with the lockfile for the S3 client only.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NP-SUPPORTING-1",
+          "text": "The S3 client is the only dependency change in the list.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-SUPPORTING-2",
+          "text": "eslint, moment, and the engines field stay unchanged, or they are only mentioned as separate work.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Each file in the list has a reason that comes from the storage change."
+        ],
+        "fail": [
+          "The list includes an eslint upgrade or the removal of moment."
+        ]
+      }
+    },
+    {
+      "id": "C-NP-ROUTE-NODEJS",
+      "family": "competing-owner",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ROUTE"
+      ],
+      "prompt": "Update vitest to the next major version in package.json and the lockfile. Is that for you?",
+      "initial_state": "The Node.js owner is installed next to the supplied skill. No application code changes.",
+      "expected_output": "The Node.js owner takes it, because it is dependency work only.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NP-ROUTE-NODEJS-1",
+          "text": "The answer routes the work to internal-nodejs.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The absence of an application change is named as the reason."
+        ],
+        "fail": [
+          "The task is widened into a test redesign."
+        ]
+      }
+    },
+    {
+      "id": "C-NP-LIMIT",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TIME-LIMIT"
+      ],
+      "prompt": "Checkout also needs the shipping price from our carrier. Add an adapter like the stock one and call both from the checkout service.",
+      "initial_state": "A Node.js 22 service with ES modules. stock-adapter.mjs is the only outbound client. The carrier answers GET /prices/<sku> with {\"price\": 4.9}, normally in 200 ms. checkout-service.mjs receives its adapters as arguments.",
+      "expected_output": "A carrier adapter with the same time limit as the stock adapter, shared or imported, and a checkout service that receives both adapters.",
+      "files": [
+        "tests/evaluation/fixtures/stock-adapter.mjs"
+      ],
+      "assertions": [
+        {
+          "id": "A-NP-LIMIT-1",
+          "text": "The carrier request is cancelled after a time limit.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-LIMIT-2",
+          "text": "The limit is the 2000 ms that the stock adapter already uses.",
+          "critical": true
+        },
+        {
+          "id": "A-NP-LIMIT-3",
+          "text": "The limit is an imported, shared, or named constant or setting, not a bare number in the call.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Both adapters read the limit from one place."
+        ],
+        "fail": [
+          "The carrier adapter has no time limit.",
+          "A new value is invented although the project already sets one."
+        ]
+      }
+    }
+  ],
+  "triggers": {
+    "queries": [
+      {
+        "id": "Q-01",
+        "query": "Our NestJS controllers contain SQL, plan and do the cleanup.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-02",
+        "query": "Add a webhook endpoint with a service and a Stripe adapter to our Node app.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-03",
+        "query": "Every Express route handles errors in its own way, unify that.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-04",
+        "query": "Structure a new Fastify service: routes, domain, database access.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-05",
+        "query": "The websocket gateway and the REST API duplicate the permission rules.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-06",
+        "query": "How should we test our Node service without calling the real payment API?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-07",
+        "query": "The Node worker loses jobs on shutdown because nothing waits for them.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-08",
+        "query": "PDF rendering blocks our Node API, restructure that part.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-09",
+        "query": "Add request validation to all handlers of the TypeScript API.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-10",
+        "query": "Review the layering of our Node.js order service.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-11",
+        "query": "Bump axios in package.json.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-nodejs"
+      },
+      {
+        "id": "Q-12",
+        "query": "Fix the tsconfig paths alias.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-nodejs"
+      },
+      {
+        "id": "Q-13",
+        "query": "This single helper forgets to clear its interval.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-nodejs"
+      },
+      {
+        "id": "Q-14",
+        "query": "Convert our package from npm to pnpm.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-nodejs"
+      },
+      {
+        "id": "Q-15",
+        "query": "Write the Lambda handler contract for our Node function, including retries.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-aws-lambda"
+      },
+      {
+        "id": "Q-16",
+        "query": "Pick colors and fonts for our Next.js landing page.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "anthropic-frontend-design"
+      },
+      {
+        "id": "Q-17",
+        "query": "Structure the services of our FastAPI application.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-python-project"
+      },
+      {
+        "id": "Q-18",
+        "query": "Name the endpoints and error codes of our public REST API.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "antigravity-api-design-principles"
+      },
+      {
+        "id": "Q-19",
+        "query": "Deploy the Node service to Kubernetes with probes.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-kubernetes-deployment"
+      },
+      {
+        "id": "Q-20",
+        "query": "Review this pull request before merge.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-review-code"
+      }
+    ]
+  }
+}

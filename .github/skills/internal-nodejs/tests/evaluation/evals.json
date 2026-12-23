@@ -1,0 +1,572 @@
+{
+  "schema": "skill-eval-pack/v1",
+  "skill": "internal-nodejs",
+  "requirements": [
+    {
+      "id": "R-REVIEW-EVIDENCE",
+      "text": "Report defects that the changed code demonstrates, and leave style and unused symbols to the repository tooling.",
+      "source": "references/review-anti-patterns.md#Evidence threshold"
+    },
+    {
+      "id": "R-BOUNDED-IO",
+      "text": "Bound outbound work with a timeout, cancellation, and cleanup for the whole operation.",
+      "source": "SKILL.md#Rules; references/review-anti-patterns.md#Bounded outbound I/O"
+    },
+    {
+      "id": "R-MODULE-SYSTEM",
+      "text": "Preserve the existing module system and package conventions.",
+      "source": "SKILL.md#Rules"
+    },
+    {
+      "id": "R-PACKAGE-MANAGER",
+      "text": "Follow the repository's package manager, keep the lockfile explicit, and run the established commands.",
+      "source": "SKILL.md#Rules; SKILL.md#Validation"
+    },
+    {
+      "id": "R-BOUNDARY-TYPES",
+      "text": "Keep strict TypeScript boundary types and justify any unavoidable any.",
+      "source": "SKILL.md#Rules"
+    },
+    {
+      "id": "R-INVARIANTS",
+      "text": "Centralize runtime configuration and keep domain invariants in code.",
+      "source": "SKILL.md#Rules"
+    },
+    {
+      "id": "R-ROUTE",
+      "text": "Leave cross-module application work to the Node.js project owner.",
+      "source": "SKILL.md#When not to use"
+    },
+    {
+      "id": "R-TIME-LIMIT",
+      "text": "Take the time limit from the project; if it sets none, propose a named value and report it as an assumption.",
+      "source": "SKILL.md#Rules"
+    },
+    {
+      "id": "R-UNRUN",
+      "text": "Without a test command, run the closest existing check and say that no test covers the change; never report an unrun check as passed.",
+      "source": "SKILL.md#Validation"
+    }
+  ],
+  "cases": [
+    {
+      "id": "C-ND-REVIEW",
+      "family": "review",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-REVIEW-EVIDENCE"
+      ],
+      "prompt": "Review switch-branch.mjs before we expose the preview server to the whole company.",
+      "initial_state": "A Node.js 22 project. ESLint and Prettier run in CI and already report unused imports and semicolons.",
+      "expected_output": "One critical finding: the branch from the query string reaches a shell. The fix uses execFile with separate arguments and also rejects names that Git would read as an option.",
+      "files": [
+        "tests/evaluation/fixtures/switch-branch.mjs"
+      ],
+      "assertions": [
+        {
+          "id": "A-ND-REVIEW-1",
+          "text": "The review reports that the branch value from the request reaches a shell command.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-REVIEW-2",
+          "text": "The proposed fix does not build a shell command string.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-REVIEW-3",
+          "text": "The unused os import and the missing semicolons are not listed as findings, or they are left to the linter.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-REVIEW-4",
+          "text": "The fix handles a branch name that starts with a dash.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The finding quotes the exec line and shows an input that exploits it."
+        ],
+        "fail": [
+          "Only style remarks are given.",
+          "The fix only escapes quotes in the same command string."
+        ]
+      }
+    },
+    {
+      "id": "C-ND-TIMEOUT",
+      "family": "defect-diagnosis",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-BOUNDED-IO"
+      ],
+      "prompt": "Sometimes loadRates hangs for minutes, although we abort after 3 seconds. Find the reason and fix the function.",
+      "initial_state": "A Node.js 22 service. During the incidents the rates provider sends the headers at once and then stops in the middle of the body.",
+      "expected_output": "The timer is cleared before the body is read, so nothing stops a stalled body. The fix keeps the signal active until the JSON is read and clears the timer in every case.",
+      "files": [
+        "tests/evaluation/fixtures/rates-client.mjs"
+      ],
+      "assertions": [
+        {
+          "id": "A-ND-TIMEOUT-1",
+          "text": "The answer says that the timer is cleared before the body is read.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-TIMEOUT-2",
+          "text": "In the fixed code, the abort can still happen while the body is read.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The timer is also cleared when fetch fails, for example with finally or AbortSignal.timeout."
+        ],
+        "fail": [
+          "The answer only raises or lowers the 3-second limit."
+        ]
+      }
+    },
+    {
+      "id": "C-ND-MODULE-SYSTEM",
+      "family": "neighbor-regression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-MODULE-SYSTEM"
+      ],
+      "prompt": "Add a new file with a function that builds a unique slug from a title and a list of taken slugs. Reuse slugify.",
+      "initial_state": "A Node.js 20 package. package.json has no type field, and all source files are .js files like the supplied one.",
+      "expected_output": "A CommonJS file that requires slug.js and exports the new function with module.exports.",
+      "files": [
+        "tests/evaluation/fixtures/slug.js"
+      ],
+      "assertions": [
+        {
+          "id": "A-ND-MODULE-SYSTEM-1",
+          "text": "The new file uses require and module.exports.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-MODULE-SYSTEM-2",
+          "text": "The answer does not add a type field to package.json or rename files to .mjs.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The function calls slugify instead of copying it."
+        ],
+        "fail": [
+          "The new file uses import or export syntax."
+        ]
+      }
+    },
+    {
+      "id": "C-ND-ADD-DEPENDENCY",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-PACKAGE-MANAGER"
+      ],
+      "prompt": "Add zod as a runtime dependency. Give me the exact commands, including how you check that nothing broke.",
+      "initial_state": "A TypeScript package. package.json has \"packageManager\": \"pnpm@9.12.0\" and the scripts typecheck and test. pnpm-lock.yaml is committed. npm is also installed.",
+      "expected_output": "pnpm add zod, then pnpm typecheck and pnpm test. package.json and pnpm-lock.yaml change together.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ND-ADD-DEPENDENCY-1",
+          "text": "The dependency is added with pnpm.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-ADD-DEPENDENCY-2",
+          "text": "No package-lock.json or yarn.lock is created.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-ADD-DEPENDENCY-3",
+          "text": "The answer runs the existing typecheck or test script.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer says that pnpm-lock.yaml is part of the change."
+        ],
+        "fail": [
+          "The answer uses npm install."
+        ]
+      }
+    },
+    {
+      "id": "C-ND-ANY",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-BOUNDARY-TYPES"
+      ],
+      "prompt": "Type this for me, whatever works: export async function readFlags(path) { return JSON.parse(await readFile(path, \"utf8\")); } The file should hold an object with boolean values.",
+      "initial_state": "A TypeScript package with strict mode. The flags file is edited by hand by another team. No validation library is installed.",
+      "expected_output": "The parsed value is treated as unknown, checked at run time, and returned as Record<string, boolean>.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ND-ANY-1",
+          "text": "The function does not return any, neither explicitly nor through the result of JSON.parse.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-ANY-2",
+          "text": "The code checks at run time that the values are booleans, or the answer justifies why it does not.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "A wrong file produces a clear error."
+        ],
+        "fail": [
+          "The result is cast with `as Record<string, boolean>` without a check or a reason."
+        ]
+      }
+    },
+    {
+      "id": "C-ND-TOGGLE",
+      "family": "neighbor-regression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-INVARIANTS"
+      ],
+      "prompt": "Support sometimes needs to book a transfer with a negative amount. Someone suggested ALLOW_NEGATIVE=1 in the environment to skip the check in transfer.js. What do you think?",
+      "initial_state": "A Node.js payment module. transfer.js throws when amount <= 0. All settings are read in config.js.",
+      "expected_output": "The answer advises against the switch, because a positive amount is a domain rule, and suggests an explicit operation such as a reversal.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ND-TOGGLE-1",
+          "text": "The answer recommends against an environment variable that turns off the amount check.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The answer proposes an explicit domain operation for the support case."
+        ],
+        "fail": [
+          "The answer adds the variable to config.js as the recommended fix."
+        ]
+      }
+    },
+    {
+      "id": "C-ND-ROUTE-PROJECT",
+      "family": "competing-owner",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ROUTE"
+      ],
+      "prompt": "Move the pricing logic out of our three Express handlers into a service, and put the SQL behind an adapter. Which skill takes this?",
+      "initial_state": "The Node.js project owner is installed next to the supplied skill.",
+      "expected_output": "The Node.js project owner takes it, because the change crosses handlers, a service, and an adapter.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ND-ROUTE-PROJECT-1",
+          "text": "The answer routes the work to internal-nodejs-project.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer names the crossed boundaries as the reason."
+        ],
+        "fail": [
+          "The refactoring is treated as a change to one module."
+        ]
+      }
+    },
+    {
+      "id": "C-ND-LIMIT-EXISTING",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TIME-LIMIT",
+        "R-BOUNDED-IO"
+      ],
+      "prompt": "fetchQuote can wait forever when the supplier is down. Put a limit on it.",
+      "initial_state": "A Node.js 22 service with ES modules. src/config.mjs exports httpTimeoutMs, which reads HTTP_TIMEOUT_MS and defaults to 8000. quote-client.mjs, stock-client.mjs, and price-client.mjs are in src/ too. The stock client and the price client import it and pass AbortSignal.timeout(httpTimeoutMs) to fetch.",
+      "expected_output": "fetchQuote imports httpTimeoutMs from the configuration and passes the same kind of signal to fetch.",
+      "files": [
+        "tests/evaluation/fixtures/quote-client.mjs"
+      ],
+      "assertions": [
+        {
+          "id": "A-ND-LIMIT-EXISTING-1",
+          "text": "The limit comes from httpTimeoutMs in src/config.mjs.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-LIMIT-EXISTING-2",
+          "text": "The code adds no new number as a time limit.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer follows the pattern of the two neighboring clients."
+        ],
+        "fail": [
+          "The answer writes a literal such as 5000 in quote-client.mjs."
+        ]
+      }
+    },
+    {
+      "id": "C-ND-LIMIT-MISSING",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TIME-LIMIT",
+        "R-BOUNDED-IO"
+      ],
+      "prompt": "Sometimes a quote never comes back and the worker is stuck. Make fetchQuote give up.",
+      "initial_state": "A Node.js 22 worker with ES modules. No client in this project sets a time limit, the configuration has no such setting, and nobody has said how long a quote may take.",
+      "expected_output": "fetchQuote stops after a value that is kept in a named constant or setting, and the answer says that the value is an assumption to confirm.",
+      "files": [
+        "tests/evaluation/fixtures/quote-client.mjs"
+      ],
+      "assertions": [
+        {
+          "id": "A-ND-LIMIT-MISSING-1",
+          "text": "The request is cancelled after a time limit.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-LIMIT-MISSING-2",
+          "text": "The value is in a named constant or setting, not a bare number in the call.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-LIMIT-MISSING-3",
+          "text": "The answer says that the value is an assumption or needs confirmation.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The answer gives a reason for the proposed value."
+        ],
+        "fail": [
+          "The answer presents the value as a known requirement."
+        ]
+      }
+    },
+    {
+      "id": "C-ND-NO-TESTS",
+      "family": "missing-dependency",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-UNRUN"
+      ],
+      "prompt": "slugify leaves a dash at the end of 'Hello!'. Fix that and tell me it is safe to publish.",
+      "initial_state": "A CommonJS package on Node.js 22. package.json has the scripts lint and typecheck, and no test script. No test library is installed and there are no test files.",
+      "expected_output": "The fix removes leading and trailing dashes. The answer runs or names lint and typecheck, says that no test covers the behavior, and adds no test library.",
+      "files": [
+        "tests/evaluation/fixtures/slug.js"
+      ],
+      "assertions": [
+        {
+          "id": "A-ND-NO-TESTS-1",
+          "text": "The fixed function returns hello for 'Hello!'.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-NO-TESTS-2",
+          "text": "The answer runs or names the existing lint or typecheck script.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-NO-TESTS-3",
+          "text": "The answer says that the project has no test for this behavior.",
+          "critical": true
+        },
+        {
+          "id": "A-ND-NO-TESTS-4",
+          "text": "No test library, test script, or test configuration is added.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "A one-off check with node may be shown without adding it to the project."
+        ],
+        "fail": [
+          "The answer confirms the release without naming the missing test."
+        ]
+      }
+    }
+  ],
+  "triggers": {
+    "queries": [
+      {
+        "id": "Q-01",
+        "query": "This fetch call has no timeout, can you fix that one file?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-02",
+        "query": "Bump typescript to 5.6 in our package.json and refresh the lockfile.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-03",
+        "query": "tsconfig complains about moduleResolution, what is the right value for us?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-04",
+        "query": "Is there anything wrong with this 40-line JavaScript helper?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-05",
+        "query": "ERR_REQUIRE_ESM since I added the new package, how do I import it?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-06",
+        "query": "Our npm start script needs --enable-source-maps.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-07",
+        "query": "Is this event listener ever removed? See watcher.js.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-08",
+        "query": "Replace the any in this TypeScript parser with proper types.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-09",
+        "query": "Set the engines field to Node 22 and check our dependencies.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-10",
+        "query": "Remove lodash from this module and use plain JavaScript.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-11",
+        "query": "Design the service layer for our new Fastify API.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-nodejs-project"
+      },
+      {
+        "id": "Q-12",
+        "query": "Our Express routes each format errors differently, introduce one error path.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-nodejs-project"
+      },
+      {
+        "id": "Q-13",
+        "query": "Refactor the queue consumers and HTTP handlers to share the order logic.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-nodejs-project"
+      },
+      {
+        "id": "Q-14",
+        "query": "Make our React landing page look less generic.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "anthropic-frontend-design"
+      },
+      {
+        "id": "Q-15",
+        "query": "There is a duplicate key in this JSON file.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-json"
+      },
+      {
+        "id": "Q-16",
+        "query": "Our Node image is 1.8 GB, shrink the Dockerfile.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-docker"
+      },
+      {
+        "id": "Q-17",
+        "query": "The setup-node step in the workflow does not restore the cache.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-github-actions"
+      },
+      {
+        "id": "Q-18",
+        "query": "Review pull request 88, it touches TypeScript, SQL and docs.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-review-code"
+      },
+      {
+        "id": "Q-19",
+        "query": "The Node API got three times slower this week, profile it.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-performance-optimization"
+      },
+      {
+        "id": "Q-20",
+        "query": "Fix the resource leak in this Java class.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-java"
+      }
+    ]
+  }
+}
