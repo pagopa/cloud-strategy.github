@@ -5,6 +5,9 @@ description: Use when Java language or source correctness, readability, resource
 
 # Internal Java
 
+Produce a correct, readable Java source or build-metadata change or review,
+checked with the build command that the repository already uses.
+
 ## When to use
 
 - Java source edits or reviews where language-level correctness, readability,
@@ -17,37 +20,45 @@ description: Use when Java language or source correctness, readability, resource
 
 ## When not to use
 
-- Package, module, domain, API, collaborator, or concurrency structure drives
-  the work; route it to `/internal-java-project`.
-- Framework-specific parent, plugin, BOM, starter, bean, configuration,
+- If package, module, domain, API, collaborator, or concurrency structure drives
+  the work, route it to `/internal-java-project`.
+- If framework-specific parent, plugin, BOM, starter, bean, configuration,
   adapter, transaction, scheduling, test-context, service-connection,
-  lifecycle, or runtime semantics determine correctness; route Spring Boot
-  runtime semantics to `/internal-java-spring-boot-development`.
-- Build-system behavior is generic Make, YAML, or CI rather than Java-specific.
+  lifecycle, or runtime semantics determine correctness, do not use this skill.
+  - Route Spring Boot runtime semantics to
+    `/internal-java-spring-boot-development`.
+  - For another framework, such as Quarkus or Micronaut, say that no internal
+    skill covers it. Work from the official documentation of the version that
+    the build declares, and do not apply Spring Boot rules.
+- Build-system behavior that is generic Make, YAML, or CI rather than
+  Java-specific.
 
-## Working contract
+## Before you edit or review
+
+- Before you recommend a version-sensitive change, find the repository's
+  compiler release, Java toolchain, runtime target, Maven or Gradle wrapper,
+  dependency-management mechanism, and established test stack.
+- If a review needs Java-specific defect depth, read
+  [`references/review-anti-patterns.md`](references/review-anti-patterns.md)
+  before you report findings.
+
+## Rules
 
 - Keep ordinary Java logic readable: use clear names, explicit control flow,
   narrow responsibilities, safe resource handling, and meaningful error
   behavior.
 - Validate external or public-boundary input before invalid state reaches core
-  logic. Preserve established contracts for nullability, exceptions, and
-  output.
-- Discover the repository's compiler release, Java toolchain, runtime target,
-  Maven or Gradle wrapper, dependency-management mechanism, and established
-  test stack before recommending version-sensitive changes.
+  logic.
+- Preserve established contracts for nullability, exceptions, and output.
 - Keep compiler, toolchain, dependency-intent, plugin, and reproducibility
-  guidance aligned with the repository's existing build. Prefer the checked-in
-  wrapper and the repository's established validation tasks.
+  guidance aligned with the repository's existing build.
+- Prefer the checked-in wrapper and the repository's established validation
+  tasks.
 
 ## Validation
 
 - Run the nearest Maven or Gradle command already used by the repository.
-- For build-file-only edits, run the closest syntax, dependency, or test task
+- If only build files changed, run the closest syntax, dependency, or test task
   that proves the change.
-
-## References
-
-- [`references/review-anti-patterns.md`](references/review-anti-patterns.md):
-  evidence-oriented Java review defects. Load when a review needs
-  Java-specific defect depth.
+- If a check cannot run, name the command and the reason in the report. Never
+  report it as passed.
