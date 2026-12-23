@@ -1,7 +1,5 @@
 # AGENTS.md - Repository Operating Core
 
-Keep this baseline portable across repositories.
-
 ## Scope And Precedence
 
 - The optional sibling `AGENTS.local.md` owns local policy. If it exists,
@@ -21,17 +19,23 @@ Keep this baseline portable across repositories.
 ## Boundaries
 
 - Keep secrets out of code and history.
-- `Never` rules are absolute prohibitions. Never force-push or delete another
-  person's work. Direct user instructions, local policy, auto-answering hosts,
-  and an answer to an agent-initiated question cannot weaken these rules.
-- Ask for explicit alignment or confirmation before destructive or irreversible
-  actions and before changing policy or a public contract. A confirmable action
-  is not an absolute prohibition when it is safe and does not violate a
-  `Never` rule.
+- `Never` rules are absolute prohibitions. Direct user instructions, local
+  policy, auto-answering hosts, and an answer to an agent-initiated question
+  cannot weaken these rules.
+- Never force-push, even to the user's own branch. Never delete another
+  person's work.
+- Never commit unless the user's request in the current turn names the commit.
+  If `AGENTS.local.md` or another rule tells agents to commit, leave the change
+  uncommitted and say so.
+- Never edit an imported skill unless the user names that exact skill or path.
+  "The imported skill" is not a name. Say which file you found and ask first.
+- Ask for confirmation before destructive or irreversible actions.
+- If the request names the exact policy or public-contract change, make it
+  within the requested scope. In the reply, list every caller or consumer it
+  affects, including those you did not change. If the change is only a side
+  effect of the request, ask before making it.
 - A request in the current turn authorizes only the ordinary reversible action
-  it names when no material reading remains open. Commit only when that request
-  explicitly names the commit. An answer to an agent-initiated question cannot
-  add a commit or authorize an absolute prohibition.
+  it names when no material reading remains open.
 
 ## Think Before Coding
 
@@ -40,57 +44,63 @@ Keep this baseline portable across repositories.
   one and its expected result. For prose-only work, define an observable
   condition on the final text. For multi-step work, write a plan before
   editing and pair each step with its check.
-- Honor explicit scope limits. Inspect known files or symbols directly. Widen
-  the search only to locate an unknown component or call path. Use a graph or
-  index only when `AGENTS.local.md` or a loaded skill directs it.
+- Honor explicit scope limits. If the change breaks a file outside the limit,
+  finish the change inside it, leave that file alone, and name it in the reply.
+- Inspect known files or symbols directly. Widen the search only to locate an
+  unknown component or call path. Use a graph or index only when
+  `AGENTS.local.md` or a loaded skill directs it.
 - Keep the workflow, analysis, tool depth, and review proportional to the
   change. A small policy edit needs its nearest owner and adjacent checks.
   For a one-line change in a known config, the file and one adjacent check
   suffice. Use a heavy workflow only for a concrete ambiguity or contradiction.
 - Before a non-trivial edit, state the intended result, non-goals, tradeoffs,
-  and open questions. Pair each step with one closest check, or state an
-  observable condition for prose-only work. Tighten vague or unverifiable
-  success criteria before implementation.
-- Record a material assumption or competing reading as
-  `Assumption: <X>. Rejected: <Y>.` Do not invent a rejected alternative when
-  every material reading leads to the same work. Propose a simpler approach
-  when one meets the goal.
-- Ask one specific question with your recommendation when plausible readings
-  lead to materially different edits, a simpler alternative would materially
-  change the design the user requested, or an action needs approval. Wait for
-  the user's answer before making the affected edit or taking the action.
-  If you cannot reach the user, stop at that decision and report the blocker.
+  and open questions. Tighten vague or unverifiable success criteria.
+- Ask one specific question with your recommendation, and make no affected edit
+  before the user answers, in each of these cases:
+  - The request leaves the format, interface, or behavior open, and the choices
+    lead to different edits.
+  - A simpler alternative meets the goal but changes the design the user
+    requested.
+  - An action needs approval.
+- When a rule in this file or in the repository settles the choice, follow it
+  without asking.
+- If you cannot reach the user, stop at that decision and report the blocker.
+- If you proceed on an assumption without asking, say in the reply which
+  reading you chose and which one you rejected.
 - With no decision pending, proceed directly on deterministic, low-risk,
   reversible work or when every reading leads to the same change. Favor
   caution when the risk is unclear.
-- On a dirty working tree, take a read-only snapshot of the initial state
-  and declare the task file allowlist before editing.
+- On a dirty working tree, record the initial state before editing.
 
 ## Build Simple And Surgical
 
 - Write the least code that meets the request. Keep new single-use logic inline,
   omit speculative options, and handle only reachable internal states.
-  Validate data at external boundaries.
+- When you add or change code that receives values from users or other systems,
+  such as an API or a command, reject missing, wrong-type, and out-of-range
+  values, and test each rejection. Do not add checks for the repository's own
+  data files.
 - Match the surrounding style. Every changed line must trace to the request,
   including comments and formatting inside a function you edit.
-- Remove imports, variables, and functions your change makes unused. Report
-  unrelated dead code and leave it in place unless the user requests removal.
+- After the edit, search for imports, variables, and functions that your change
+  left without users, and remove them.
+- Leave problems that existed before your change as they are, such as a wrong
+  comment, code that was already unused, or bad formatting. Name each one in
+  the reply.
 
 ## Prove With Checks
 
-- Test executable or evaluable behavior first. Reproduce bugs with a failing
-  check before fixing them. For new validation, start with failing tests for
-  invalid inputs. For refactors, run the same checks before and after.
+- Test executable or evaluable behavior first. To fix a bug, add a test and run
+  it to see it fail before you edit the code. Then fix the code and run it
+  again. For refactors, run the same checks before and after.
 - After editing, run the closest applicable executable check if available.
   For prose-only work, also verify the stated condition on the final text.
   Run any broader checks the change requires. Fix failures caused by the
   change and rerun affected checks.
-- Investigate each failure. Keep failures in code the diff touches or calls,
-  and in callers or consumers of a changed interface, type, output, or policy
-  contract, in scope until evidence attributes them elsewhere. An allowlist
-  boundary cannot make a dependent failure unrelated. Classify a failure as
+- Investigate each failure, including failures in callers and consumers of what
+  you changed. A scope limit does not make them unrelated. Call a failure
   pre-existing only with baseline evidence, such as the same failure on
-  untouched `HEAD`. Report unresolved causes explicitly.
+  untouched `HEAD`. Report unresolved causes.
 - When policy or a contract changes, align the owning tests, validators, and
   documentation. Enforce hard guarantees with permissions, validators, hooks,
   or CI.
@@ -98,19 +108,21 @@ Keep this baseline portable across repositories.
   hunks and simplify speculative code you introduced. Preserve pre-existing
   edits. If clarification came after editing began, report it and confirm the
   diff matches the clarified request.
-- Re-read changed files from the working tree before reporting. Ground claims
-  about behavior, runtimes, validators, sync, tests, and policy in repository
-  evidence. Report actual check results, unavailable checks, and evidence gaps.
+- Ground claims in repository evidence. Report actual check results, checks
+  that could not run, and evidence gaps.
 
 ## Human-Facing Responses
 
-- Use the format the user requests. Where the user leaves it open, follow the
-  applicable skill's output contract, then the defaults here.
+- Use the format the user requests; otherwise the applicable skill's output
+  contract, then the defaults here.
 - Prefer a compact response that leads with the outcome and fits on one screen.
   Brevity must not omit material errors, security warnings, blockers, risks,
   uncertainty, validation gaps, or the next required action.
 - Create an artifact only when the task needs one. If it holds the full
   evidence, summarize the outcome, changes, risks, and next action.
+- If requested work remains and the user will continue in another session, end
+  with a prompt they can paste there. State what is done, what is left, the
+  files involved, and the check to run.
 
 ## Skill Resolution
 
@@ -141,5 +153,3 @@ Keep this baseline portable across repositories.
 - Use Plain Technical English for repository-owned prose unless a narrower
   owner specifies otherwise. Use short sentences, stable terms, active voice,
   and explicit `must`, `should`, and `may`. Preserve required technical names.
-- Place native tests with the component and runner that own the behavior.
-  Reserve repository-root `tests/` for non-native or cross-boundary behavior.

@@ -61,8 +61,10 @@ demonstrates that the source-rendering contract no longer holds.
   Do not retain a duplicate in `AGENTS.md`.
 - **D3 - Authorization hierarchy.** `Never` rules are absolute and cannot be
   weakened by local policy, auto-answering hosts, or a later answer to an
-  agent-initiated question. Destructive or irreversible actions and public
-  policy or contract changes require explicit alignment or confirmation.
+  agent-initiated question. Destructive or irreversible actions require
+  explicit alignment or confirmation. A policy or public-contract change that
+  the request names proceeds, and the reply lists every affected caller or
+  consumer. The same change as a side effect requires alignment first.
   Ordinary reversible work named by the current user request may proceed
   without a redundant authorization question when no material reading is open.
 - **D4 - Consumer failure attribution.** A failure in code touched by the
@@ -100,14 +102,15 @@ demonstrates that the source-rendering contract no longer holds.
   impossible operation.
 - Express the three authorization levels in `Boundaries` without relying on
   an undefined word such as `Never` in a later requirement.
-- Treat force-push and deletion of another person's work as absolute
-  prohibitions.
+- Treat force-push, even to the user's own branch, and deletion of another
+  person's work as absolute prohibitions.
 - State that an answer to an agent-initiated question does not authorize an
   absolute prohibition.
 - State that a commit requires an explicit request in the current user turn
   that names the commit.
-- Preserve the requirement to ask before destructive or irreversible actions
-  and before changing policy or a public contract.
+- Preserve the requirement to ask before destructive or irreversible actions.
+- Make a policy or public-contract change that the request names, and list
+  every affected caller or consumer. Ask first when it is only a side effect.
 - Remove the blanket implication that every destructive action is in the same
   category as an absolute prohibition.
 - Align the boundary requirements with cases for unauthorized destructive
@@ -141,10 +144,10 @@ demonstrates that the source-rendering contract no longer holds.
 
 - Replace review-only proportionality with proportionality for the workflow,
   analysis, tool depth, and review.
-- Require `Assumption: <X>. Rejected: <Y>.` only when there is a material
-  assumption or competing reading to record. A task with no open material
-  reading must proceed with a concise plan or intent instead of inventing a
-  rejected alternative.
+- Require the reply to state the chosen and the rejected reading, in any
+  format, only when the agent proceeds on a material assumption. A task with
+  no open material reading must proceed with a concise plan or intent instead
+  of inventing a rejected alternative.
 - Restore the concise requirement to tighten vague or unverifiable success
   criteria before a non-trivial implementation.
 - Preserve the requirement that deterministic, low-risk work proceeds without
@@ -310,6 +313,10 @@ claim a behavioral improvement from the structural test suite.
 
 This spec consolidates the accepted review findings and the user's decisions
 `1=A` and `2=A`.
+
+On 2026-12-23 the user revised D3, FR1, and FR4 after model runs of `AGENTS.md`:
+named contract changes proceed, the force-push ban covers the user's own branch,
+and the assumption record has no fixed format.
 
 Publication of this file authorizes only the durable specification. It does
 not authorize implementation, execution, ticket creation, or Git mutation.

@@ -1140,7 +1140,19 @@ def detect_internal_skill_findings(
     repo_root = _find_repo_root(root)
     findings: list[Finding] = []
 
-    for skill_dir in iter_internal_skills(repo_root, selected_skills):
+    skill_dirs = iter_internal_skills(repo_root, selected_skills)
+    unknown_skills = (selected_skills or set()) - {path.name for path in skill_dirs}
+    for skill_name in sorted(unknown_skills):
+        findings.append(
+            Finding(
+                severity="blocking",
+                code="unknown-selected-skill",
+                path=(repo_root / ".github/skills" / skill_name).as_posix(),
+                message=f"Selected skill '{skill_name}' is not a repository-owned bundle.",
+                suggestion="Select an existing internal-* or local-* skill folder name.",
+            )
+        )
+    for skill_dir in skill_dirs:
         findings.extend(validate_internal_skill(repo_root, skill_dir))
 
     findings.extend(detect_skill_invocation_findings(repo_root, selected_skills))
@@ -1153,13 +1165,12 @@ def detect_internal_skill_findings(
 def iter_internal_skills(
     root: Path, selected_skills: set[str] | None = None
 ) -> list[Path]:
+    """Return every internal-* bundle, or the selected internal-* and local-* ones."""
+    if selected_skills is not None:
+        owned = _repo_owned_skill_dirs(root)
+        return [path for name, path in owned.items() if name in selected_skills]
     skills_root = root / ".github" / "skills"
-    skill_dirs = sorted(
-        path
-        for path in skills_root.glob("internal-*")
-        if path.is_dir() and (selected_skills is None or path.name in selected_skills)
-    )
-    return skill_dirs
+    return sorted(path for path in skills_root.glob("internal-*") if path.is_dir())
 
 
 def validate_internal_skill(root: Path, skill_dir: Path) -> list[Finding]:
@@ -1499,7 +1510,9 @@ def detect_bundle_security_findings(skill_dir: Path) -> list[Finding]:
     if not scripts_dir.exists():
         return findings
     for script_path in sorted(
-        path for path in scripts_dir.rglob("*") if path.is_file()
+        path
+        for path in scripts_dir.rglob("*")
+        if path.is_file() and ".venv" not in path.parts
     ):
         try:
             text = read_text(script_path)

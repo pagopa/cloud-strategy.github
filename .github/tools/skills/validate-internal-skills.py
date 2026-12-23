@@ -30,7 +30,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "Validate internal-* skill metadata, references, token hygiene, "
-            "and repository-wide skill-test boundaries."
+            "and repository-wide skill-test boundaries. Select local-* skills "
+            "with --skill."
         )
     )
     parser.add_argument(
@@ -40,7 +41,7 @@ def parse_args() -> argparse.Namespace:
         "--skill",
         action="append",
         default=[],
-        help="Validate only the selected internal skill folder name. Repeatable.",
+        help="Validate only the selected internal-* or local-* folder name. Repeatable.",
     )
     parser.add_argument(
         "--strict",

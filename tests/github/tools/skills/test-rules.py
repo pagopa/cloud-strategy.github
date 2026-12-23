@@ -476,6 +476,16 @@ def test_script_external_url_is_non_blocking(tmp_path: Path) -> None:
     assert external[0].severity == "non-blocking"
 
 
+def test_generated_virtual_environment_is_not_scanned(tmp_path: Path) -> None:
+    root = write_test_repository(tmp_path, "")
+    package = root / ".github/skills/internal-example/scripts/.venv/lib"
+    package.mkdir(parents=True)
+    (package / "vendor.py").write_text("URL = 'https://example.test'\n", "utf-8")
+
+    skill = root / ".github/skills/internal-example"
+    assert detect_bundle_security_findings(skill) == []
+
+
 def test_missing_reference_path_in_openai_metadata_is_blocking(
     tmp_path: Path,
 ) -> None:
@@ -516,3 +526,30 @@ def test_reference_fragments_resolve_against_the_file(tmp_path: Path) -> None:
     ]
     assert len(missing) == 1
     assert "lost.md" in missing[0].message
+
+
+def test_selected_local_skill_is_validated(tmp_path: Path) -> None:
+    root = write_test_repository(tmp_path, "")
+    skill = root / ".github/skills/local-example"
+    skill.mkdir()
+    (skill / "SKILL.md").write_text("no frontmatter\n", encoding="utf-8")
+
+    codes = {
+        finding.code
+        for finding in detect_internal_skill_findings(root, {"local-example"})
+    }
+
+    assert "missing-frontmatter-block" in codes
+
+
+def test_unknown_selected_skill_is_blocking(tmp_path: Path) -> None:
+    root = write_test_repository(tmp_path, "")
+
+    findings = detect_internal_skill_findings(
+        root, {"internal-example", "internal-typo"}
+    )
+
+    assert [(f.code, f.severity) for f in findings] == [
+        ("unknown-selected-skill", "blocking")
+    ]
+    assert "internal-typo" in findings[0].message

@@ -26,4 +26,5 @@ env/
 tmp/
 tmp/superpowers/specs/
 .superpowers
+.review/
 .terraform/
