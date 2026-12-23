@@ -88,7 +88,7 @@ def render_human_summary(summary: ImportSummary, reporter: SummaryReporter) -> N
 
 - Does core code return typed results or framework responses instead of printing?
 - Are logs searchable without terminal formatting?
-- Are secrets and sensitive payloads omitted or redacted?
 - Is machine-readable output plain data?
-- If `rich` appears, is it isolated to a human-facing CLI/reporting adapter and
-  covered by a dependency decision note?
+- If `rich` appears, is it isolated to a human-facing CLI adapter?
+- If the change added `rich` to the declared dependencies, does the final report
+  give the reason?

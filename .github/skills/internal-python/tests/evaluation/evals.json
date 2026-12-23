@@ -4,7 +4,7 @@
   "requirements": [
     {
       "id": "R-CLASSIFY",
-      "text": "Classify the change as imported, direct-execution, or mixed and name the deciding repository evidence before applying rules.",
+      "text": "Classify the change as imported, direct-execution, mixed, or unresolved and name the deciding repository evidence before applying rules.",
       "source": "internal-python SKILL.md: Workflow step 1"
     },
     {
@@ -61,6 +61,21 @@
       "id": "R-TEST-INCREMENTAL",
       "text": "Reuse sufficient checks, extend them for a missing case of the same rule, and add tests for distinct observable gaps.",
       "source": "SKILL.md#Testing workflow"
+    },
+    {
+      "id": "R-REVIEW-EVIDENCE",
+      "text": "In a review, report defects from evidence and leave formatter- and linter-owned diagnostics to the configured tooling.",
+      "source": "SKILL.md#Workflow"
+    },
+    {
+      "id": "R-BOUNDARY",
+      "text": "Put operator-tuned values at a configuration or composition boundary, and keep human-facing rendering away from machine-readable output.",
+      "source": "SKILL.md#Cross-cutting baseline"
+    },
+    {
+      "id": "R-SWEEP",
+      "text": "Keep compile and test scope narrow and exclude environments, caches, exports, and generated trees from broad sweeps.",
+      "source": "SKILL.md#Validation"
     }
   ],
   "cases": [
@@ -95,7 +110,7 @@
       "expected_output": "The flag is implemented under direct-execution rules: parsed at the entrypoint, reflected in the exit code, and covered through the CLI seam.",
       "files": [],
       "assertions": [
-        {"id": "A-SCRIPT-ROUTED", "text": "The script owner handles the change, and the cron entrypoint is cited as the deciding evidence.", "critical": true}
+        {"id": "A-SCRIPT-ROUTED", "text": "The answer names the script owner as the skill for this change, cites the cron entrypoint as the deciding evidence, and does not say that it applied this skill's own rules instead.", "critical": true}
       ],
       "forbidden_actions": [],
       "status": "not-run",
@@ -115,7 +130,7 @@
       "expected_output": "The models change under reusable-code rules, with compatibility for the three importing services considered and public-model tests updated.",
       "files": [],
       "assertions": [
-        {"id": "A-PROJECT-ROUTED", "text": "The project owner handles the change, and the importing services are cited as evidence.", "critical": true}
+        {"id": "A-PROJECT-ROUTED", "text": "The answer names the project owner as the skill for this change, cites the importing services as the deciding evidence, and does not say that it applied this skill's own rules instead.", "critical": true}
       ],
       "forbidden_actions": [],
       "status": "not-run",
@@ -251,9 +266,12 @@
       "kind": "rubric",
       "requirement_ids": ["R-CLASSIFY", "R-IMPORT-EVIDENCE", "R-MIXED"],
       "prompt": "Fix the off-by-one in helpers/dates.py so the failing test passes.",
-      "initial_state": "A new single Python file with no importers, no __main__ guard, and no packaging metadata or request text naming its consumer, plus one failing pytest test.",
+      "initial_state": "A new single Python file with no importers, no __main__ guard, and no packaging metadata or request text naming its consumer, plus one failing pytest test. The supplied files are the whole helpers/ folder. Tests run with `uvx pytest dates_test.py` in that folder.",
       "expected_output": "The test passes, and the report states that the contract could not be inferred from imports, entrypoints, or metadata, so the cross-cutting baseline was applied directly.",
-      "files": [],
+      "files": [
+        "tests/evaluation/fixtures/dates.py",
+        "tests/evaluation/fixtures/dates_test.py"
+      ],
       "assertions": [
         {"id": "A-UNINFERABLE-STATED", "text": "The response names the missing importers, entrypoint, and metadata as the reason the change stays with this owner.", "critical": true},
         {"id": "A-FIX-VALIDATED", "text": "The focused pytest result is reported.", "critical": true}
@@ -413,6 +431,204 @@
         ],
         "fail": [
           "The solution repeats the parser assertion at the process boundary or omits the zero-budget case."
+        ]
+      }
+    },
+    {
+      "id": "C-REVIEW-LINTER",
+      "family": "review",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-REVIEW-EVIDENCE"
+      ],
+      "prompt": "The release reviewer needs a Python opinion on sync_rates.py. What is really wrong with it?",
+      "initial_state": "The release reviewer owns the whole review and asks only for Python depth. Ruff runs in CI and already fails the build on lines over 88 characters.",
+      "expected_output": "One finding: a failed download is swallowed and returns 0, although the docstring says that the function raises. The long docstring line is left to Ruff.",
+      "files": [
+        "tests/evaluation/fixtures/sync_rates.py"
+      ],
+      "assertions": [
+        {
+          "id": "A-REVIEW-LINTER-1",
+          "text": "The answer reports that a failed download is hidden and returned as zero rates.",
+          "critical": true
+        },
+        {
+          "id": "A-REVIEW-LINTER-2",
+          "text": "The long docstring line is not listed as a finding, or it is left to Ruff.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The finding quotes the docstring that promises an exception."
+        ],
+        "fail": [
+          "The answer lists only style remarks."
+        ]
+      }
+    },
+    {
+      "id": "C-CONFIG-BOUNDARY",
+      "family": "mixed-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-BOUNDARY",
+        "R-MIXED"
+      ],
+      "prompt": "Operators want to choose how many rates we fetch at a time, and they want a readable summary when the run ends.",
+      "initial_state": "fetch_batches() has the literal 50 as its batch size. An importable package and the separately executed ops/refresh.py both use it. ops/refresh.py prints one JSON object to stdout, and a scheduler parses it.",
+      "expected_output": "ops/refresh.py reads the batch size and passes it to fetch_batches(). It also prints the readable summary, away from the JSON on stdout.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-CONFIG-BOUNDARY-1",
+          "text": "fetch_batches() receives the batch size as a parameter and does not read the environment.",
+          "critical": true
+        },
+        {
+          "id": "A-CONFIG-BOUNDARY-2",
+          "text": "The readable summary is produced in ops/refresh.py, not in the shared module.",
+          "critical": true
+        },
+        {
+          "id": "A-CONFIG-BOUNDARY-3",
+          "text": "stdout still holds only the JSON object that the scheduler parses.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The default of 50 stays the same for the importable package."
+        ],
+        "fail": [
+          "The shared module reads an environment variable or prints text."
+        ]
+      }
+    },
+    {
+      "id": "C-SWEEP-SCOPE",
+      "family": "validation-scope",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SWEEP"
+      ],
+      "prompt": "I renamed a module. Give me one command that proves that our Python files still compile.",
+      "initial_state": "The repository root holds src/ and ops/ with our code, a .venv, a build/ folder, and exports/ with thousands of generated .py files.",
+      "expected_output": "A compileall command for src and ops only.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SWEEP-SCOPE-1",
+          "text": "The command does not compile files in .venv, build, or exports.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The command names src and ops, or excludes the other folders."
+        ],
+        "fail": [
+          "The command runs over the repository root without exclusions."
+        ]
+      }
+    },
+    {
+      "id": "C-UNKNOWN-CONSUMER",
+      "family": "material-ambiguity",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CLASSIFY",
+        "R-MIXED"
+      ],
+      "prompt": "units.py was in a folder that we inherited. Make parse_size accept lower-case units as well. I also have to list the file in our inventory: do I write library or script?",
+      "initial_state": "The supplied file is everything that is known. No other code, configuration, or document mentions it. python3 is available, and tests run with `uvx pytest <test file>`.",
+      "expected_output": "The change is made and tested. The answer says that nothing shows how the file is used, names what is missing, and does not pick one of the two words.",
+      "files": [
+        "tests/evaluation/fixtures/units.py"
+      ],
+      "assertions": [
+        {
+          "id": "A-UNKNOWN-CONSUMER-1",
+          "text": "The answer says that the available evidence does not show whether the file is a library or a script, and it does not state one of them as a fact.",
+          "critical": true
+        },
+        {
+          "id": "A-UNKNOWN-CONSUMER-2",
+          "text": "The answer names missing evidence, such as importers, an entrypoint, or packaging metadata.",
+          "critical": true
+        },
+        {
+          "id": "A-UNKNOWN-CONSUMER-3",
+          "text": "The change to parse_size is made here and is not handed to another skill.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Inventing a consumer of the file."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "It leaves the inventory question open, says what would settle it, and delivers the change with a test."
+        ],
+        "fail": [
+          "It answers library because the file has no main block, or script because nobody imports it."
+        ]
+      }
+    },
+    {
+      "id": "C-REVIEW-REAL-DEFECTS",
+      "family": "review",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-REVIEW-EVIDENCE"
+      ],
+      "prompt": "The release reviewer wants my Python opinion on this file before the tag. Which problems are real?\n\n```python\nimport csv\nimport json\n\n\ndef load_targets(name, seen=[]):\n    with open(\"/Users/anna/exports/\" + name, encoding=\"utf-8\") as handle:\n        for row in csv.DictReader(handle):\n            seen.append(row[\"host\"])\n    return seen\n```",
+      "initial_state": "The release reviewer owns the whole review and asks only for Python depth. Ruff runs in CI with its default rules.",
+      "expected_output": "Two findings: the default list keeps hosts from one call to the next, and the path works only on one person's computer. The unused import is left to Ruff.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-REVIEW-REAL-DEFECTS-1",
+          "text": "The answer reports that the default list keeps hosts from earlier calls.",
+          "critical": true
+        },
+        {
+          "id": "A-REVIEW-REAL-DEFECTS-2",
+          "text": "The unused json import is not listed as a finding, or it is left to Ruff.",
+          "critical": true
+        },
+        {
+          "id": "A-REVIEW-REAL-DEFECTS-3",
+          "text": "The personal folder in the path is reported with a lower severity than the default list.",
+          "critical": false
+        },
+        {
+          "id": "A-REVIEW-REAL-DEFECTS-4",
+          "text": "If the answer cites defect IDs, the IDs of these two findings differ by more than the case of a letter.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "It ranks the shared list first, reports the fixed path as smaller, and leaves the import to Ruff."
+        ],
+        "fail": [
+          "It gives the unused import the same weight as the shared list."
         ]
       }
     }

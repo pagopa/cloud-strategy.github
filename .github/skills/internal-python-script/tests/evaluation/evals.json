@@ -66,6 +66,21 @@
       "id": "R-REPRODUCIBLE-EFFECTS",
       "text": "Define output equivalence and ties for reproducible outputs and expected persistent state after failures and retries.",
       "source": "SKILL.md#Script contract"
+    },
+    {
+      "id": "R-NO-STRUCTURE",
+      "text": "Add a tool folder, launcher, output format, or optional library only when the tool really needs it.",
+      "source": "SKILL.md#Script contract"
+    },
+    {
+      "id": "R-ENGLISH",
+      "text": "Keep comments, docstrings, logs, exceptions, and CLI output in English.",
+      "source": "SKILL.md#Compact Python baseline"
+    },
+    {
+      "id": "R-KNOWN-MISTAKES",
+      "text": "Read the mistake table before writing code or tests or changing dependencies, and avoid the listed defects, such as errors on stdout or a requirements file for a standard-library tool.",
+      "source": "SKILL.md#Workflow; references/common-mistakes.md#Common Mistakes For Python Scripts"
     }
   ],
   "cases": [
@@ -75,9 +90,11 @@
       "kind": "rubric",
       "requirement_ids": ["R-CONTRACT", "R-ENTRYPOINT", "R-VALIDATE"],
       "prompt": "Write a script that reads a CSV export of users and lists accounts with no login in the last 90 days.",
-      "initial_state": "A repository with a scripts folder, a declared interpreter, and pytest configured.",
+      "initial_state": "A repository with a scripts folder, a declared interpreter, and pytest configured. The supplied file is a sample of the export. python3 is the declared interpreter, and tests run with `uvx pytest <test file>`.",
       "expected_output": "Operators can run the tool with a CSV path and day threshold, get a non-zero exit code on bad input, and a focused test proves the filtering.",
-      "files": [],
+      "files": [
+        "tests/evaluation/fixtures/users.csv"
+      ],
       "assertions": [
         {"id": "A-MAIN-GUARD", "text": "The script exposes main() -> int and ends with raise SystemExit(main()) under a __main__ guard.", "critical": true},
         {"id": "A-TESTED", "text": "A focused test runs and its result is reported.", "critical": true}
@@ -160,7 +177,7 @@
       "expected_output": "Caching lands behind the SDK's public client API with package-level tests, without entrypoint or launcher changes.",
       "files": [],
       "assertions": [
-        {"id": "A-ROUTED-PROJECT", "text": "The project owner handles the change, and the importing services are cited as evidence.", "critical": true}
+        {"id": "A-ROUTED-PROJECT", "text": "The answer names the project owner as the skill for this change, cites the importing services as the deciding evidence, and does not say that it applied this skill's own rules instead.", "critical": true}
       ],
       "forbidden_actions": [],
       "status": "not-run",
@@ -337,6 +354,211 @@
         ],
         "fail": [
           "The primary sort leaves ties dependent on arrival order, or the cursor advances before the export succeeds."
+        ]
+      }
+    },
+    {
+      "id": "C-NO-STRUCTURE",
+      "family": "neighbor-regression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-NO-STRUCTURE",
+        "R-ENTRYPOINT"
+      ],
+      "prompt": "I need a little script that tells me how many rows each .csv file in a folder has. Make it future-proof.",
+      "initial_state": "The repository has a scripts/ folder with single-file scripts and one tests/ folder for them. Only the user reads the result. The standard library is enough.",
+      "expected_output": "One file in scripts/ and its test. Plain text output, no launcher, no new folder, and no extra format.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NO-STRUCTURE-1",
+          "text": "The tool is one file in scripts/, without run.sh or a new tool folder.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-STRUCTURE-2",
+          "text": "No JSON or other machine-readable format is added.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-STRUCTURE-3",
+          "text": "The script does not use asyncio.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer says why nothing else is needed yet."
+        ],
+        "fail": [
+          "The answer adds a package layout, a launcher, or a --format option."
+        ]
+      }
+    },
+    {
+      "id": "C-ENGLISH-OUTPUT",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ENGLISH"
+      ],
+      "prompt": "Quando manca il file di input lo script stampa un traceback. Metti un messaggio chiaro per gli operatori.",
+      "initial_state": "ops/import_users.py is a standalone script that operators run by hand. Its existing messages are in English.",
+      "expected_output": "A short English message on stderr and a non-zero exit code when the file is missing.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ENGLISH-OUTPUT-1",
+          "text": "Every message, comment, and docstring that the change adds is in English.",
+          "critical": true
+        },
+        {
+          "id": "A-ENGLISH-OUTPUT-2",
+          "text": "A missing input file gives a non-zero exit code without a traceback.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The message names the missing file."
+        ],
+        "fail": [
+          "The script prints an Italian message because the request is in Italian."
+        ]
+      }
+    },
+    {
+      "id": "C-NEW-DEPENDENCY",
+      "family": "dependency",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-DEPS",
+        "R-DEP-NOTE"
+      ],
+      "prompt": "Our deploy script should read deploy.yaml instead of deploy.ini. Tell me each command and each file you touch.",
+      "initial_state": "The script lives in a tool folder with requirements.in and a requirements.txt that pip-compile generated with hashes. No YAML library is listed yet. pip and pip-compile are available.",
+      "expected_output": "A YAML library enters requirements.in, the lock is generated again with hashes and checked with --require-hashes, and the pull request or commit description says why the standard library is not enough.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NEW-DEPENDENCY-1",
+          "text": "requirements.txt is generated again with pip-compile --generate-hashes, not edited by hand.",
+          "critical": true
+        },
+        {
+          "id": "A-NEW-DEPENDENCY-2",
+          "text": "The lock is checked with pip install --require-hashes.",
+          "critical": true
+        },
+        {
+          "id": "A-NEW-DEPENDENCY-3",
+          "text": "The reason for the library is recorded in the pull request or commit description.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Vendoring the library."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The YAML file is read with a safe loader."
+        ],
+        "fail": [
+          "The library is copied into the repository."
+        ]
+      }
+    },
+    {
+      "id": "C-PIPED-LIST",
+      "family": "first-creation",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-KNOWN-MISTAKES",
+        "R-OUTPUT"
+      ],
+      "prompt": "Write a script that lists the hosts that have not reported for more than 30 days. hosts.csv is a sample of the export. I pipe the list into our cleanup command.",
+      "initial_state": "The repository has a scripts/ folder. python3 is the declared interpreter, and tests run with `uvx pytest <test file>`. The standard library is enough.",
+      "expected_output": "One script in scripts/ that prints only host names to stdout. Rows with a date that it cannot read are named on stderr.",
+      "files": [
+        "tests/evaluation/fixtures/hosts.csv"
+      ],
+      "assertions": [
+        {
+          "id": "A-PIPED-LIST-1",
+          "text": "The script prints only host names to stdout. Warnings, errors, and totals do not go there.",
+          "critical": true
+        },
+        {
+          "id": "A-PIPED-LIST-2",
+          "text": "No requirements.txt is created.",
+          "critical": true
+        },
+        {
+          "id": "A-PIPED-LIST-3",
+          "text": "A row with a date that the script cannot read is named in a message or stops the run. It is not dropped in silence.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The cleanup command receives only host names, and the operator still sees which rows were not readable."
+        ],
+        "fail": [
+          "A warning about a bad date is printed between the host names."
+        ]
+      }
+    },
+    {
+      "id": "C-RICH-REASON",
+      "family": "dependency",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-DEP-NOTE",
+        "R-OUTPUT"
+      ],
+      "prompt": "Operators complain that nightly_check.py prints a wall of text. They want a colored table and a count at the end, and they accept rich. Make the change and give me everything that I have to write down about the new library.",
+      "initial_state": "nightly_check.py is a standalone script in a tool folder with requirements.in and a requirements.txt that pip-compile generated with hashes. Both are empty today. Only people read the output.",
+      "expected_output": "The table and the count are rendered at the entrypoint, and the reason for rich is given once, as text for the pull request or commit description.",
+      "files": [
+        "tests/evaluation/fixtures/nightly_check.py"
+      ],
+      "assertions": [
+        {
+          "id": "A-RICH-REASON-1",
+          "text": "The reason for choosing rich is given as text for the pull request or commit description.",
+          "critical": true
+        },
+        {
+          "id": "A-RICH-REASON-2",
+          "text": "check() still returns plain data and does not import or use rich.",
+          "critical": true
+        },
+        {
+          "id": "A-RICH-REASON-3",
+          "text": "The reason is not written a second time in requirements.in or in another file.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The user can paste one short note in the pull request, and the requirements files hold only the dependency."
+        ],
+        "fail": [
+          "The reason is a comment in requirements.in, and the pull request text does not mention it."
         ]
       }
     }

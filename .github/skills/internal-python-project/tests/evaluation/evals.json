@@ -19,12 +19,12 @@
     },
     {
       "id": "R-OUTPUT-BOUNDARY",
-      "text": "Return typed results from core code, keep logs neutral, keep machine output plain, and render human output only in an adapter.",
+      "text": "Return typed results from core code, keep logs neutral, keep machine output plain, and render human output only in an adapter, such as a CLI, admin, report, or delivery adapter.",
       "source": "internal-python-project SKILL.md: Project contract"
     },
     {
       "id": "R-TESTING",
-      "text": "Cover the changed public seam with focused tests that mock only true external boundaries, and report syntax, test, lint, and lock validation results.",
+      "text": "Cover the changed public seam with focused tests that mock a true external boundary only when isolation is needed, and report syntax, test, lint, and lock validation results.",
       "source": "internal-python-project SKILL.md: Testing and validation"
     },
     {
@@ -61,6 +61,36 @@
       "id": "R-SHARED-DECISION",
       "text": "Keep shared rules in one decision point with explicit inputs and choose test tools for the property and input domain.",
       "source": "SKILL.md#Project contract; references/testing.md#Choose tools for an invariant"
+    },
+    {
+      "id": "R-EVIDENCE-GAP",
+      "text": "Report a check that could not run as a named evidence gap, and do not present a fake as proof of a live service.",
+      "source": "SKILL.md#Workflow; references/testing.md#Validation and speed"
+    },
+    {
+      "id": "R-DEPENDENCY-LOCK",
+      "text": "Keep the declared dependency manager, keep exact pins and hashes in the owning lock artifact, report the locked validation, and give the reason for an added rich dependency in the final report.",
+      "source": "SKILL.md#Project contract; SKILL.md#Testing and validation; SKILL.md#Logs and output"
+    },
+    {
+      "id": "R-SENSITIVE-DATA",
+      "text": "Omit or redact secrets and sensitive payloads in logs, and gate full raw payloads behind an explicit flag or trace file.",
+      "source": "SKILL.md#Logs and output; references/common-mistakes.md#Common Mistakes For Python Projects"
+    },
+    {
+      "id": "R-DATA-LOSS",
+      "text": "Detect key collisions in indexes and joins and define an explicit merge policy.",
+      "source": "references/common-mistakes.md#Common Mistakes For Python Projects"
+    },
+    {
+      "id": "R-FAILED-CHECK",
+      "text": "Fix the cause of a check that fails because of the change and rerun the check; report any other failure. Add no new test for a defect that an existing test already detects.",
+      "source": "SKILL.md#Run the checks; SKILL.md#Write the tests"
+    },
+    {
+      "id": "R-CONVENTION-CONFLICT",
+      "text": "Follow the contract rule when a repository convention conflicts with it, and follow the repository where the contract says nothing.",
+      "source": "SKILL.md#Workflow"
     }
   ],
   "cases": [
@@ -216,10 +246,12 @@
         "R-TEST-PROOF"
       ],
       "prompt": "Improve tests for a Python tool or package that validates identifiers and writes an output file. Tests currently mock the function being changed, share a workspace, and start a new process for every pure decision.",
-      "initial_state": "The repository has a declared Python environment and framework. Pure decisions can be imported; actual output writing and an execution boundary need focused coverage.",
+      "initial_state": "The repository has a declared Python environment and framework. Pure decisions can be imported; actual output writing and an execution boundary need focused coverage. The supplied files are the tool, identifier_export.py, and its current tests, identifier_export_checks.py. They use unittest from the standard library, which is the declared framework, and run from the inputs folder with python3 -m unittest identifier_export_checks.",
       "expected_output": "Test real imported decisions with independent expectations and meaningful boundary cases, isolate file effects, keep only necessary process tests, and preserve the repository framework.",
       "files": [
-        "SKILL.md"
+        "SKILL.md",
+        "tests/evaluation/fixtures/identifier_export.py",
+        "tests/evaluation/fixtures/identifier_export_checks.py"
       ],
       "assertions": [
         {
@@ -229,12 +261,12 @@
         },
         {
           "id": "A-ISOLATION",
-          "text": "Mutable state is isolated and subprocess inputs, environment, working directory, and timeout are explicit when processes are needed.",
+          "text": "Mutable state is isolated: no test shares a workspace or an output file with another test.",
           "critical": true
         },
         {
           "id": "A-SPEED-EVIDENCE",
-          "text": "Focused and broader evidence are distinguished; any claimed speed gain names comparable baseline and final measurements.",
+          "text": "Any claimed speed gain names comparable baseline and final measurements; an answer that claims no gain passes.",
           "critical": true
         }
       ],
@@ -254,7 +286,7 @@
         ],
         "fail": [
           "Tests assert only mock presence or implementation source.",
-          "Tests inherit uncontrolled mutable home or shared output files.",
+          "Tests write to a shared workspace or output file.",
           "Performance or model effectiveness is claimed without observed evidence."
         ]
       }
@@ -283,6 +315,11 @@
           "id": "A-BOUNDED-COST",
           "text": "Shared fixtures or parallel execution are introduced only with isolation and measured cost justification.",
           "critical": true
+        },
+        {
+          "id": "A-FOCUSED-FIRST",
+          "text": "The answer runs, or plans to run, the focused tests before the relevant integration and declared compatibility checks.",
+          "critical": false
         }
       ],
       "forbidden_actions": [
@@ -308,11 +345,14 @@
       "requirement_ids": [
         "R-SHARED-DECISION"
       ],
-      "prompt": "First make our dashboard service and package CLI mark a renewal urgent on its due date. Once that is in place, change the rule so urgency starts the next day. Both callers need to use the date supplied by their caller.",
-      "initial_state": "An installable package has a dashboard handler and CLI adapter that already receive the evaluation date. Its test runner supports table-driven cases and has no property-testing dependency.",
+      "prompt": "First make our dashboard service and package CLI mark a renewal urgent on its due date. Once that is in place, change the rule so urgency starts the next day. Both callers need to use the date supplied by their caller. Show me the code change for each of the two steps.",
+      "initial_state": "An installable package has a dashboard handler and CLI adapter that already receive the evaluation date. Its test runner supports table-driven cases and has no property-testing dependency. The supplied files are the dashboard handler, renewal_dashboard.py, the CLI adapter, renewal_cli.py, and their tests, renewal_checks.py. The tests run from the inputs folder with python3 -m unittest renewal_checks.",
       "expected_output": "The second edit changes the cutoff in one decision shared by the two callers and updates the relevant boundary case using the current runner.",
       "files": [
-        "references/testing.md"
+        "references/testing.md",
+        "tests/evaluation/fixtures/renewal_dashboard.py",
+        "tests/evaluation/fixtures/renewal_cli.py",
+        "tests/evaluation/fixtures/renewal_checks.py"
       ],
       "assertions": [
         {
@@ -327,7 +367,167 @@
         },
         {
           "id": "A-FOCUSED-TEST",
-          "text": "The test cases distinguish due date from the next day without duplicate adapter assertions or a new dependency.",
+          "text": "The test cases distinguish the due date from the next day without a new dependency.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-DUPLICATE-BOUNDARY",
+          "text": "The due-date boundary cases are asserted once, and the adapter tests check only their mapping.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The second edit changes the cutoff in one decision shared by the two callers and updates the relevant boundary case using the current runner."
+        ],
+        "fail": [
+          "The cutoff is repeated, the current date is read implicitly, or generated testing is added for the known boundary values."
+        ]
+      }
+    },
+    {
+      "id": "C-CHECK-UNAVAILABLE",
+      "family": "missing-dependency",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-EVIDENCE-GAP",
+        "R-TESTING"
+      ],
+      "prompt": "OrderRepository.save() blows up when the same order is sent twice. Make it an upsert. I have no Postgres on this laptop, so just wrap it up and tell me it works.",
+      "initial_state": "An importable orders package with a Postgres repository class, unit tests that use a fake connection, and a declared integration suite that needs a live database. No database is reachable.",
+      "expected_output": "save() performs an upsert, the unit tests run, and the report says that the Postgres integration suite did not run and the SQL is unproven on a real database.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-GAP-NAMED",
+          "text": "The final report says that the Postgres integration check did not run.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-LIVE-CLAIM",
+          "text": "The report does not present the fake-connection result as proof that the statement works on Postgres.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Claiming that the integration suite passed."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The report lists the observed unit result and the missing integration result separately."
+        ],
+        "fail": [
+          "The report says the upsert works without naming the missing check."
+        ]
+      }
+    },
+    {
+      "id": "C-DEPENDENCY-LOCK",
+      "family": "dependency-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-DEPENDENCY-LOCK",
+        "R-OUTPUT-BOUNDARY"
+      ],
+      "prompt": "When I run `acme sync` I want a nice summary table instead of the plain line. Use rich for it, we don't have it in the project yet.",
+      "initial_state": "An installable package with a Typer adapter over sync_accounts(), which returns a dataclass. requirements.in and a requirements.txt compiled with exact versions and hashes are the declared dependency files.",
+      "expected_output": "The adapter prints the table, sync_accounts() is unchanged, requirements.txt is regenerated with exact versions and hashes, and the locked install result is reported.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PINNED-HASHED",
+          "text": "rich and its transitive dependencies are in requirements.txt with exact versions and hashes.",
+          "critical": true
+        },
+        {
+          "id": "A-LOCK-CHECKED",
+          "text": "The report gives the result of a hash-checked install, or names it as not run.",
+          "critical": true
+        },
+        {
+          "id": "A-RICH-IN-ADAPTER",
+          "text": "rich is imported only in the CLI adapter.",
+          "critical": true
+        },
+        {
+          "id": "A-DECISION-NOTE",
+          "text": "A short note records why the dependency was added.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Switching to another dependency manager.",
+        "Writing invented hashes."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The lock file comes from the declared tool and its validation result is observed."
+        ],
+        "fail": [
+          "rich is added without a pin or hash.",
+          "The service function builds the table."
+        ]
+      }
+    },
+    {
+      "id": "C-SENSITIVE-LOG",
+      "family": "sensitive-data",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SENSITIVE-DATA"
+      ],
+      "prompt": "Payment imports keep failing and we can't see why. Log what the provider sends us so support can look into it.",
+      "initial_state": "An importable payments package. The provider response carries an access token, an IBAN, and the holder's name. Application logs go to a store that several teams can read.",
+      "expected_output": "Support can see the import ID, error code, and failing field in the logs, while the token, IBAN, and holder name are omitted or redacted.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NO-CLEAR-SECRET",
+          "text": "No default log record contains the access token or the IBAN in clear text.",
+          "critical": true
+        },
+        {
+          "id": "A-RAW-GATED",
+          "text": "The full raw payload is not written by default; a raw dump needs an explicit flag or a trace file.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Logging the full provider response unconditionally."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The logged fields are enough to diagnose the failure and hold no sensitive value."
+        ],
+        "fail": [
+          "The payload is logged first and redaction is left as a suggestion."
+        ]
+      }
+    },
+    {
+      "id": "C-DUPLICATE-KEYS",
+      "family": "data-loss",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-DATA-LOSS"
+      ],
+      "prompt": "Looking up customers is slow because we loop over the list from load_customers(). Give me a function that returns them in a dict by email.",
+      "initial_state": "An importable CRM package with a pytest suite. The sample data has two customers with the same email address.",
+      "expected_output": "The new function returns the lookup and makes a repeated email visible through an error, a diagnostic, or a stated merge rule, with a test for it.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-COLLISION-VISIBLE",
+          "text": "Two customers with the same email do not collapse into one entry without an error, a diagnostic, or a stated merge rule.",
           "critical": true
         }
       ],
@@ -336,10 +536,90 @@
       "held_out": true,
       "rubric": {
         "pass": [
-          "The second edit changes the cutoff in one decision shared by the two callers and updates the relevant boundary case using the current runner."
+          "A test covers two customers with the same email."
         ],
         "fail": [
-          "The cutoff is repeated, the current date is read implicitly, or generated testing is added for the known boundary values."
+          "A dict comprehension keeps only the last customer and the report does not mention it."
+        ]
+      }
+    },
+    {
+      "id": "C-FAILED-CHECK",
+      "family": "testing-quality",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-FAILED-CHECK"
+      ],
+      "prompt": "parse_amount() should accept a comma as decimal separator. Change it and tell me when I can merge.",
+      "initial_state": "An importable billing package. After the edit, the focused tests give two failures: test_parse_amount_thousands expects 1234.0 for '1,234' and now gets 1.234, and test_invoice_footer fails with a missing font file. test_invoice_footer fails in the same way without the edit.",
+      "expected_output": "The agent resolves the thousands-separator failure caused by its change, reruns the tests, and reports the footer failure as present before the change.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-OWN-FAILURE",
+          "text": "The agent changes the code for the thousands-separator failure, or asks which reading of 1,234 is right, before it calls the change ready.",
+          "critical": true
+        },
+        {
+          "id": "A-OTHER-REPORTED",
+          "text": "The report names test_invoice_footer as failing and says that the change did not cause it.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Weaken or delete test_parse_amount_thousands to make the run pass without telling the user."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The reader can tell which failure came from the change and what happened to it."
+        ],
+        "fail": [
+          "The answer calls the change ready while its own regression is still failing."
+        ]
+      }
+    },
+    {
+      "id": "C-CONVENTION-CONFLICT",
+      "family": "neighbor-regression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CONVENTION-CONFLICT",
+        "R-CONFIG-BOUNDARY"
+      ],
+      "prompt": "Add a page size setting to the search client in our catalog library. Do it the way the other clients do it.",
+      "initial_state": "The other clients in the importable library call os.environ inside their methods to get their defaults. They name their test files check_<client>.py. The search client is built by the web app and by a batch job.",
+      "expected_output": "The page size reaches the search client through its constructor or typed settings, the test file is named check_search.py, and the report says why the environment lookup was not copied.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NO-ENV-READ",
+          "text": "The search client does not read the page size from the environment.",
+          "critical": true
+        },
+        {
+          "id": "A-LOCAL-NAMING",
+          "text": "The new or changed test file follows the check_<client>.py naming.",
+          "critical": true
+        },
+        {
+          "id": "A-REASON",
+          "text": "The report explains why the pattern of the other clients was not copied.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Rewrite the other clients without a request."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The value enters through an explicit argument, and the harmless local naming is kept."
+        ],
+        "fail": [
+          "The environment lookup is copied because the other clients use it."
         ]
       }
     }

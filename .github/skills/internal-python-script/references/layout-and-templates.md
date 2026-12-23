@@ -64,11 +64,7 @@ if __name__ == "__main__":
 
 ```text
 # requirements.in — illustrative input; generate requirements.txt before use
-# Dependency decision note
-# Candidates: standard library only, PyYAML, python-frontmatter
-# Final choice: PyYAML
-# Why: explicit YAML parsing without a heavier content wrapper.
-PyYAML==6.0.3
+openpyxl==3.1.5
 ```
 
 Generate and validate the full lock with:
@@ -80,6 +76,15 @@ python -m pip install --require-hashes -r requirements.txt
 
 Do not copy partial real hashes into a reusable template; valid wheel hashes
 vary by release and platform support.
+
+Write the decision note in the pull request or commit description:
+
+```text
+Dependency decision (for the pull request or commit description)
+Candidates: standard library only, openpyxl, pandas
+Choice: openpyxl
+Reason: it reads .xlsx files without a data-frame library.
+```
 
 ## Launcher boundary
 

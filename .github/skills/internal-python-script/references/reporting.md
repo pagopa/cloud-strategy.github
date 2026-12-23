@@ -8,7 +8,7 @@ Keep CLI parsing, selector resolution, execution and scheduling, lifecycle event
 
 Execution must not depend on whether a terminal is attached or which output projection is selected. Human and machine output should describe the same collected results. Create a file only when the caller explicitly requests that artifact.
 
-Use `rich` only when polished terminal output is part of the accepted contract. Keep the dependency decision beside the owning dependency lock.
+Use `rich` only when polished terminal output is part of the accepted contract. The dependency policy in `SKILL.md` says where to record that decision.
 
 ## Lifecycle output
 
