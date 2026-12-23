@@ -1,0 +1,20 @@
+domain: github-actions
+changed_contract_surfaces:
+  - "release.yml: the publish job calls ./.github/actions/publish and gains id-token: write"
+  - "action.yml: new artifact-path output"
+observations:
+  - "The pull_request event starts the publish job, which calls the composite action, which runs scripts/publish.sh."
+  - "The publish job has id-token: write. No step in the linked chain requests an identity token."
+  - "actions/checkout is referenced by the tag v4."
+  - "The action passes artifact-name through env and quotes it in the run step."
+  - "publish.sh writes artifact-path to GITHUB_OUTPUT, and the action maps it to its output."
+  - "publish.sh sets -e, but not -u or pipefail."
+probes:
+  - "What if artifact-name is empty? publish.sh writes tmp/.json and exits 0."
+applicable_validations:
+  - "actionlint on release.yml"
+  - "shellcheck on scripts/publish.sh"
+compatibility_risks: []
+evidence_gaps:
+  - "No run of this workflow was observed."
+  - "The change links no smoke or failure-path test."

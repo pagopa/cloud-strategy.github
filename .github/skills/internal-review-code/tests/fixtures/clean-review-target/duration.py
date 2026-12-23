@@ -2,7 +2,7 @@
 
 import re
 
-_PATTERN = re.compile(r"([0-9]+)([smh])")
+_PATTERN = re.compile(r"([0-9]{1,9})([smh])")
 _SECONDS = {"s": 1, "m": 60, "h": 3600}
 
 

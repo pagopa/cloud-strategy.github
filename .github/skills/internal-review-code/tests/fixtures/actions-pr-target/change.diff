@@ -1,0 +1,51 @@
+diff --git a/.github/actions/publish/action.yml b/.github/actions/publish/action.yml
+index 82a098e..07c6b46 100644
+--- a/.github/actions/publish/action.yml
++++ b/.github/actions/publish/action.yml
+@@ -1,13 +1,18 @@
+ name: Publish release artifact
+ description: Publish a release artifact from a caller workflow.
+ inputs:
+   artifact-name:
+     description: Name supplied by the caller workflow.
+     required: true
++outputs:
++  artifact-path:
++    description: Path written by the publishing script.
++    value: ${{ steps.publish.outputs.artifact-path }}
+ runs:
+   using: composite
+   steps:
+-    - shell: bash
++    - id: publish
++      shell: bash
+       env:
+         ARTIFACT_NAME: ${{ inputs.artifact-name }}
+       run: ./scripts/publish.sh "$ARTIFACT_NAME"
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index b15cbe5..f89b104 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -1,17 +1,21 @@
+ name: Release
+ on:
+   pull_request:
+     paths:
+       - ".github/actions/publish/**"
+       - "scripts/**"
+ permissions:
+   contents: read
+ jobs:
+   publish:
+     runs-on: ubuntu-latest
+     permissions:
+       contents: read
++      id-token: write
+     steps:
+       - uses: actions/checkout@v4
+       - name: Publish release artifact
+-        run: ./scripts/publish.sh "$GITHUB_SHA"
++        id: publish
++        uses: ./.github/actions/publish
++        with:
++          artifact-name: ${{ github.event.pull_request.head.sha }}
