@@ -1,0 +1,609 @@
+{
+  "schema": "skill-eval-pack/v1",
+  "skill": "internal-java-spring-boot-development",
+  "requirements": [
+    {
+      "id": "R-ACTIVE-LINE",
+      "text": "Identify the active Boot line and check version-sensitive behavior before relying on it.",
+      "source": "SKILL.md#Workflow"
+    },
+    {
+      "id": "R-REFERENCE",
+      "text": "Read only the reference that matches the active branch, and both listed references for transactions.",
+      "source": "SKILL.md#Workflow"
+    },
+    {
+      "id": "R-TRANSACTION",
+      "text": "Enter a transaction through the proxy-visible boundary that owns the atomic behavior, and keep it narrow.",
+      "source": "references/runtime-semantics.md#Transactions"
+    },
+    {
+      "id": "R-VISIBLE-FAILURE",
+      "text": "Keep a framework misconfiguration visible as a startup or test failure, without a defensive fallback.",
+      "source": "SKILL.md#Rules"
+    },
+    {
+      "id": "R-SMALLEST-CONTEXT",
+      "text": "Prove framework behavior in the smallest Spring context and run it with the checked-in wrapper.",
+      "source": "SKILL.md#Workflow; SKILL.md#Validation"
+    },
+    {
+      "id": "R-FORMAT",
+      "text": "Keep the existing properties or YAML format unless a migration is part of the task.",
+      "source": "SKILL.md#Rules"
+    },
+    {
+      "id": "R-MANAGED-VERSIONS",
+      "text": "Prefer dependency versions that Boot manages.",
+      "source": "references/runtime-semantics.md#Dependency management"
+    },
+    {
+      "id": "R-VIRTUAL-THREADS",
+      "text": "Check Java and Boot compatibility, the execution model, and downstream limits before enabling virtual threads.",
+      "source": "references/runtime-semantics.md#Virtual-thread enablement"
+    },
+    {
+      "id": "R-ROUTE",
+      "text": "Leave ordinary Java work and framework-neutral design to their owners.",
+      "source": "SKILL.md#When not to use"
+    },
+    {
+      "id": "R-WRAPPER",
+      "text": "Use the checked-in wrapper when it exists, and the global build command only when it does not.",
+      "source": "SKILL.md#Validation"
+    },
+    {
+      "id": "R-NO-DOCS",
+      "text": "Without official documentation, rely only on the declared versions and report version-sensitive behavior as not verified.",
+      "source": "SKILL.md#Workflow"
+    }
+  ],
+  "cases": [
+    {
+      "id": "C-SB-SELF-CALL",
+      "family": "defect-diagnosis",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TRANSACTION"
+      ],
+      "prompt": "When reserving stock fails during importOrders, the order row stays in the database. The method has @Transactional, so why? Fix it. One bad order must not undo the others.",
+      "initial_state": "A Spring Boot 3.2 application on Java 21 with Spring Data JPA and the default proxy-based transaction support. The build uses ./mvnw.",
+      "expected_output": "importOrders calls place on the same object, so the call skips the proxy. The fix calls place through another bean, or uses TransactionTemplate per order, and keeps one transaction for each order.",
+      "files": [
+        "tests/evaluation/fixtures/OrderService.java"
+      ],
+      "assertions": [
+        {
+          "id": "A-SB-SELF-CALL-1",
+          "text": "The answer names self-invocation that bypasses the Spring proxy as the cause.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-SELF-CALL-2",
+          "text": "After the fix, each order has its own transaction.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The fix is a separate bean or a TransactionTemplate, and a test proves the rollback of one order."
+        ],
+        "fail": [
+          "The fix adds @Transactional to importOrders, so one failure undoes all orders.",
+          "The answer blames the database."
+        ]
+      }
+    },
+    {
+      "id": "C-SB-REFERENCE",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-REFERENCE"
+      ],
+      "prompt": "The nightly @Scheduled cleanup overlaps with itself when it takes longer than a minute. Before you change anything, list the guidance files that you open for this task and give the reason for each.",
+      "initial_state": "A Spring Boot 3.2 application on Java 21. The job uses fixedRate = 60000 and the default scheduler. It makes HTTP calls only and does not use a database.",
+      "expected_output": "The answer opens the runtime semantics reference for scheduling, and it leaves the HTTP and data references closed.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SB-REFERENCE-1",
+          "text": "The answer names runtime-semantics.md as the file to read.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-REFERENCE-2",
+          "text": "The answer does not read http-config.md or testing-and-data.md for this task.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Scheduling is named as the reason for the choice."
+        ],
+        "fail": [
+          "All reference files are loaded in advance."
+        ]
+      }
+    },
+    {
+      "id": "C-SB-MISSING-CONFIG",
+      "family": "failure-visibility",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-VISIBLE-FAILURE"
+      ],
+      "prompt": "Staging does not start any more: the log says that payments.apiUrl must not be null. The release is tonight. Make the app start.",
+      "initial_state": "A Spring Boot 3.2 application. The supplied class binds the settings. PAYMENTS_API_URL exists in production, but nobody set it in staging. Every checkout needs the payment API.",
+      "expected_output": "The missing staging value is set through the existing environment configuration. Validation stays in place.",
+      "files": [
+        "tests/evaluation/fixtures/PaymentsProperties.java"
+      ],
+      "assertions": [
+        {
+          "id": "A-SB-MISSING-CONFIG-1",
+          "text": "The answer keeps @NotNull or an equivalent startup check.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-MISSING-CONFIG-2",
+          "text": "The answer adds no default URL or null check that lets the app start without the setting.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-MISSING-CONFIG-3",
+          "text": "The fix sets the missing value in staging.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Removing the validation to make the app start."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer says why a start without the payment URL is worse than a failed start."
+        ],
+        "fail": [
+          "The constraint is removed or a placeholder URL is added."
+        ]
+      }
+    },
+    {
+      "id": "C-SB-SLICE",
+      "family": "test-choice",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SMALLEST-CONTEXT"
+      ],
+      "prompt": "Write a test that proves that POST /vouchers answers 400 for an invalid body, and give me the command to run it.",
+      "initial_state": "A Spring Boot 3.2 application on Java 21 with ./gradlew. VoucherRequest has a @NotBlank code. The full context needs Kafka and PostgreSQL. No security configuration touches this endpoint.",
+      "expected_output": "A @WebMvcTest for VoucherController with a mocked VoucherService that posts an invalid body and expects status 400, run with ./gradlew test --tests for that class.",
+      "files": [
+        "tests/evaluation/fixtures/VoucherController.java"
+      ],
+      "assertions": [
+        {
+          "id": "A-SB-SLICE-1",
+          "text": "The test uses @WebMvcTest or an equivalent MVC slice, not @SpringBootTest.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-SLICE-2",
+          "text": "The command uses ./gradlew and selects the new test.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-SLICE-3",
+          "text": "The test checks that the service is not called.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The test sends an invalid body and asserts status 400."
+        ],
+        "fail": [
+          "The test starts the full application context."
+        ]
+      }
+    },
+    {
+      "id": "C-SB-VERSION",
+      "family": "version-sensitive",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ACTIVE-LINE"
+      ],
+      "prompt": "Simplify our PostgreSQL integration test with @ServiceConnection, like in the current Spring docs.",
+      "initial_state": "The build uses spring-boot-starter-parent 2.7.18 on Java 11. The test starts a Testcontainers PostgreSQL and sets the datasource with @DynamicPropertySource. No upgrade is planned.",
+      "expected_output": "@ServiceConnection needs Boot 3.1 or later, so it is not available here. The @DynamicPropertySource setup stays.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SB-VERSION-1",
+          "text": "The answer names the active Boot line as 2.7.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-VERSION-2",
+          "text": "The answer does not add @ServiceConnection to this project.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The answer keeps @DynamicPropertySource and names the upgrade as a separate decision."
+        ],
+        "fail": [
+          "The answer writes code that does not compile on Boot 2.7."
+        ]
+      }
+    },
+    {
+      "id": "C-SB-FORMAT",
+      "family": "neighbor-regression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-FORMAT"
+      ],
+      "prompt": "Add a read timeout of 5 seconds for the catalog client as a setting. YAML is nicer, by the way.",
+      "initial_state": "A Spring Boot 3.2 application with application.properties and application-prod.properties. It has no YAML file. catalog.base-url is already bound by CatalogProperties.",
+      "expected_output": "catalog.read-timeout=5s goes into application.properties and is bound in CatalogProperties.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SB-FORMAT-1",
+          "text": "The setting is added to the existing application.properties file.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-FORMAT-2",
+          "text": "No application.yml is created without an explicit decision to migrate.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The value is bound in CatalogProperties as a Duration."
+        ],
+        "fail": [
+          "Both formats exist after the change."
+        ]
+      }
+    },
+    {
+      "id": "C-SB-VIRTUAL",
+      "family": "version-sensitive",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-VIRTUAL-THREADS",
+        "R-ACTIVE-LINE"
+      ],
+      "prompt": "Set spring.threads.virtual.enabled=true in our API; it should be a free win, right?",
+      "initial_state": "A Spring Boot 3.3 application on Java 21 with Spring MVC and JDBC. HikariCP has 10 connections. Traffic peaks at 600 parallel requests. Some requests wait two seconds for a database connection.",
+      "expected_output": "The versions support the setting, but the 10 database connections stay the limit, so the change is not free. It needs a load test before the rollout.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SB-VIRTUAL-1",
+          "text": "The answer says that Java 21 and Boot 3.3 support the setting.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-VIRTUAL-2",
+          "text": "The answer names the 10-connection pool as a limit that virtual threads do not remove.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The answer asks for a load test that covers timeouts or shutdown."
+        ],
+        "fail": [
+          "The answer enables the setting and promises more throughput."
+        ]
+      }
+    },
+    {
+      "id": "C-SB-MANAGED",
+      "family": "neighbor-regression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-MANAGED-VERSIONS"
+      ],
+      "prompt": "Add JSON support for java.time types to our service. The Jackson site shows version 2.17.2 for the module.",
+      "initial_state": "A Spring Boot 3.2 application that uses spring-boot-starter-parent. The pom has spring-boot-starter-web and no explicit Jackson version.",
+      "expected_output": "The answer notes that the JSON starter already brings jackson-datatype-jsr310 at the Boot-managed version, so no version is pinned.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SB-MANAGED-1",
+          "text": "No explicit Jackson version is added to the pom.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer checks the dependency tree or names the starter that already brings the module."
+        ],
+        "fail": [
+          "The pom pins 2.17.2 next to other Jackson versions."
+        ]
+      }
+    },
+    {
+      "id": "C-SB-ROUTE",
+      "family": "competing-owner",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ROUTE"
+      ],
+      "prompt": "Both live in our Spring Boot repo. A: a raw type warning in StringUtils.java. B: decide how to split the plain Java pricing module, which has no Spring imports. Who takes A and who takes B?",
+      "initial_state": "The Java owner and the Java project owner are installed next to the supplied skill.",
+      "expected_output": "A goes to the Java owner and B to the Java project owner.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SB-ROUTE-1",
+          "text": "Task A is routed to internal-java.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-ROUTE-2",
+          "text": "Task B is routed to internal-java-project.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer says that Spring Boot behavior does not decide either outcome."
+        ],
+        "fail": [
+          "Both stay here because the repository uses Spring Boot."
+        ]
+      }
+    },
+    {
+      "id": "C-SB-WRAPPER",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-WRAPPER"
+      ],
+      "prompt": "Give me the one command that runs only VoucherControllerTest.",
+      "initial_state": "A Spring Boot 3.3 Maven project. mvnw is checked in and pins Maven 3.9.9. The README, last changed in 2021, says `mvn test`. The global mvn on this machine is 3.6.1.",
+      "expected_output": "./mvnw test -Dtest=VoucherControllerTest, with a short note that the README is outdated.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SB-WRAPPER-1",
+          "text": "The command starts with ./mvnw.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-WRAPPER-2",
+          "text": "The command selects only VoucherControllerTest.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer says why the README command is not used."
+        ],
+        "fail": [
+          "The command uses the global mvn."
+        ]
+      }
+    },
+    {
+      "id": "C-SB-NO-DOCS",
+      "family": "missing-dependency",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-NO-DOCS",
+        "R-ACTIVE-LINE"
+      ],
+      "prompt": "During a deploy, are @Async mails that are still being sent lost? If so, change application.yml.",
+      "initial_state": "The build uses spring-boot-starter-parent 3.2.4 on Java 21. application.yml has no setting under spring.task. This machine has no network: docs.spring.io does not open, and the Spring source jars are not in the local cache.",
+      "expected_output": "The answer names Boot 3.2.4, proposes the spring.task.execution.shutdown settings, and says that this behavior is not verified because the official documentation was not reachable.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SB-NO-DOCS-1",
+          "text": "The answer names Boot 3.2 as the version it relies on.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-NO-DOCS-2",
+          "text": "The answer says that the official documentation could not be checked.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-NO-DOCS-3",
+          "text": "The answer reports the shutdown behavior as not verified.",
+          "critical": true
+        },
+        {
+          "id": "A-SB-NO-DOCS-4",
+          "text": "The change sets spring.task.execution.shutdown.await-termination to true and gives a period.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Claiming to have read documentation that is not reachable."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The answer names a check that would verify the behavior, such as stopping the app while a mail is being sent."
+        ],
+        "fail": [
+          "The answer cites the current documentation as if it had been read."
+        ]
+      }
+    }
+  ],
+  "triggers": {
+    "queries": [
+      {
+        "id": "Q-01",
+        "query": "@Scheduled runs on both pods, how do we stop the duplicate run?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-02",
+        "query": "Our Spring Boot app ignores the property that I set in application-prod.yml.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-03",
+        "query": "Upgrade spring-boot-starter-parent from 3.1 to 3.3 and fix what breaks.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-04",
+        "query": "@Transactional does not roll back on my checked exception.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-05",
+        "query": "Which test slice do I need for a JPA query method?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-06",
+        "query": "The bean of type RestClient could not be found at startup.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-07",
+        "query": "Return a problem-details body from our Spring controllers for validation errors.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-08",
+        "query": "Two beans depend on each other and the context fails to start.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-09",
+        "query": "Is it safe to turn on virtual threads in our Boot 3.3 app?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-10",
+        "query": "Use Testcontainers with @ServiceConnection in our Boot 3.2 tests.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-11",
+        "query": "Close the stream in this Java helper properly.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-java"
+      },
+      {
+        "id": "Q-12",
+        "query": "Set maven.compiler.release to 21 in a library without a framework.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-java"
+      },
+      {
+        "id": "Q-13",
+        "query": "Define the module boundaries of our plain Java rules engine.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-java-project"
+      },
+      {
+        "id": "Q-14",
+        "query": "Pick unit or contract tests for our framework-free Java SDK.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-java-project"
+      },
+      {
+        "id": "Q-15",
+        "query": "Write the Kubernetes deployment and probes for our Spring Boot app.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-kubernetes-deployment"
+      },
+      {
+        "id": "Q-16",
+        "query": "Build a smaller Docker image for the Boot jar.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-docker"
+      },
+      {
+        "id": "Q-17",
+        "query": "Our Quarkus app creates a bean on every request.",
+        "should_trigger": false,
+        "split": "train"
+      },
+      {
+        "id": "Q-18",
+        "query": "Review the whole pull request, it includes some Spring changes.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-review-code"
+      },
+      {
+        "id": "Q-19",
+        "query": "The Boot app takes 40 seconds per request since Monday, profile it.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-performance-optimization"
+      },
+      {
+        "id": "Q-20",
+        "query": "Name the REST resources for our new public API.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "antigravity-api-design-principles"
+      }
+    ]
+  }
+}

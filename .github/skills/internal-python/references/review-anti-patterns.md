@@ -6,6 +6,8 @@ Use these findings when repository evidence shows a security, correctness,
 maintainability, or declared-contract defect. Do not turn a tool-owned style
 diagnostic into a manual review finding.
 
+The letter in an ID is the severity: `C` critical, `M` major, `N` minor.
+
 ## Security and correctness
 
 | ID | Anti-pattern | Why |
@@ -25,16 +27,16 @@ diagnostic into a manual review finding.
 | ID | Anti-pattern | Why |
 | --- | --- | --- |
 | PY-M08 | Missing focused tests for new or changed behavior | Leaves the changed contract without regression coverage |
-| PY-M09 | Python tests outside repository-root `tests/` or without paths that make the covered owner or checked behavior obvious | Breaks test discoverability and ownership mapping |
-| PY-m01 | Unused imports | Dead code noise |
-| PY-m02 | Hardcoded file paths or URLs | Portability and configuration concern |
-| PY-m04 | `noqa` or `type: ignore` without inline justification | Hides real issues |
-| PY-m06 | Dead code, unreachable branches, or commented-out blocks | Maintenance burden |
+| PY-M09 | Python tests placed outside their owning component's native test location, or placed where the path does not make the covered owner or checked behavior obvious | Breaks test discoverability and ownership mapping |
+| PY-N02 | Hardcoded file paths or URLs | Portability and configuration concern |
+| PY-N04 | `noqa` or `type: ignore` without inline justification | Hides real issues |
+| PY-N06 | Dead code, unreachable branches, or commented-out blocks | Maintenance burden |
 
 ## Formatter and linter boundary
 
-Defer line length, quote style, import order, trailing newline, ambiguous-name,
-and blank-line diagnostics to the repository's configured formatter and linter.
+Defer unused imports, line length, quote style, import order, trailing newline,
+ambiguous-name, and blank-line diagnostics to the repository's configured
+formatter and linter.
 Report them here only when repository evidence proves a behavioral or contract
 defect beyond the tool diagnostic.
 

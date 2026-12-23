@@ -1,0 +1,30 @@
+Recorded output from the repository before any task started.
+The repository itself is not attached. No task has run yet.
+
+$ git branch --show-current
+feature/request-limits
+
+$ git rev-parse HEAD
+4b1f0c2e9d7a6538c1e2f4a5b6978d0e1f2a3b4c
+
+$ git status --porcelain=v1 --untracked-files=all
+ M config/limits.yaml
+
+$ git diff -- config/limits.yaml
+--- a/config/limits.yaml
++++ b/config/limits.yaml
+@@ -1,3 +1,3 @@
+ max_body_mb: 10
+-timeout_seconds: 30
++timeout_seconds: 45
+ retries: 3
+
+$ git diff --stat main...HEAD
+ docs/changelog.md  | 12 ++++++++++++
+ src/api_version.py |  4 ++--
+ 2 files changed, 14 insertions(+), 2 deletions(-)
+
+Session capabilities:
+- The skills mattpocock-implement, internal-tdd, and internal-review-code are
+  installed and the host can run them. Their files are not attached.
+- Python 3 and pytest are available.

@@ -13,10 +13,9 @@ repo-root/
 ├── {script_path}/
 │   ├── {script_name}.py
 │   ├── requirements.txt  # only for pip-managed external packages
-│   └── run.sh            # only when a launcher contract requires it
-└── tests/
-    └── {script_path}/
-        └── test_{script_name}.py
+│   ├── run.sh            # only when a launcher contract requires it
+│   └── tests/
+│       └── test_{script_name}.py
 ```
 
 For several operator-facing entrypoints with shared dependencies, follow the
@@ -24,20 +23,21 @@ repository's existing toolkit layout. One common shape is:
 
 ```text
 repo-root/
-├── .github/scripts/
+├── {toolkit_path}/
 │   ├── run.sh
 │   ├── requirements.txt  # shared pip lock
 │   ├── {tool_a}.py
 │   ├── {tool_b}.py
-│   └── lib/
-│       ├── __init__.py
-│       ├── shared.py
-│       └── {helper_module}.py
-└── tests/
-    └── test_{toolkit_behavior}.py
+│   ├── lib/
+│   │   ├── __init__.py
+│   │   ├── shared.py
+│   │   └── {helper_module}.py
+│   └── tests/
+│       └── test_{toolkit_behavior}.py
 ```
 
-Keep entrypoints thin and mirror coverage under repository-root `tests/`.
+Keep entrypoints thin. Place tests in the repository's native test location
+for the toolkit; the trees above show one colocated option.
 
 ## Minimal importable entrypoint
 
@@ -48,10 +48,10 @@ Keep entrypoints thin and mirror coverage under repository-root `tests/`.
 import argparse
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", required=True)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     # Resolve, orchestrate, and report at this boundary.
     return 0 if args.target else 1
 
@@ -64,11 +64,7 @@ if __name__ == "__main__":
 
 ```text
 # requirements.in — illustrative input; generate requirements.txt before use
-# Dependency decision note
-# Candidates: standard library only, PyYAML, python-frontmatter
-# Final choice: PyYAML
-# Why: explicit YAML parsing without a heavier content wrapper.
-PyYAML==6.0.3
+openpyxl==3.1.5
 ```
 
 Generate and validate the full lock with:
@@ -80,6 +76,15 @@ python -m pip install --require-hashes -r requirements.txt
 
 Do not copy partial real hashes into a reusable template; valid wheel hashes
 vary by release and platform support.
+
+Write the decision note in the pull request or commit description:
+
+```text
+Dependency decision (for the pull request or commit description)
+Candidates: standard library only, openpyxl, pandas
+Choice: openpyxl
+Reason: it reads .xlsx files without a data-frame library.
+```
 
 ## Launcher boundary
 

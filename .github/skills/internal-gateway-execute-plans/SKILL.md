@@ -1,202 +1,163 @@
 ---
 name: internal-gateway-execute-plans
-description: "Use when executing or resuming an approved repository-owned retained plan under tmp/superpowers/plans/."
+description: Use when the user invokes execution of an identified retained implementation plan or resumes its authorized tasks.
 ---
 
 # Internal Gateway Execute Plans
 
-Execute one approved retained plan directly in the current session. This
-gateway owns the task loop, validation, bounded repair, stopping decision, and
-user report. It does not delegate plan work.
+Execute one identified retained plan continuously through `/mattpocock-implement`.
+The user's invocation authorizes its declared tasks. This gateway owns scope,
+progress, checks, and one final execution review.
 
 ## When to use
 
-- Execute or resume an approved repository-owned retained plan under
-   `tmp/superpowers/plans/`.
+- The user asks to execute a plan identified by explicit path or unambiguous
+  active conversation context.
+- The user resumes that plan or its explicitly selected subset, preserving the
+  current source and stable task contracts.
 
-## Use And Boundaries
+## When not to use
 
-- Use only for an approved plan under `tmp/superpowers/plans/`.
-- The writer-owned `## Execution Manifest` v3 is authoritative for targets,
-  tasks, controls, validations, approval, warnings, deviations, and authority
-  boundaries.
-- Do not rewrite the Manifest or broaden the plan. A plan change requires the
-  writer route and refreshed approval; v3 has no hash or fingerprint binding.
-- Do not dispatch a subagent, worker, model switch, or delegated execution
-  path. `internal-luna-executor` is metadata only and is never invoked here.
-- Do not run Git mutations. Leave the worktree uncommitted.
+- Unclear idea: route to `/internal-gateway-idea`.
+- Missing plan: route to `/internal-gateway-writing-plans`.
+- Legacy `## Execution Manifest` plan or historical run file: keep it read-only.
+  It grants no current authority and does not block a normal resume of a current
+  plan. Route explicit re-authoring to `/internal-gateway-writing-plans`.
 
-## Manifest Contract Loading
+## Rules for every run
 
-Load the bundle-local `references/manifest-v3.md` only for Manifest v3 validation
-or review. It is the detailed producer-consumer checklist for exact Manifest
-v3 fields, nested values, projection bindings, task references, approval and
-status separation, bootstrap, handoff, retry posture, and no-Git rules.
-The executor's `plan_execution.py` and `scripts/run.sh preflight` remain the
-sole mechanical authority; the parser wins if prose and implementation differ.
-Keep the always-loaded route focused on physical preflight, state binding,
-direct task execution, recovery, completion, and handoff. Do not create a
-second parser or a shared cross-bundle dependency.
+- **Write perimeter:** each task's declared writable paths are its perimeter.
+  `Files likely touched` is not authority.
+- **Progress exception:** in the selected plan's `Progress` section, update only
+  checklist state and concise execution or blocker evidence, including the
+  starting state from step 3. Do not change requirements or scope there.
+- **Scratch:** apart from the retained plan in `tmp/.plans/`, use `tmp/` only for
+  disposable scratch. It does not authorize plan targets outside the declared
+  writable paths.
+- **User work and Git:** preserve user changes. Never stash, overwrite user work,
+  stage, commit, create a branch, or create a worktree.
+- **Separate authority:** new targets outside the approved plan and separate
+  provider or destructive actions need their own authority.
+- **Stop** on conflicts, unsafe or out-of-scope work, and material contract
+  changes.
+- **Direct evidence:** when correctness depends on file content, read the file, not
+  a subagent's summary. You, the parent, must verify every factual claim a
+  subagent returns, including file content, counts, and pass/fail, before
+  recording it as evidence.
+- **Counts:** take derived counts, including file and test-case totals, from
+  commands run in this session, and record each command. Never write them from
+  memory.
 
-Before any task edit, resolve the executor from its physically loaded bundle
-entrypoint; a consumer working directory or a home-directory fallback is never
-an executor owner.
+## Workflow
 
-The executor bundle owns its runtime dependencies. Declare direct dependencies
-in `scripts/requirements.in`, generate the hash-locked
-`scripts/requirements.txt` with the repository lock generator, and invoke the
-bundle through `scripts/run.sh`. The runner must derive its physical bundle
-from its loaded entrypoint and must not use repository-global requirements.
-Provision the local runtime only with the explicit
-`bash <physical-executor-bundle>/scripts/run.sh --bootstrap` command; ordinary
-preflight and state-check calls reuse the provisioned runtime and fail closed
-when it is unavailable.
+### 1. Select the plan and confirm authority
 
-Bootstrap output is a separate compact projection with exactly `check`,
-`status`, and `next_action`; status is only `PASS` or `BLOCKED`. A bounded local
-bootstrap collects its finite local checks and stops before external or live
-work after a blocker. Delivery readiness remains five independent verdicts:
-`structure`, `semantic_review`, `artifact_provenance`, `source_baseline`, and
-`execution_readiness`, each with outcome, coverage, and limit. Persist those
-five records in runtime state; a `DONE` state requires all five to be passed.
-Do not replace those records with a standalone `validated` field.
+- Select the explicit path or active plan. Ask which plan only when selection is
+  ambiguous. Never choose the latest file merely by timestamp.
+- An explicit natural-language execution request is sufficient when the plan is
+  unambiguous, without a skill mention.
+- A vague acknowledgement, such as "looks good", is not an execution request. A
+  writer result, readiness flag, or internal skill call is not a user invocation.
+- The user's invocation approves every declared task unless the user limited the
+  subset. Do not ask for another plan approval or a confirmation after each task.
 
-## Bind Before Editing
+**Complete when:** one plan and its authorized tasks are identified.
 
-1. Confirm the exact retained-plan path. Do not ask the user to re-confirm
-   approval; the approved plan is the authority.
-2. Resolve the loaded physical bundle and run its runner:
-   `bash <physical-executor-bundle>/scripts/run.sh preflight <plan> --format compact`.
-3. Record approval evidence as `external-authority-record` citing the approved
-   plan, then create the one `PARTIAL` status sibling with zero completed tasks
-   before the first task edit.
-4. Record the worktree baseline and the plan's required baseline validation.
-5. Read `## Control Inventory` and map each obligation to a validation,
-   external or human follow-up, or authority boundary.
-6. Stop when a required control is uncovered or the plan is stale. Ask one
-   focused authority question only after local checks are
-   exhausted.
+### 2. Check the task contract
 
-## Direct Finish Loop
+- Verify that the source is coherent. Use the plan's stable task IDs, criteria,
+  dependencies, checks, writable paths, and explicitly selected human gates.
+- If a required reference is unresolved, block the affected tasks.
+- If the source or a contract changed materially, require reevaluation and
+  reapproval, not reconstruction from the spec.
+- Checkbox and concise verification or blocker changes in `Progress` are state,
+  not contract drift, and do not invalidate approval.
 
-For each Manifest task, in order:
+**Complete when:** each authorized task is ready or has a named blocker.
 
-1. Apply the task posture and load `/internal-tdd` when executable or
-   evaluable behavior changes. Establish red evidence only for
-   `mandatory-test-first` tasks.
-2. Execute the approved task in the current session. Preserve task IDs and
-   dependencies; do not invent a parallel execution API.
-3. Run the task's focused validation and record the command, result, and
-   evidence. Continue independent tasks when a failure is pre-existing or
-   unrelated.
-4. If validation fails, diagnose the controlling local cause. Try a distinct
-   safe repair only when it is directly implied by the task acceptance, inside
-   an approved target, and does not change scope or authority.
-5. Re-run the same validation after a repair. Do not repeat an unchanged
-   attempt. Preserve any residual failure and its effect on remaining tasks.
-6. Audit the approved targets for clearly implied omissions before marking the
-   task complete. An omission that is normative, unsafe, out of scope, or
-   authority-required stops execution.
+### 3. Record the starting state before any write
 
-## Delivery Verdicts
+1. Record in `Progress` HEAD and the authorized files that are already changed or
+   untracked. Do this first, before you create the copy.
+2. Copy only the files with existing user edits to `tmp/`, and add the path of the
+   copy to `Progress`.
 
-Readiness evidence uses five independent categories: `structure`,
-`semantic_review`, `artifact_provenance`, `source_baseline`, and
-`execution_readiness`. Each category reports an outcome, its coverage, and its
-limit. An aggregate result may be green only when every required category is
-concluded and passed; missing or inconclusive categories keep the aggregate
-inconclusive. Persist the category records in the status sibling and do not
-use a standalone `validated` signal as user-facing readiness evidence.
+- On resume, use the recorded state and copy. Do not replace them with the current
+  state. Delete the copy when the plan is `CONCLUSO`.
+- Do not copy secrets or follow symlinks outside write authority.
 
-## Stop And State
+### 4. Hand off to the implementer
 
-Runtime execution state uses exactly one readable YAML sibling named
-`<plan-basename>.<STATUS>.yaml`. Do not create Markdown status siblings or
-write more than one runtime status sibling. The YAML object has exactly these
-fields:
+Pass the identified plan and the full authorized task set to
+`/mattpocock-implement`. Do not replace it with a parallel executor or widen
+scope. Keep the `/internal-tdd` posture and native checks authoritative.
 
-`schema_version`, `status`, `plan`, `approval_evidence`, `delivery_verdicts`,
-`completed_task_ids`, `remaining_task_ids`, `last_validation`, `next_action`,
-`warnings`, `deviations`.
+- If it is not loaded, locate and read its `SKILL.md` in the declared skill roots
+  without asking for another mention.
+- A readable file does not prove execution capability. If the file is missing or
+  the host cannot run it, report that before affected writes. Do not substitute
+  another executor.
 
-Runtime status and the Execution Manifest use schema version `2`. Older status
-siblings and v1 plans must be regenerated before resuming.
-YAML is the only runtime status representation.
+Its commit and review instructions are subordinate to this gateway:
 
-`status` is exactly one of `DONE`, `DONE_WITH_WARNINGS`, `PARTIAL`, or `BLOCKED`:
+| `/mattpocock-implement` asks for | Do this |
+| --- | --- |
+| A commit | No Git mutation |
+| A review per invocation | No routine full review per task; one whole-plan review in step 6 |
 
-- `DONE`: every task is complete, every required local or observable check
-  passes, no warning remains, no deviation remains, and no task remains.
-- `DONE_WITH_WARNINGS`: every task is complete and all five delivery verdicts
-  pass; at least one typed warning is visible. Warning kinds are
-  `human-follow-up`, `external-unavailable`, and `missing-tool-equivalent`.
-  Technical failures never use this status.
-- `PARTIAL`: execution is paused but remains resumable; remaining task IDs and
-  one concrete next action are recorded.
-- `BLOCKED`: an authority, scope, safety, or unresolved task-local condition
-  prevents progress; record one focused next action and make no out-of-scope
-  edit.
+### 5. Execute the tasks
 
-`approval_evidence` records exactly the source and statement of execution
-approval. The executor derives it from the approved plan as
-`external-authority-record` without asking the user; `current-conversation`
-remains admissible only when an explicit statement already exists. The
-statement is exactly `explicit execution approval`. `delivery_verdicts` contains the five canonical category records.
-Each warning has exactly `kind`, `evidence`, and `next_action`. Each deviation
-has exactly `task`, `mismatch`, and `resolution`; only unequivocal path moves,
-structural ID/name alignment, equivalent missing-tool replacements, and targets
-already in the declared state may be recorded.
+- Execute in dependency order. Run each task's required checks and record their
+  actual results in `Progress`. Count a task as complete only after they pass.
+- Continue through automatic checkpoints and repair safe in-scope failures without
+  routine permission prompts. Stop at each human gate the user selected.
+- A blocker stops the affected tasks and their dependents. Independent authorized
+  tasks may continue.
+- If you discover a scope-changing decision, record the pending decision or
+  blocker in `Progress` before the next task starts. If writable paths, acceptance
+  criteria, dependencies, or checks change, stop the affected tasks until
+  reapproval.
+- A failed or unavailable required check blocks whole-plan completion.
+- Do not add skill evaluation runs or baselines to an approved plan. Report
+  optional unavailable evaluations as `not-run`. Structural validation does not
+  prove skill behavior.
+- Paid runs require an explicit initial spending limit.
 
-The uppercase filename status and YAML `status` must agree. Validate it with
-the loaded bundle runner:
+**Complete when:** every authorized task passed its checks. If a blocker remains,
+do not start step 6. Report the state and say that the completed work is not yet
+reviewed.
 
-`bash <physical-executor-bundle>/scripts/run.sh state-check <plan> <plan-basename>.<STATUS>.yaml --format compact`
+### 6. Review the whole plan once
 
-The validator checks the Manifest, sibling location, plan binding, task IDs,
-warning/deviation shapes, and status/task consistency. Malformed, stale,
-duplicate, conflicting, or interrupted state remains blocked. The validator
-does not execute work or select repairs.
+Give `/internal-review-code` one final review package: the plan requirements and
+the actual changes from execution start to end, including untracked files,
+deletions, and both rename endpoints.
 
-## Completion Evidence
+- Override the reviewer's commit-range defaults with this package.
+- Use HEAD and the initial state from step 3 to separate user edits from execution
+  changes. Inspect untracked files without staging.
+- Report missing attribution evidence honestly.
+- Repair in-scope findings and rerun the affected checks. After each repair round,
+  recheck only the corrected points; do not repeat the full review.
+- After two repair rounds, stop and report the remaining findings.
+- If the review returns `REVIEW BLOCKED`, stop and report the missing evidence.
 
-Before recording a terminal state, run the plan's required final validations,
-preserve the baseline/final delta, run `git diff --check`, and load
-`/superpowers-verification-before-completion` before claiming success. Load
-`/addyosmani-code-simplification` only when the approved plan authorizes it.
+## Chat status
 
-Mechanical preflight rejects `.git` targets and explicit mutating Git
-subcommands in manifest commands or task obligations. Execution still requires
-the repository's permission boundary for commands assembled outside the
-manifest; this gateway must never run Git mutations.
+At meaningful changes, show an emoji, the plan name, verified completed/total
+tasks, the current task, and a short localized state. For example:
 
-Pending human judgment or unavailable external evidence is recorded as a
-follow-up when no material implementation failure remains. It does not replace
-technical validation or justify an out-of-scope change.
+`🔄 <plan name>: <verified>/<total> task, <current task>, IN CORSO`
 
-For each task, use the manifest's finite `max_corrective_retries` budget, from
-1 through 5, and retain retry state across resumptions. A recovery attempt must
-be task-local, in scope, safe, and distinct; unchanged failure signatures stop
-that task rather than reopening it indefinitely. Continue independent tasks
-around a pre-existing failure, audit clearly implied omissions inside approved
-targets, and preserve residual failures. Stop with `BLOCKED` for an authority,
-scope, safety, no-progress, or unresolved task-local barrier, recording the
-attempted recovery, no-progress or inadmissible-alternative evidence, and one
-concrete unblock action. Never weaken a validation or represent a technical
-failure as `DONE_WITH_WARNINGS`.
+In Italian use `IN CORSO`, `IN VERIFICA`, `NON CONCLUSO`, `BLOCCATO`, or
+`CONCLUSO`.
 
-## User Report
-
-For `DONE`, return exactly four lines, in this order, with no extra status prose:
-
-`Plan: <path and terminal status>`
-
-`Changed: <files or no changes>`
-
-`Checks: <validation evidence and residual gap>`
-
-`Next: <one action or none>`
-
-For `DONE_WITH_WARNINGS`, add one `Warning:` line after `Checks`. For `PARTIAL`
-and `BLOCKED`, report 1-3 evidence-backed causes under `Perché mi sono fermato`
-and 2-4 concrete actions under `Cosa fare`; do not hide a blocker behind the
-compact four-line projection.
+- While final checks or review are pending, use `IN VERIFICA`.
+- Use `BLOCCATO` when the plan needs a user decision or an external resource.
+- Use `NON CONCLUSO` when work remains but needs nothing from the user, such as
+  after an interruption or two repair rounds.
+- When blocked or unfinished, name the reason, remaining work, and next action.
+- Use `CONCLUSO` only after all required tasks, checks, and the final review
+  finish.
+- Keep material warnings and evidence gaps visible without a separate status
+  store.

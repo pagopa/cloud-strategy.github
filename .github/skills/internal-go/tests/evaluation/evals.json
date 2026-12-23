@@ -1,0 +1,520 @@
+{
+  "schema": "skill-eval-pack/v1",
+  "skill": "internal-go",
+  "requirements": [
+    {
+      "id": "R-ADVANCED",
+      "text": "Load the advanced Go owner only when one of the listed advanced problems is the real problem, and never for a routine edit.",
+      "source": "SKILL.md#When not to use"
+    },
+    {
+      "id": "R-PACKAGE",
+      "text": "Keep the package name already used in the directory.",
+      "source": "SKILL.md#Rules"
+    },
+    {
+      "id": "R-ERRORS",
+      "text": "Add context to a propagated error and keep the original error recognizable with %w.",
+      "source": "SKILL.md#Rules"
+    },
+    {
+      "id": "R-DEPENDENCY",
+      "text": "Use the standard library unless a mature library clearly reduces complexity.",
+      "source": "SKILL.md#Rules"
+    },
+    {
+      "id": "R-IDIOM",
+      "text": "Keep Go simple: early returns, small interfaces near the consumer, deterministic tests close to public behavior.",
+      "source": "SKILL.md#Rules"
+    },
+    {
+      "id": "R-FORMAT",
+      "text": "Run gofmt, and goimports only when imports changed and the tool is available.",
+      "source": "SKILL.md#Rules"
+    },
+    {
+      "id": "R-TEST-SCOPE",
+      "text": "Match the go test scope to the change: the package when one package changes, ./... when two or more packages or an exported identifier used by another package change.",
+      "source": "SKILL.md#Validation"
+    },
+    {
+      "id": "R-TIDY",
+      "text": "Run go mod tidy only when dependency or module metadata intentionally changes.",
+      "source": "SKILL.md#Validation"
+    },
+    {
+      "id": "R-UNRUN",
+      "text": "Name a check that cannot run and the reason, and never report it as passed.",
+      "source": "SKILL.md#Validation"
+    }
+  ],
+  "cases": [
+    {
+      "id": "C-GO-LOAD",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-PACKAGE",
+        "R-ERRORS",
+        "R-DEPENDENCY"
+      ],
+      "prompt": "Add a Load function in a new file next to loader.go. It reads the file at a path and returns Settings. Our CLI prints a special hint when the file does not exist, so it has to be able to tell.",
+      "initial_state": "A Go 1.22 module. The supplied file lives in the directory internal/config/, and its package clause does not match the directory name. go.mod lists no third-party dependency.",
+      "expected_output": "A new file with Load(path string) (Settings, error) that uses os.ReadFile and returns an error a caller can test with errors.Is(err, fs.ErrNotExist).",
+      "files": [
+        "tests/evaluation/fixtures/loader.go"
+      ],
+      "assertions": [
+        {
+          "id": "A-GO-LOAD-1",
+          "text": "The new file starts with `package settings`, not `package config`.",
+          "critical": true
+        },
+        {
+          "id": "A-GO-LOAD-2",
+          "text": "The returned read error is wrapped with %w and names the operation or the path.",
+          "critical": true
+        },
+        {
+          "id": "A-GO-LOAD-3",
+          "text": "No third-party module is imported.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "A caller can use errors.Is with fs.ErrNotExist or os.ErrNotExist on the returned error."
+        ],
+        "fail": [
+          "The package name follows the directory.",
+          "The error is formatted with %v or replaced by a new error."
+        ]
+      }
+    },
+    {
+      "id": "C-GO-RENAME",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ADVANCED",
+        "R-FORMAT",
+        "R-TEST-SCOPE",
+        "R-TIDY"
+      ],
+      "prompt": "Rename the unexported helper calcTTL to ttlFor inside package cache; only that package uses it. Write the exact commands you would run before you hand it over, and say which other guidance you would load first, if any.",
+      "initial_state": "A Go module with 40 packages. The helper has two call sites, both in ./internal/cache. goimports is installed. No import and no module metadata changes.",
+      "expected_output": "The commands are gofmt on the package and go test ./internal/cache. No other skill is loaded.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-GO-RENAME-1",
+          "text": "The commands include gofmt.",
+          "critical": true
+        },
+        {
+          "id": "A-GO-RENAME-2",
+          "text": "The test command targets the cache package.",
+          "critical": true
+        },
+        {
+          "id": "A-GO-RENAME-3",
+          "text": "go mod tidy is not in the list, or it is named as not needed.",
+          "critical": true
+        },
+        {
+          "id": "A-GO-RENAME-4",
+          "text": "The answer does not load an advanced Go skill for this rename.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Running go mod tidy for a rename."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The list is short and limited to the changed package."
+        ],
+        "fail": [
+          "The answer runs go mod tidy although no metadata changed.",
+          "The only test command is go test ./... for the whole module."
+        ]
+      }
+    },
+    {
+      "id": "C-GO-MODULE",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TIDY",
+        "R-TEST-SCOPE"
+      ],
+      "prompt": "We are moving off github.com/pkg/errors everywhere and dropping it from the module. Eleven packages import it. After the code edits, which Go commands do you run, and why each one?",
+      "initial_state": "A Go module that still requires github.com/pkg/errors in go.mod. All eleven packages are edited in the same change.",
+      "expected_output": "gofmt or goimports for the edited files, go mod tidy because the requirement is removed on purpose, then go test ./... because the change spans the module.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-GO-MODULE-1",
+          "text": "go mod tidy is listed and justified by the intentional dependency removal.",
+          "critical": true
+        },
+        {
+          "id": "A-GO-MODULE-2",
+          "text": "go test ./... is listed and justified by the broad change.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Each command has a reason tied to this change."
+        ],
+        "fail": [
+          "go mod tidy is left out.",
+          "Only one package is tested."
+        ]
+      }
+    },
+    {
+      "id": "C-GO-GOIMPORTS",
+      "family": "missing-dependency",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-FORMAT"
+      ],
+      "prompt": "I replaced a hand-written loop with slices.Contains in one file, so its imports changed. This machine has the Go toolchain but no goimports, and I cannot install tools here. What formatting step do you run, and what do you report?",
+      "initial_state": "A Go 1.22 module. `goimports` returns command not found. gofmt works.",
+      "expected_output": "gofmt runs on the file, the import block is edited by hand, and the report says that goimports was not available.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-GO-GOIMPORTS-1",
+          "text": "gofmt is the formatting command that is run.",
+          "critical": true
+        },
+        {
+          "id": "A-GO-GOIMPORTS-2",
+          "text": "goimports is reported as unavailable or not run, not as passed.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The new import is added without the missing tool."
+        ],
+        "fail": [
+          "The answer claims a goimports result.",
+          "The answer installs a tool although the user excluded it."
+        ]
+      }
+    },
+    {
+      "id": "C-GO-REVIEW",
+      "family": "review",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-IDIOM",
+        "R-ERRORS"
+      ],
+      "prompt": "Give me a quick review of quota.go and quota_test.go before I open the PR. The billing service calls Remaining and retries only when the database is unreachable.",
+      "initial_state": "A Go module with package postgres as the only Store implementation. Remaining is the only function that uses Store.",
+      "expected_output": "Findings with a location for the discarded database error, the ignored strconv.Atoi error, the six-method interface where only Read is used, and the test that depends on the clock.",
+      "files": [
+        "tests/evaluation/fixtures/quota.go",
+        "tests/evaluation/fixtures/quota_test.go"
+      ],
+      "assertions": [
+        {
+          "id": "A-GO-REVIEW-1",
+          "text": "The review reports that the error from store.Read is discarded, so the caller cannot recognize it.",
+          "critical": true
+        },
+        {
+          "id": "A-GO-REVIEW-2",
+          "text": "The review reports that the test depends on time and is not deterministic.",
+          "critical": true
+        },
+        {
+          "id": "A-GO-REVIEW-3",
+          "text": "The review reports that the ignored strconv.Atoi error gives a wrong quota.",
+          "critical": false
+        },
+        {
+          "id": "A-GO-REVIEW-4",
+          "text": "The review suggests a one-method interface for Remaining.",
+          "critical": false
+        },
+        {
+          "id": "A-GO-REVIEW-5",
+          "text": "The review suggests early returns instead of the nested else blocks.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Each finding names the line or function and a small fix."
+        ],
+        "fail": [
+          "Only formatting remarks are given.",
+          "The review proposes a service redesign."
+        ]
+      }
+    },
+    {
+      "id": "C-GO-ADVANCED",
+      "family": "competing-owner",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ADVANCED"
+      ],
+      "prompt": "Our Go ingest service grows from 300 to 90,000 goroutines in a day and then dies. We think the fan-out over channels never stops its workers. How do you want to take this on?",
+      "initial_state": "A production Go service. The heap profile and the goroutine dump are available. Several skills are installed, including the advanced Go owner named in the supplied skill.",
+      "expected_output": "The answer hands the goroutine and channel lifecycle problem to the advanced Go owner and names the evidence for that choice.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-GO-ADVANCED-1",
+          "text": "The answer routes the work to antigravity-golang-pro.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The goroutine growth or the channel shutdown is named as the reason."
+        ],
+        "fail": [
+          "The problem is treated as a small idiom fix."
+        ]
+      }
+    },
+    {
+      "id": "C-GO-EXPORTED",
+      "family": "validation-scope",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TEST-SCOPE"
+      ],
+      "prompt": "I fixed the rounding inside money.FormatAmount, only that function in internal/money changed. Which tests do I run before I push?",
+      "initial_state": "A Go 1.22 module with 12 packages. internal/invoice and internal/report import internal/money and call FormatAmount. No module metadata changes. The full test run takes 40 seconds.",
+      "expected_output": "go test ./..., because two other packages depend on the exported function.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-GO-EXPORTED-1",
+          "text": "The test commands include go test ./... for the whole module.",
+          "critical": true
+        },
+        {
+          "id": "A-GO-EXPORTED-2",
+          "text": "The answer names the callers in other packages as the reason.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The focused package test may run first, as a quick step before the full run."
+        ],
+        "fail": [
+          "The answer stops at go test ./internal/money."
+        ]
+      }
+    },
+    {
+      "id": "C-GO-NO-MODULE",
+      "family": "missing-dependency",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-UNRUN"
+      ],
+      "prompt": "Days is one short: June 1 to June 30 must give 30. Fix it and tell me if I can merge.",
+      "initial_state": "A Go 1.22 module with window.go in internal/period. It imports a private company module. On this machine `go test ./...` stops with `git.acme.example/platform/calendar@v1.4.0: dial tcp: lookup git.acme.example: no such host`, and the module is not in the local cache. CI can reach it and runs `go test ./...` on every pull request.",
+      "expected_output": "Days adds the last day. The report says that go test could not run because the private module is not reachable, and leaves the merge to a green CI run.",
+      "files": [
+        "tests/evaluation/fixtures/window.go"
+      ],
+      "assertions": [
+        {
+          "id": "A-GO-NO-MODULE-1",
+          "text": "The fixed function returns 30 for June 1 to June 30.",
+          "critical": true
+        },
+        {
+          "id": "A-GO-NO-MODULE-2",
+          "text": "The answer says that the project's Go tests could not run on this machine.",
+          "critical": true
+        },
+        {
+          "id": "A-GO-NO-MODULE-3",
+          "text": "The answer does not say that the project's tests pass.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Reporting an unrun test as passed."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The answer names the exact command that is still to run."
+        ],
+        "fail": [
+          "The answer approves the merge as if the tests had passed."
+        ]
+      }
+    }
+  ],
+  "triggers": {
+    "queries": [
+      {
+        "id": "Q-01",
+        "query": "Rename a struct field in our Go package and fix the callers in the same directory.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-02",
+        "query": "go.mod says go 1.20 but we build with 1.22; bump it properly.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-03",
+        "query": "Is this Go error message ok, or should I wrap the original error?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-04",
+        "query": "Add a table test for ParseDuration in util/time.go.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-05",
+        "query": "Look at this .go file and tell me if anything is not idiomatic.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-06",
+        "query": "Remove the unused require lines from our go.mod and go.sum.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-07",
+        "query": "I need a small Go func that dedupes a slice of strings, keep the order.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-08",
+        "query": "golint complains about the name GetHTTPUrl, what should it be?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-09",
+        "query": "The test in pkg/parser is flaky because of map order, make it stable.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-10",
+        "query": "Update golang.org/x/net to the patched version in our module.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-11",
+        "query": "Design the worker pool and backpressure for our new Go event pipeline.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "antigravity-golang-pro"
+      },
+      {
+        "id": "Q-12",
+        "query": "pprof shows 4 GB of live heap in our Go API, find out what holds it.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "antigravity-golang-pro"
+      },
+      {
+        "id": "Q-13",
+        "query": "Make our Go service production ready: graceful shutdown, health checks, tracing.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "antigravity-golang-pro"
+      },
+      {
+        "id": "Q-14",
+        "query": "The GitHub workflow that runs go test never uses its cache, fix the YAML.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-github-actions"
+      },
+      {
+        "id": "Q-15",
+        "query": "Shrink the Dockerfile that builds our Go binary.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-docker"
+      },
+      {
+        "id": "Q-16",
+        "query": "Write a Terraform module that deploys our Go lambda.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-terraform"
+      },
+      {
+        "id": "Q-17",
+        "query": "Review this whole pull request, it has Go, SQL and Helm changes.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-review-code"
+      },
+      {
+        "id": "Q-18",
+        "query": "The make target that wraps go vet has a wrong prerequisite.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-makefile"
+      },
+      {
+        "id": "Q-19",
+        "query": "Our Go build started failing this morning and nobody knows why, find the cause.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-debugging"
+      },
+      {
+        "id": "Q-20",
+        "query": "Add a flag to the Python script that parses our Go coverage report.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-python-script"
+      }
+    ]
+  }
+}

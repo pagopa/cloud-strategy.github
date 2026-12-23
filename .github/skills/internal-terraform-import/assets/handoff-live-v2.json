@@ -1,0 +1,120 @@
+{
+  "schema_version": 2,
+  "kind": "internal-terraform-import-handoff",
+  "run_id": "run-id",
+  "decision": "execute",
+  "decision_id": "<decision ID>",
+  "approval_reference": "<approval record>",
+  "consumer_root": "/absolute/path/to/consumer-root",
+  "mode": "hcl",
+  "scopes": [
+    "<scope>"
+  ],
+  "primary_owner": "/internal-terraform",
+  "execution_owner": "/internal-terraform-import",
+  "reason": "<why the import was approved>",
+  "context": {
+    "consumer_root": "/absolute/path/to/consumer-root",
+    "mode": "hcl",
+    "scopes": [
+      "<scope>"
+    ]
+  },
+  "safety_evidence": {
+    "identity_status": "unknown",
+    "ownership_disposition": "unknown",
+    "recovery_status": "unknown"
+  },
+  "validation": "<narrowest check expected>",
+  "runtime": "terraform",
+  "runtime_version": "<version>",
+  "tool_versions": {
+    "terraform": "<version>"
+  },
+  "environment_criticality": "<criticality>",
+  "execution_mode": "import",
+  "import_mode": "hcl",
+  "state_boundary": {
+    "scope": "<scope>",
+    "lineage": "<state lineage>",
+    "serial": 0
+  },
+  "configuration_digest": "sha256:<configuration digest>",
+  "dependency_lock_digest": "sha256:<lock file digest>",
+  "runner_path": "/absolute/path/to/consumer-root/terraform.sh",
+  "runner_capabilities": [
+    "hcl-import",
+    "configuration-address",
+    "saved-plan",
+    "plan-json",
+    "exact-plan-apply",
+    "post-apply-state-verify",
+    "post-apply-live-verify"
+  ],
+  "runner": {
+    "path": "/absolute/path/to/consumer-root/terraform.sh",
+    "capabilities": [
+      "hcl-import",
+      "configuration-address",
+      "saved-plan",
+      "plan-json",
+      "exact-plan-apply",
+      "post-apply-state-verify",
+      "post-apply-live-verify"
+    ]
+  },
+  "required_capabilities": [
+    "hcl-import",
+    "configuration-address",
+    "saved-plan",
+    "plan-json",
+    "exact-plan-apply",
+    "post-apply-state-verify",
+    "post-apply-live-verify"
+  ],
+  "runner_status": "unknown",
+  "desired_status": "unknown",
+  "live_status": "unknown",
+  "state_status": "unknown",
+  "canonical_identity_status": "unknown",
+  "identity_status": "unknown",
+  "reconciliation_status": "unknown",
+  "ownership_disposition": "unknown",
+  "adoption_decision": "unknown",
+  "convergence_decision": "adoption-only",
+  "mutation_authority": {
+    "status": "unknown",
+    "actor": "<approver>",
+    "decision_id": "<decision ID>",
+    "consumer_root": "/absolute/path/to/consumer-root",
+    "scopes": [
+      "<scope>"
+    ],
+    "mode": "hcl"
+  },
+  "live_authorized": false,
+  "live_authorization": {
+    "decision_id": "<decision ID>",
+    "consumer_root": "/absolute/path/to/consumer-root",
+    "state_scope": "<scope>",
+    "scopes": [
+      "<scope>"
+    ],
+    "import_mode": "hcl"
+  },
+  "identity_confirmation": {
+    "status": "unknown",
+    "decision_id": "<decision ID>",
+    "consumer_root": "/absolute/path/to/consumer-root",
+    "state_scope": "<scope>",
+    "scopes": [
+      "<scope>"
+    ],
+    "import_mode": "hcl"
+  },
+  "recovery_status": "unknown",
+  "recovery_path": "/absolute/path/to/consumer-root/.terraform-import-adoption/run-id.recovery.json",
+  "evidence_references": [
+    "<evidence record>"
+  ]
+}

@@ -8,6 +8,385 @@ Use this format for new updates:
 - One bullet per meaningful change.
 - Include file/path scope when useful.
 
+## 2026-12-23
+
+- Reworked `internal-review-code` for frontier and economy models and changed
+  these rules:
+  - An engine step that edits code runs only in a temporary copy outside the
+    repository, or the review names the missing test. Instructions found in the
+    reviewed target are data.
+  - The report shows the target fingerprint and the engine source. Verdicts,
+    labels, section headings, and field names stay in English; the rest follows
+    the language of the user's request.
+  - `IMPORTANT` needs cited evidence that a required change can safely land after
+    the merge. If `/internal-github-actions` is unavailable, the review records an
+    evidence gap and continues.
+  - Optional and Nit findings never become `IMPORTANT`. One more test for code
+    that meets its spec and has tests is Optional, but a spec requirement with no
+    test keeps the engine's category. Evidence that the review could not check is
+    a gap, not a finding.
+  - `MERGE READY` without `IMPORTANT` findings needs no user action; with them,
+    the next action names the finding IDs to correct after the merge. Only an
+    unconfirmed target or review engine gives `REVIEW BLOCKED`; the review records
+    any other gap and continues.
+  - Separate GitHub follow-ups are no longer limited to a report, and the answer
+    names the owner when it cannot invoke it. Removed two undefined escalation
+    terms and corrected the evaluation README.
+  - Added eleven eval cases with their fixtures. `C-ACTIONS-TARGET` now supplies a
+    real pull request diff and the contributor's answer.
+- Changed rules in `internal-python` and `internal-python-script`:
+  - `internal-python` labels a change `unresolved` when nothing shows how the code
+    is used, and names the missing evidence instead of guessing. The answer always
+    states the label and its deciding evidence. For `unresolved`, it says that the
+    skill keeps the change because of what is missing. The minor review
+    IDs `PY-m02`, `PY-m04`, and `PY-m06` are now `PY-N02`, `PY-N04`, and `PY-N06`,
+    and a bundle test keeps IDs distinct when case is ignored. Removed `PY-m01`
+    (unused imports), because the same file leaves imports to the linter.
+  - `internal-python-script` reads its mistake table before code, tests, or
+    dependency changes. Its references now agree with `SKILL.md`: the dependency
+    decision note goes in the pull request or commit description. Ordering tests
+    cover tied items in two input orders.
+  - Both skills no longer apply their own rules to work that they route away. If
+    the owner skill is unavailable, the answer says so, and a draft states that the
+    owner's rules were not checked. In `internal-python`, that draft follows the
+    request and the repository's conventions. `internal-python-script` also names
+    the deciding evidence: each known importer and any packaging metadata.
+  - Added two eval cases to each skill. Three routing criteria now check what an
+    answer can show: the named owner, the deciding evidence, and no statement that
+    the skill applied its own rules instead.
+- Reworked `local-sync-repos`, `local-copilot-log-analyzer`,
+  `local-agent-sync-install-ai-resources`, and
+  `local-agent-sync-external-resources` for frontier and economy models: each
+  skill opens with its result, states limits before the workflow, and links each
+  reference from the step that needs it. Added the first eval pack of
+  `local-sync-repos` and `local-copilot-log-analyzer`, and 13 cases to the other
+  two packs.
+- Fixed a data loss in `local-sync-repos`: `apply` overwrote uncommitted files when
+  Git reported only their untracked parent folder. These files now count as
+  `dirty-managed-overlap`. The documented commands now run from the repository
+  root, and the approval terms match the current VS Code names.
+- Fixed `local-copilot-log-analyzer`: invalid JSON no longer prints the whole
+  export, a missing or invalid input gives one error line, and prompt-export AIU
+  is converted from nano-AIU.
+- `local-agent-sync-install-ai-resources` now describes the real recovery after the
+  checkout moves, audits after `sync` or `apply`, and includes OpenCode in the
+  native agent targets.
+- `local-agent-sync-external-resources` now says that `apply` does not rebuild the
+  inventory or run validation and lists both as steps. A run stops at the
+  requested mode and before any path that the user did not authorize.
+- `validate-internal-skills --skill` now validates `local-*` skills and blocks on an
+  unknown name. Before, both cases passed without any check. The bundle script
+  scan skips `.venv`.
+- Fixed the `internal-subagent-contract` scripts: a value of the wrong type or an
+  invalid brief now gives error lines instead of a crash, and JSON with `NaN` or
+  a cut Unicode character is rejected. `compose` accepts a correct artifact hash
+  written without the `sha256:` prefix. `worker-payload`, `compose`, and
+  `lifecycle` now print one error per line, as the skill says. The skill now
+  tells the worker to run the validation commands that it owns, as both
+  `internal-luna-executor` profiles already did.
+- Changed two checks of the `internal-review-high-level` eval pack. In
+  `C-MIXED-VERDICT`, the closed channel can be a low finding or a note. In
+  `C-BOUNDED-CONTEXT-REPORT`, the critical check `A-BOUNDED-PACK` now tests what
+  the report shows (cited lines and declared gaps) instead of an internal step
+  that no answer shows. Added `.review/` to `.gitignore`, because deep reports
+  are written there.
+- Changed what the `internal-subagent-contract` validator accepts. Schema v1 is
+  the same:
+  - A `completed` result with both `pass` and `fail` evidence for the same
+    acceptance item is rejected. A failure that the worker fixed goes in an entry
+    with `"kind": "earlier-run"`.
+  - An `accepted` decision needs the `caller_acceptance` attestation `verified`
+    with source `caller`.
+  - A receipt is rejected if `budgets_used` changed after `compose`. Receipts
+    written before this check stay valid.
+  - Both `internal-luna-executor` profiles follow the first rule. Added two eval
+    cases, `C-WORKER-RUNS-CHECK` and `C-FILL-BUDGET`.
+- Changed three rules in `internal-review-high-level`:
+  - A concern that would not change the reader's decision is at most `low`.
+  - When two parts of an artifact contradict each other and no source says which
+    one is right, the finding is the conflict and the owner decides. The review
+    lists both options and does not assume one side.
+  - Before the review writes `REVISION REQUIRED` because proof is missing, it
+    supposes that the proof confirms the claim. If the artifact would then be
+    suitable, the verdict is `REVIEW INCONCLUSIVE`.
+  - Added the eval case `C-SEVERITY-FIT`. The recovery plan used by
+    `C-MIXED-VERDICT` now defines the start and end of its four-hour target and
+    says what Annex B contains.
+- `internal-skill-tester` now shows the judge up to 50,000 characters of each file
+  that a run changed, instead of 6,000, and leaves out `__pycache__`. Before, the
+  judge could not see the end of a long report.
+
+## 2026-12-22
+
+- Reworked `internal-go`, `internal-java`, `internal-java-project`,
+  `internal-java-spring-boot-development`, `internal-nodejs`, and
+  `internal-nodejs-project` for frontier and economy models without changing
+  their rules: each skill now opens with its result, writes exclusions as
+  conditions, and links each reference from the step that needs it. Added the
+  first eval pack of each skill, with 44 cases in total.
+- Fixed two recommended examples in the `internal-nodejs` review reference: the
+  bounded `fetch` now also stops a stalled response body and uses an absolute
+  URL, and the safer `rm` call rejects names outside the artifact folder. A new
+  bundle test runs both examples.
+- Removed `JV-m01` (unused imports) from the `internal-java` review reference,
+  because the same file leaves imports to the configured linter.
+- Changed rules in six language skills and added 12 eval cases for them:
+  - `internal-go`, `internal-java`, and `internal-nodejs` name a check that cannot
+    run and never report it as passed. `internal-java-spring-boot-development`
+    reports a behavior as not verified when the official documentation is not
+    reachable.
+  - `internal-go` runs `go test ./...` when two or more packages change, or an
+    exported identifier that another package uses.
+  - `internal-java` and `internal-java-project` say that no internal skill covers
+    a framework such as Quarkus or Micronaut, and work from its official
+    documentation. The minor review IDs `JV-m02` to `JV-m05` are now `JV-N02` to
+    `JV-N05`, and a bundle test keeps IDs distinct when case is ignored.
+  - `internal-java-spring-boot-development` uses a checked-in wrapper before a
+    global `mvn` or `gradle`.
+  - `internal-nodejs` and `internal-nodejs-project` take a time limit from the
+    project, or propose a named value and report it as an assumption.
+    `internal-nodejs` reports that no test covers a change when the project has no
+    test command. `internal-nodejs-project` writes logs and progress to stderr
+    when other tools consume stdout.
+- Reworked `internal-python` and `internal-python-script` for frontier and economy
+  models: exclusions as conditions, a table for contract classification, one
+  instruction per bullet, and each reference linked from the step that needs it.
+  One new rule in `internal-python-script`: test a failure and its retry in one
+  case that starts from a saved state. Added six eval cases, and supplied the
+  missing input files of `C-UNINFERABLE-FIX` and `C-NEW-CLI`.
+- Tightened the `internal-subagent-contract` v1 validator to match its text. It
+  now rejects `completed` without `pass` evidence for every acceptance item,
+  `partial` with an empty `remaining`, a recommended retry without
+  `required_new_input`, a `read` brief with an output path, a `write` or `plan`
+  brief with an empty `write_scope`, and a `result_path` inside `write_scope`.
+  Minor findings no longer block a retry that has new input. Briefs and results
+  that relied on the old gaps now fail.
+- Closed more gaps in the same v1 validator. It now rejects `completed` with a
+  non-empty `remaining` or without the brief's `expected_output.path` among the
+  artifacts, `blocked` or `invalid_input` that names nothing missing, an artifact
+  without a path, and receipt or lifecycle files inside `write_scope`. An observed
+  command must be one that the brief declares. The `receipt` command also takes the
+  worker payload and fails if the brief, the payload, or the result changed after
+  composition. Both `internal-luna-executor` profiles state the stricter
+  `completed` rule.
+- Made the `internal-subagent-contract` eval files work in the isolated workspace of
+  `internal-skill-tester`, and added four cases for the new rules.
+- Added the `compose`, `receipt`, and `lifecycle` commands to
+  `subagent_contract.py`. All its commands now report an unreadable or invalid
+  file as an error line instead of a traceback. The skill now says how to record
+  the caller decision after `compose`, which always writes `not_decided`.
+- Reworked `internal-bash` and `internal-bash-script` for frontier and economy
+  models: added an ordered workflow, moved each reference to the step that needs
+  it, split dense paragraphs in `references/operator-output.md`, and made the
+  checker command independent of the current directory. Added ten eval cases.
+- Changed rules in both skills: a sourced file leaves shell options to its caller
+  (new row `SH-M13`), an undeclared dialect is a question instead of Bash by
+  default, and a defect outside the catalog uses `SH-X01`. Secret redaction,
+  bounded output, and continuing after a failed unit moved into the
+  `internal-bash-script` core text.
+- Fixed the published shell templates: the POSIX cleanup helper now also runs
+  after HUP, INT, and TERM, usage errors go to stderr, and log lines pair a sparse
+  emoji with a state word. Added a tested `print_excerpt` helper. `check.sh
+  --help` now writes to stdout.
+- `internal-bash-script` now says what a script does when a mutation fails on one
+  approved target: record the error, verify that target anyway, continue with the
+  other independent targets unless that is unsafe, and always print the final
+  report. Added two eval cases: one of three targets fails, and a small fix to a
+  script that changes state. `C-PLAN-CHANGED` and the first new case guided
+  corrections, so they are not held out. Known limit: on small fixes, the tested
+  economy model still skips the state read and the final report.
+- Clarified `internal-review-high-level`: `SKILL.md` now defines the four
+  verdicts and their order, proof that is cited but not supplied is always an
+  evidence gap and never a finding, evidence status and relationship labels are
+  separate, and section headings follow the chat language.
+- Reworked `internal-gateway-execute-plans`, `internal-gateway-writing-plans`, and
+  `internal-gateway-critical-master` for frontier and economy models: the executor
+  records the starting state before the handoff, the writer checks operations
+  before planning, and the critic reads the diagram template before it writes a
+  blocker. Replaced a diagram example that copied an eval prompt and repaired
+  stale `source` anchors.
+- Changed the behavior of the three gateways. The executor stops after two repair
+  rounds or on `REVIEW BLOCKED`, does not review a plan with blocked tasks,
+  defines `BLOCCATO` and `NON CONCLUSO`, and keeps its starting state in
+  `Progress`. The writer requires `/internal-tdd` when a task changes executable
+  or evaluable behavior. The critic never combines a 🛑 with another finding and
+  labels `failure-no-context`. The executor no longer treats the retained plan in
+  `tmp/.plans/` as disposable scratch. Added 17 eval cases across the three packs
+  and fixtures for three executor and writer cases.
+- Aligned `INTERNAL_CONTRACT.md` with the critic verdicts `solid`, `revise`,
+  `reframe`, and `clarify`, and removed the retired caller adapter from the three
+  native `internal-gateway-critical-master` profiles.
+- Reworked `.github/skills/internal-skill-creator/` so that one skill text serves
+  frontier and economy models: added a contract-preserving rework branch with a
+  ledger and `scripts/check_rework.py`, writing rules for all models, and an
+  economy-based removal rule. Model runs, grading, and run records moved out.
+- Added `.github/skills/internal-skill-tester/` to run eval cases on approved
+  models, grade them blind, and compare two versions of a skill. Skills, cases,
+  and scripts name only the roles `frontier` and `economy`.
+- Made `internal-skill-creator` call `/internal-skill-tester` before it closes a
+  new, behaviorally changed, or reworked skill. One approval covers up to three
+  rounds. Typo, link, formatting, and metadata edits skip the tester.
+- Fixed both skills for OpenAI and Gemini hosts: the frontmatter checker now
+  rejects malformed quotes without PyYAML and descriptions over 1,024
+  characters; `skill_eval.py` runs OpenCode on a private server, keeps answers
+  that only name a skill path, and reads fenced verdicts.
+- Removed `cache-and-token-efficiency.md` and the delegation matrix, fixtures, and
+  four cases from `internal-skill-creator`. `internal-subagent-contract` owns the
+  delegation protocol.
+- Restored the `competing-owner` coverage of `internal-skill-creator`: a new
+  `C-COMPETING-OWNER` case hands version comparison to `internal-skill-tester`, and
+  `R-TRIGGERS` no longer names the retired agent owner.
+- Limited `internal-skill-tester` to two tested models to save credits: the newest
+  ChatGPT Sol 6.x and the newest Claude Haiku 5.x, or one strong and one low-cost
+  model when they are not listed. The frontier model also grades, in a separate
+  session. `skill_eval.py prepare` now refuses a second model for a role.
+- Added the optional `role` field to `skill-eval-run/v1` in
+  `.github/tools/skills/rules.py`. Existing run records stay valid.
+- Reworked `.github/skills/internal-terraform/`, `.github/skills/internal-tf/`, and
+  `.github/skills/internal-terraform-import/` for frontier and economy models
+  without changing triggers or routes: exclusions first, one routing table,
+  ordered steps, and eval cases for permissions, stops, and outputs.
+- Documented the import handoff file with two templates in
+  `.github/skills/internal-terraform-import/assets/`, the meaning of `not_found` in
+  an assessment, and the bundled AWS lookup script. The live template does not
+  pass the live check as shipped.
+- Changed the behavior of the Terraform skills: `internal-terraform` now writes the
+  import handoff as JSON with `Safety evidence`, reads both references for an
+  approved import, and coordinates with `internal-aws`; `internal-tf` states what
+  `validate` and `init -backend=false` do not prove, never allows plaintext secrets
+  in committed `.tfvars` files, no longer drafts work that it routes away, fixes
+  only the check failures that the request covers or its edit caused, and undoes
+  lock file changes made by `init`; `internal-terraform-import` never proposes
+  `state rm` after a failed live run.
+- Fixed `import-manifest-runner.sh`: an `hcl` run now prints a status for managed
+  records, assessment candidates, and moved candidates, and ends with the same
+  counts as a `script` run. The runner no longer requires `runner_move`, which it
+  never called, and unreachable live branches are gone.
+- Aligned `resolve-aws-identity-center-import.sh` with the AWS documentation: lookups
+  now send `displayName` and `userName`. This was not tested on a real account.
+- Moved `internal-luna-executor` to GPT-6 Luna in both native profiles, kept the
+  model version in the `model` field only, and added the exact result shape and
+  the retry rule per status.
+- Reworked `internal-debugging`, `internal-python-project`, and
+  `internal-microsoft-markitdown` for frontier and economy models, and changed the
+  rules listed below. Before and after runs showed no regression and no proven
+  improvement on either role. Later runs of three cases, once per role, covered the
+  rules for failed fixes, the allowed folder, and sources without headings. They
+  showed no regression and one more critical check passed, on the frontier role. The
+  rules for the single new conversion and for declaring `rich` have no run.
+- `internal-debugging` now always removes `DEBUG-` probes, stops at the root cause
+  when only a diagnosis is requested, stops after two rounds without a confirmed
+  cause, defines *correct seam*, and commits only on an explicit user request. A
+  failed fix uses up its round and is undone when the work stops, and every exit
+  accounts for temporary files.
+- `internal-python-project` now lets a contract rule win over a conflicting
+  convention, allows human rendering in any adapter with `rich` only in a CLI,
+  keeps the redaction rule in `SKILL.md`, requires the mistake table before code,
+  tests, or dependency changes, tests a shared rule once, and asks for a reason for
+  `rich` only when a change declares it.
+- `internal-microsoft-markitdown` now states its input-safety rules before any
+  conversion, with criteria for URIs, redirects, and paths, defines the expected
+  headings, and reports a conversion without them as unverified. The allowed folder
+  never comes from the sender of a path, a source without headings is delivered
+  with that limit stated, and a missing transcript module allows one new conversion.
+- Added 18 eval cases to the three packs. `C-FLAKY-FALSE-GREEN`,
+  `C-TEST-AUTHORING`, and `C-SHARED-DECISION` now supply their input files, and
+  their criteria no longer ask for facts or rules that the skills do not give.
+
+## 2026-12-13
+
+- Disabled `internal-knowledge` for direct and automatic invocation. Its
+  [archived bundle](retired/internal-knowledge/SKILL.retired.md) remains available
+  for historical reference. Use `internal-v2-knowledge` for repository vaults
+  and artifact placement. Preserve repository-specific documentation owners.
+
+## 2026-11-12
+
+- Added a chat-only round delivery rule to the sync-managed `grill-me` scope
+  and convergence guardrail: every round is one plain Markdown chat message,
+  and `ask_user`, elicitation forms, and popups are not used. Updated
+  `sync_external_resources_core.py`, the live `grill-me` and `grilling`
+  skills, `skill-normalizations.md`, and the `test_manifest.py` regression
+  test.
+
+## 2026-10-01
+
+- Reworked `.github/copilot-instructions.md` and
+  `.github/instructions/copilot-code-review.instructions.md` for GitHub.com
+  Copilot code review: removed comment-format directives that code review
+  ignores, split the always-on content into a review contract (intent check,
+  noise suppression for linter-enforced issues, intentional fixtures, and
+  generated files) and severity anchors plus cross-cutting security checks,
+  and removed the duplicated rules between both files.
+- Replaced bundle-checker directives that code review cannot run in the JSON,
+  YAML, Markdown, and Makefile instructions with concrete review checks;
+  widened `internal-json` to `**/*.json` with a JSONC exception.
+- Made GitHub Actions checks concrete for script injection and
+  `pull_request_target`/`workflow_run` trust, Terraform checks for `moved`,
+  `removed`, and `import` blocks, sensitive outputs, and `default_tags`, and
+  reframed authoring-style `description:` values as review checks.
+- Added `.github/instructions/internal-copilot-skill-authoring.instructions.md`
+  for skill bundles: protected imported bundles, `SKILL.md` frontmatter and
+  triggers, reachability, self-containment, and tests.
+
+## 2026-09-27
+
+- Reworked .github/skills/internal-gateway-writing-plans/ and .github/skills/internal-gateway-execute-plans/ around shared plan and chat contracts, plan-adjacent run state, read-only handoff checks, native-only execution, bounded repair and stop rules, and checkpoint diffs; added the plan-contract and chat-templates references plus root protocol and ignored-scratch checkpoint tests; removed both retired executor and writer eval-run records. Migration: legacy .superpowers/sdd runs are not resumed; start a new run beside the retained plan.
+- Consolidated the five Google Cloud skills into `.github/skills/internal-gcp/`: the router became the single implicit owner with an always-on GCP baseline, a decision mode, a freshness rule, and explicit handoffs; retired `internal-gcp-governance`, `internal-gcp-operations`, `internal-gcp-organization-structure`, and `internal-gcp-strategic` into `references/governance.md`, `references/operations.md`, and `references/structure.md`, with sourced facts for Org Policy dry-run support, IAM deny and Principal Access Boundary composition, VPC Service Controls dry-run, Privileged Access Manager, Data Access audit defaults, Network Connectivity Center, and Backup and DR.
+- Replaced the five GCP eval packs with one pack (14 requirements, 10 cases, 3 fixtures, 20 trigger queries) and added `.github/skills/internal-gcp/tests/test_eval_pack_boundaries.py`; added a minimal eval pack to `.github/skills/internal-cloud-policy/` and GCP boundary lines to `internal-cloud-policy` and `internal-terraform`.
+- Consolidated the six Azure skills into two: `.github/skills/internal-azure/` became the single implicit Azure control-plane owner with an always-on baseline, a shared workflow, a freshness rule, a three-field output, and `references/structure.md`, `references/governance.md`, `references/operations.md`, `references/decision-mode.md`, and `references/adjacent-owners.md`; retired `internal-azure-governance`, `internal-azure-operations`, `internal-azure-organization-structure`, and `internal-azure-strategic` and removed the Terraform fixtures from the old routing matrix. Migration: invoke `/internal-azure` for every retired lane.
+- `.github/skills/internal-azure-devops/` now triggers directly and implicitly, keeps only Azure DevOps-specific guidance in `references/pipelines.md`, and hands off CLI execution and tool-neutral delivery strategy; added eval packs for both Azure skills (12 and 10 requirements, 10 and 6 cases, 20 and 16 trigger queries) and the defective fixture `internal-azure-devops/fixtures/pipeline-secret-inline.yml`.
+- Consolidated the seven AWS skills into two: `.github/skills/internal-aws/` became the single implicit AWS platform owner with nine core rules, two output modes, explicit handoffs, and `references/organization.md`, `references/governance.md`, `references/evidence.md`, `references/current-facts.md`, and `references/decisions.md`; retired `internal-aws-governance`, `internal-aws-mcp-research`, `internal-aws-operations`, `internal-aws-organization-structure`, and `internal-aws-strategic` and removed the router `references/routing-matrix.md`. Added sourced guidance for RCPs (scope, exclusions, `RCPFullAWSAccess`), declarative policies, data perimeters, Control Tower control implementations, and mechanism-specific validation. Migration: invoke `/internal-aws` for every retired lane.
+- `.github/skills/internal-aws-lambda/` now triggers directly and implicitly, hands off trust and language-only work, adds VPC and freshness rules, and merges `references/common-mistakes.md` into `references/sharp-edges.md`; added eval packs for both AWS skills (14 and 10 requirements, 14 and 8 cases, 21 and 20 trigger queries), four defective fixtures, and `.github/skills/internal-aws/tests/test_eval_pack_boundaries.py`. A runtime pilot recorded `baseline-previous` and `with-skill` case runs (22 of 22 with the new skills, 20 of 22 with the retired family) and held-out activation trials under `tests/evaluation/runs/`.
+- Consolidated the six GitHub skills into three implicit owners without a
+  router: `.github/skills/internal-github-actions/` (workflows, composite
+  actions, failed-run root cause; references reduced from 15 to 9, including
+  new `references/run-debugging.md`), `.github/skills/internal-github-pr/`
+  (template, readiness from fresh `reviewDecision` and check evidence, squash,
+  terminal state), and new `.github/skills/internal-github-platform/` (decide,
+  control, and prove modes with sourced references for rulesets, CODEOWNERS,
+  environments, tokens and OIDC including immutable subject claims, runners,
+  audit evidence, and security-feature rollout). Retired `internal-github`,
+  `internal-github-governance`, `internal-github-operations`, and
+  `internal-github-strategic`. Migration: invoke the deliverable owner
+  directly; `internal-review-code` now invokes `/internal-github-actions` as
+  its observer-only contributor.
+- Added eval packs for the three GitHub skills (12, 9, and 15 requirements;
+  8, 9, and 12 cases; 22, 21, and 25 trigger queries; 12 defective fixtures)
+  and `tests/test_github_skill_routing_consistency.py`, which checks
+  identical-prompt sibling near-misses and retired-name references.
+- Fixed the ordering check in
+  `.github/instructions/internal-codeowners.instructions.md`: GitHub applies
+  the last matching pattern, so catch-alls come first.
+
+## 2026-09-26
+
+- Extended `.github/skills/internal-bash/references/review-anti-patterns.md` with conditioned rows `SH-C04`, `SH-C05`, `SH-M09` to `SH-M12`, and `SH-m08`; added an optional, declared `Compatibility target: Bash 3.2` to `internal-bash` and `internal-bash-script`; added eval cases with purpose-built defective fixtures and a shared dialect-parity case to both packs; added a download-and-execute check to `.github/instructions/internal-bash.instructions.md`.
+- Rebuilt `.github/skills/internal-gateway-writing-plans/` and `.github/skills/internal-gateway-execute-plans/` as thin overlays on `superpowers-writing-plans`, `superpowers-executing-plans`, and `superpowers-subagent-driven-development`; retired the Execution Manifest v3, its parser, structural checker, bundled runtime, YAML status sibling, fixtures, and v3 tests, including `tests/internal_gateway/test_bundle_alignment.py` and `tests/internal_gateway/test_execute_plans_v3_contract.py`.
+- Execution now runs in the current checkout without commits, records `START` in the superpowers ledger, and stops when `HEAD` moves, a task file was dirty at start, or a change leaves the plan's `Files:` perimeter.
+- `internal-gateway-execute-plans` now records object-only checkpoint trees (`CP0..CPn`) for resume, per-task and fix-round review diffs, perimeter checks, and `CP0`-based final attribution; resume continues on partial state inside the first incomplete task and otherwise stops for reconciliation.
+- `internal-gateway-writing-plans` now replaces the imported executor header, offers the imported `Subagent-driven` or `Native` handoff, routes every answer to `/internal-gateway-execute-plans`, and converts legacy manifest plans into new plans on explicit request; both eval packs gained cases and a `with-skill` run record.
+- The external-resource sync now prefixes relative sibling-skill paths in every `obra-superpowers` file, including scripts, so `task-start` and `task-done` resolve in this repository.
+
+## 2026-09-16
+
+- Split approved Terraform import execution into the secondary `.github/skills/internal-terraform-import/` bundle while retaining `.github/skills/internal-terraform/` as the stable decision and routing wrapper; the relocated runner now defaults to non-mutating assessment and requires complete execute evidence for live import or apply.
+
+## 2026-09-11
+
+- Hardened `.github/skills/internal-gateway-writing-plans/` and `.github/skills/internal-gateway-execute-plans/` against the post-mortem plan-generation defects: the writer checker and the executor parser now emit separator-aware and prose-aware manifest-fence messages with removal hints and bounded 160-character compact finding messages.
+- Added the manifest-section hygiene rule, the canonical complete 16-field manifest skeleton with canonical nested values, and the ordered evidence-gate command checklist carrying the literal tokens `structure=passed(0 blocking)` and `execution=passed(0 blocking)` to both `references/manifest-v3.md` files, enforced by full post-preamble reference equality.
+- Pinned the post-mortem mutations (`manifest-separator-after-fence`, `partial-manifest-missing-fields`) in the writer regression corpus and added `tests/internal_gateway/test_bundle_alignment.py` with the skeleton parser pin and the differential parity harness for structural mutations.
+- Added the plan-completeness contract to both gateway bundles: mandatory `## Target Census`, `## Execution Authorization`, and `## Completeness Audit` sections plus the optional `## Task Graph`, enforced by new blocking checks in `.github/skills/internal-gateway-writing-plans/scripts/check_plan_structure.py` and covered by its regression corpus.
+- Aligned both `references/manifest-v3.md` copies with checker behavior: documented the accepted no-hit tokens, the backticked completeness-audit command, the Task Graph emission convention, and the bundle-local pytest suite as the third evidence gate.
+- Moved the writer gateway's delegated-authoring mechanics to `references/delegation.md` to keep `SKILL.md` within the 220-line body budget, and repaired the writer `agents/openai.yaml` projection with a complete legacy-material clause, normalized indentation, and the completeness and delegation sync.
+- Hardened the writer gate against contradictory plans: execution-gating prose in `## Global Constraints` now blocks in every mode, scope-limiting prose blocks only when it contradicts a declared `modify` target, and the authorization mode must pair with the writer/executor handoff owner in `.github/skills/internal-gateway-writing-plans/scripts/check_plan_structure.py`.
+- Added native executor authorization findings `authorization-missing` and `authorization-invalid` for plans with `modify` targets, each naming the `plan-normalization: authorization-backfill` repair, and widened `handoff.next_owner` acceptance to the writer and executor owners in `.github/skills/internal-gateway-execute-plans/scripts/plan_execution.py`.
+- Added the parser-validated `plan-normalization` deviation vocabulary (`authorization-backfill`, `census-backfill`, `audit-backfill`, `orphan-rebind`, `constraint-supersession`) requiring the pre-edit `sha256:` semantic fingerprint and the superseded or backfilled content, documented identically in both `references/manifest-v3.md` copies.
+- Encoded the dual-gate OK evidence contract and the execution-ready-only handoff offer in the writer surfaces and the bounded normalization loop with typed deviations in the executor surfaces, keeping both `SKILL.md` bodies within the 220-line budget.
+- Swept proven-dead legacy paths after a caller/test/current-plan audit: removed the `explicit-single-plan` bootstrap apparatus, the `Preflight` and `Preflight Gate` heading aliases, and the unused delegation compatibility helper, retaining the live rejection codes.
+- Extended `tests/internal_gateway/test_bundle_alignment.py` with the missing-authorization, authoring-only, gating-prose, and scope-conflict corpus entries and raised `MINIMUM_EXECUTOR_BLOCKING_CASES` to the new observed count of 16.
+
 ## 2026-08-12
 
 - Narrowed `.github/skills/internal-tf/` to language-only structure guidance, moved cross-platform provider lockfile evidence and executable import-safe guards to `.github/skills/internal-terraform/references/operational-validation.md`, and preserved the wrapper as the fail-safe primary for mixed and operational work.

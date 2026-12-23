@@ -45,7 +45,7 @@ Created as a header-only seed from `templates/AGENTS.local.md` only when the tar
 | Code | Condition |
 | --- | --- |
 | `missing-plan` | Apply requested without a saved plan file. |
-| `dirty-managed-overlap` | A dirty target path overlaps a planned managed mutation. |
+| `dirty-managed-overlap` | A dirty target path, including any untracked file, overlaps a planned managed mutation. Files that Git ignores are not reported. |
 | `stale-plan` | Saved plan fingerprint does not match the current plan. |
 | `source-contract` | A required source file is missing or source and target resolve to the same directory. |
 

@@ -1,80 +1,113 @@
 ---
 name: internal-tf
-description: Use when Terraform/OpenTofu language-only HCL is the immediate concern.
+description: Use when Terraform/OpenTofu language-only HCL, including `.tf`, `.tfvars`, or `.tfvars.json` files, is the immediate concern. Route module architecture, state, plan or apply, provider operation, native `.tftest.hcl` tests, CI, scans, upgrades, and risk diagnosis to /internal-terraform.
 ---
 
 # Terraform/OpenTofu Language
 
-## Reference files
-
-- `references/common-mistakes.md`: Load when reviewing HCL or typed-interface mistakes.
-- `references/structure-standard.md`: Load when choosing the default root file or environment layout.
-- `references/template-examples.md`: Load when a minimal typed HCL example is useful.
+Make or propose the smallest valid HCL edit, and return its formatting or
+validation result and a handoff for each operational concern. `internal-tf`
+owns HCL shape, typed configuration, and readability, not the operational
+meaning of the infrastructure.
 
 ## When to use
 
-Use this skill when the immediate deliverable is language-only Terraform/OpenTofu
-HCL:
+Use when the immediate deliverable is language-only Terraform/OpenTofu HCL:
 
 - Edit or review `.tf`, `.tfvars`, or `.tfvars.json` files.
-- Fix HCL syntax, expressions, references, blocks, attributes, or collection types.
-- Define or revise variables, outputs, locals, provider blocks, data blocks, resource blocks, or module block syntax.
-- Choose typed input contracts, validation blocks, optional attributes, sensitive values, or nullable behavior.
-- Choose names, file layout, or formatting for language-level configuration.
-- Format or validate configuration without needing state, provider installation, a plan, an apply, or a cloud operation.
+- Fix HCL syntax, blocks, attributes, labels, expressions, references,
+  functions, conditionals, loops, or collection types and values.
+- Define or revise variables, outputs, locals, or provider, data, resource, or
+  `module` block syntax.
+- Choose typed input contracts: type constraints, object attributes,
+  `optional()`, `nullable`, `sensitive`, and validation blocks.
+- Use or correct the configuration shape of `count`, `for_each`, `dynamic`,
+  `depends_on`, `lifecycle`, `precondition`, `postcondition`, `check`, `moved`,
+  `import`, or `removed`.
+- Choose names, file layout, or block ordering, or apply two-space indentation,
+  `snake_case` identifiers, or other formatting.
+- Format or validate configuration without backend access, state, a plan, an
+  apply, or a cloud operation.
 
-## Scope
+## When not to use
 
-This is the lightweight language-only owner for Terraform/OpenTofu. It owns
-HCL shape, typed configuration, and readability, not the operational meaning
-of the infrastructure.
+Route these requests to `/internal-terraform`. Do not write the routed work here,
+such as test code or a test, plan, or apply command, not even as a draft:
 
-### Language and syntax
+- **Native tests:** `.tftest.hcl` or `.tftest.json` files, `run` and its `assert`
+  blocks, mock providers, or `terraform test`/`tofu test`.
+- **Module architecture:** choosing module boundaries, migrating an interface or
+  its consumers, or protecting resource identity. The syntax of a `module`,
+  `moved`, `import`, or `removed` block stays here.
+- **Operations:** state, drift, plan/apply, provider operation, cloud topology,
+  CI, scans, upgrades, recovery, or risk diagnosis.
 
-- HCL blocks, attributes, labels, expressions, references, functions, conditionals, loops, and collection values.
-- Terraform/OpenTofu type constraints, object attributes, `optional()`, `nullable`, `sensitive`, and input validation syntax.
-- Correct use of `count`, `for_each`, `dynamic`, `depends_on`, `lifecycle`, `precondition`, `postcondition`, `check`, `moved`, `import`, and `removed` block syntax when the question is about configuration shape.
-- Terraform file naming, block ordering, two-space indentation, and `snake_case` identifiers.
+If a request crosses this boundary, return the language finding with the files
+and constructs in scope, and route the remaining work to `/internal-terraform`.
+For a language-only task, load only language guidance.
 
-### Configuration interfaces
+## Rules for every edit or review
 
-- Variables must have an explicit `description` and `type` unless the target repository has a documented exception.
-- Outputs must have a `description` and expose stable values rather than whole provider objects.
+- Variables must have an explicit `description` and `type` unless the target
+  repository has a documented exception.
+- Outputs must have a `description` and expose stable values rather than whole
+  provider objects.
 - Keep variable validation close to the variable it constrains.
-- Preserve existing module input and output names when the task is language-only. Route interface migration or module architecture to `/internal-terraform`.
-- Keep environment-specific values in the established `.tfvars` layout and keep secrets out of committed configuration.
-- Disclose the Terraform/OpenTofu version floor when using a language feature that requires one.
+- Preserve existing module input and output names when the task is language-only.
+- Keep environment-specific values in the established `.tfvars` layout.
+- Keep secrets out of committed configuration. If the repository has an approved
+  secret-management pattern for that file, commit only encrypted values or
+  references, never plaintext.
+- If a language feature has a version floor, state the floor and the
+  Terraform/OpenTofu runtime and version in use.
+- Derive provider schemas and cloud behavior from provider documentation or
+  validation output, not from HCL syntax alone.
+
+## Workflow
+
+Change as little as possible, then prove it locally.
+
+1. Name the files and configuration constructs in scope.
+2. Load each reference whose condition matches:
+   - If you review HCL, typed-interface, or file-level readability mistakes, read
+     [`references/common-mistakes.md`](references/common-mistakes.md).
+   - If you choose the default root file or environment layout, read
+     [`references/structure-standard.md`](references/structure-standard.md).
+   - If a minimal typed HCL example is useful, read
+     [`references/template-examples.md`](references/template-examples.md).
+3. Make the smallest valid edit. If the user asks for a review or an answer,
+   propose the edit instead.
+4. Validate inside the local boundary below.
+5. Return the output contract.
 
 ## Validation
 
-The maximum local validation boundary is:
+The local validation boundary is:
 
 ```bash
 terraform fmt -check -recursive
+terraform init -backend=false
 terraform validate
 ```
 
-Use `tofu fmt` and `tofu validate` when the repository standardizes on OpenTofu. If validation requires provider installation, backend access, state inspection, a plan, an apply, credentials, native test execution, CI behavior, or cloud operation, hand the operational part to `/internal-terraform`.
+Success is exit code 0. If a command cannot run, state the gap. If it fails, fix
+only what the request covers or your edit caused, and report the rest. Use the
+`tofu` equivalents when the repository standardizes on OpenTofu.
 
-## Routing boundaries
-
-| Immediate request | Owner |
-| --- | --- |
-| HCL syntax, expressions, types, variables, outputs, `.tfvars`, `.tfvars.json`, or formatting | `/internal-tf` |
-| Native `.tftest.hcl` or `.tftest.json`, `run`, `assert`, mock providers, or `terraform test`/`tofu test` | `/internal-terraform` |
-| Module architecture, state, drift, plan/apply, provider operation, cloud topology, CI, scans, upgrades, recovery, or risk diagnosis | `/internal-terraform` |
-
-A `module` block syntax correction belongs here. Choosing module boundaries,
-migrating consumers, or protecting resource identity belongs to Anton through
+`init -backend=false` installs providers without configuring a backend, so it
+reads no remote state and needs no cloud credentials. If
+`.terraform/terraform.tfstate` exists, the command can use that earlier backend:
+skip it, run the other two, and state the gap. After `validate`, undo only the
+`init` changes to `.terraform.lock.hcl`. Route a new provider's lock entry to
 `/internal-terraform`.
 
-## Handoff rules
+`terraform validate` does not check the values in `.tfvars` or `.tfvars.json`
+files, and `fmt` skips `.tfvars.json`. State this gap if the change touches those
+values.
 
-- State the Terraform/OpenTofu runtime and version when a language feature has a version floor.
-- Name the files and configuration constructs in scope.
-- Do not invent provider schemas or cloud behavior from HCL syntax alone.
-- Do not preload state, provider-operation, plan/apply, native-test, CI, or cloud-operation guidance for a language-only task.
-- When the request crosses a boundary, return the language finding and identify `/internal-terraform` as the owner of the remaining work.
+If validation needs backend access, state inspection, a plan, an apply,
+credentials, native test execution, CI behavior, or a cloud operation, hand that
+part to `/internal-terraform`.
 
 ## Output contract
 
@@ -84,4 +117,9 @@ Return:
 2. The exact configuration construct or interface being changed.
 3. The smallest valid edit, preserving local layout and contracts.
 4. The focused formatting or validation result.
-5. A handoff to `/internal-terraform` when the remaining issue is operational, test-related, or provider-specific.
+5. A handoff to `/internal-terraform` when the remaining issue is operational,
+   test-related, or provider-specific.
+
+**Complete when:** the edit is the smallest valid change, the validation
+boundary above was run or its gap is stated, and every out-of-boundary concern
+is handed to `/internal-terraform`.

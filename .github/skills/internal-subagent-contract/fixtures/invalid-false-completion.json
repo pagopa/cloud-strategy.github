@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "delegation_id": "delegation-valid-brief",
+  "status": "completed",
+  "value_delivered": true,
+  "summary": "The artifact was written; the test suite could not start.",
+  "artifacts": [
+    {
+      "path": "inputs/worker-output.md",
+      "kind": "markdown"
+    }
+  ],
+  "evidence": [
+    {
+      "acceptance_id": "A1",
+      "ref": "V1: the check did not start",
+      "outcome": "not_run"
+    }
+  ],
+  "non_blocking_findings": [],
+  "remaining": [],
+  "retry": {
+    "recommended": false,
+    "reason": "All declared acceptance evidence is present.",
+    "required_new_input": null
+  }
+}

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 from pathlib import Path
 from typing import cast
 
@@ -22,6 +23,7 @@ VOLATILE_KEYS = frozenset(
 )
 
 MEMORY_PATH_SENTINEL = "/memories/repo/"
+NANO_AIU_PER_AIU = 1_000_000_000
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -196,7 +198,7 @@ def load_input(path: Path) -> object:
                 value = json.loads(line)
             except json.JSONDecodeError as error:
                 raise ValueError(
-                    f"{path.name}: invalid JSONL at line {line_number}"
+                    f"{path.name}: invalid JSON at line {line_number}"
                 ) from error
             if not isinstance(value, dict):
                 raise ValueError(
@@ -217,7 +219,6 @@ def summarize_direct_events(
 ) -> list[dict[str, object]]:
     llm_requests = [event for event in events if event.get("type") == "llm_request"]
     tool_calls = [event for event in events if event.get("type") == "tool_call"]
-    nano_aiu_divisor = 1_000_000_000
 
     input_tokens_total = 0
     output_tokens_total = 0
@@ -248,7 +249,7 @@ def summarize_direct_events(
         output_tokens_total += output_tokens
         cache_read_total += cached_tokens
         non_cached_total += input_tokens - cached_tokens
-        aiu_total += float(nano_aiu) / nano_aiu_divisor
+        aiu_total += float(nano_aiu) / NANO_AIU_PER_AIU
         context_series.append(input_tokens)
 
     for event in tool_calls:
@@ -523,7 +524,7 @@ def summarize_prompt_log(log: dict[str, object]) -> dict[str, object]:
         "output_tokens": completion_tokens,
         "cache_read_tokens": cached_tokens,
         "non_cached_input_tokens": max(prompt_tokens - cached_tokens, 0),
-        "aiu_total": total_nano_aiu,
+        "aiu_total": total_nano_aiu / NANO_AIU_PER_AIU,
         "tool_calls": 1 if is_tool_like else 0,
         "tool_result_bytes": measure_payload_bytes(response_message)
         if is_tool_like
@@ -937,7 +938,14 @@ def render_markdown(report: dict[str, object]) -> str:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     paths = [Path(item) for item in args.inputs]
-    report = build_report(paths)
+    try:
+        report = build_report(paths)
+    except FileNotFoundError as error:
+        print(f"Error: file not found: {error.filename}", file=sys.stderr)
+        return 1
+    except ValueError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
     if args.format == "markdown":
         print(render_markdown(report), end="")
     else:

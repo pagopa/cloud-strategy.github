@@ -66,8 +66,11 @@ def _normalize_posix(path: str) -> str:
 
 
 def dirty_paths(target_root: Path) -> frozenset[str]:
+    status = ["status", "--porcelain=v1", "-z"]
+    # Git otherwise reports an untracked directory instead of its files.
+    status.append("--untracked-files=all")
     result = subprocess.run(
-        ["git", "-C", str(target_root), "status", "--porcelain=v1", "-z"],
+        ["git", "-C", str(target_root), *status],
         check=True,
         capture_output=True,
     )

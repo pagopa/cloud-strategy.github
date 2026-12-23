@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "delegation_id": "delegation-read-retry-limit",
+  "status": "completed",
+  "value_delivered": true,
+  "summary": "The client retries a failed call 3 times, then returns the last error.",
+  "artifacts": [],
+  "evidence": [
+    {
+      "acceptance_id": "A1",
+      "ref": "V1: python3 -m pytest -q tests/test_client_retry.py",
+      "outcome": "pass"
+    }
+  ],
+  "non_blocking_findings": [],
+  "remaining": [],
+  "retry": {
+    "recommended": false,
+    "reason": "All declared acceptance evidence is present.",
+    "required_new_input": null
+  }
+}

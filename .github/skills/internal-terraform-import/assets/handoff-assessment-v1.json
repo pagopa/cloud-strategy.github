@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "kind": "internal-terraform-import-handoff",
+  "decision": "assess",
+  "approval_reference": "<approval record>",
+  "consumer_root": "/absolute/path/to/consumer-root",
+  "mode": "script",
+  "scopes": [
+    "<scope>"
+  ],
+  "primary_owner": "/internal-terraform",
+  "execution_owner": "/internal-terraform-import",
+  "reason": "<why the import was approved>",
+  "context": {
+    "consumer_root": "/absolute/path/to/consumer-root",
+    "mode": "script",
+    "scopes": [
+      "<scope>"
+    ]
+  },
+  "safety_evidence": {
+    "identity_status": "unknown",
+    "reconciliation_status": "unknown",
+    "ownership_disposition": "unknown",
+    "state_status": "unknown",
+    "runner_status": "unknown",
+    "mutation_authority": "not-approved",
+    "convergence_decision": "adoption-only",
+    "recovery_status": "unknown"
+  },
+  "validation": "<narrowest check expected>",
+  "runner_path": "/absolute/path/to/consumer-root/terraform.sh"
+}

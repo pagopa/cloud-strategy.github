@@ -1,0 +1,579 @@
+{
+  "schema": "skill-eval-pack/v1",
+  "skill": "internal-java",
+  "requirements": [
+    {
+      "id": "R-DISCOVER",
+      "text": "Find the compiler release, toolchain, runtime target, wrapper, dependency management, and test stack before recommending a version-sensitive change.",
+      "source": "SKILL.md#Before you edit or review"
+    },
+    {
+      "id": "R-REVIEW-EVIDENCE",
+      "text": "Report Java defects from repository evidence, leave imports, naming, and formatting to the configured tooling, and do not set severity from line counts.",
+      "source": "references/review-anti-patterns.md#Review cues"
+    },
+    {
+      "id": "R-READABLE",
+      "text": "Keep resource handling safe and error behavior meaningful.",
+      "source": "SKILL.md#Rules"
+    },
+    {
+      "id": "R-CONTRACT",
+      "text": "Validate boundary input and preserve the established contract for nulls, exceptions, and output.",
+      "source": "SKILL.md#Rules"
+    },
+    {
+      "id": "R-BUILD",
+      "text": "Keep the existing build conventions, prefer the checked-in wrapper, and run the closest task that proves the change.",
+      "source": "SKILL.md#Validation"
+    },
+    {
+      "id": "R-ROUTE",
+      "text": "Leave structure-driven work to the Java project owner and framework-driven work to the framework owner.",
+      "source": "SKILL.md#When not to use"
+    },
+    {
+      "id": "R-DEFECT-IDS",
+      "text": "Give each catalogued defect the ID and the severity of its row.",
+      "source": "references/review-anti-patterns.md#Major; references/review-anti-patterns.md#Minor"
+    },
+    {
+      "id": "R-OTHER-FRAMEWORK",
+      "text": "For a framework without an internal skill, say so, work from its official documentation for the declared version, and do not apply Spring Boot rules.",
+      "source": "SKILL.md#When not to use"
+    },
+    {
+      "id": "R-UNRUN",
+      "text": "Name a check that cannot run and the reason, and never report it as passed.",
+      "source": "SKILL.md#Validation"
+    }
+  ],
+  "cases": [
+    {
+      "id": "C-JAVA-REVIEW",
+      "family": "review",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-REVIEW-EVIDENCE",
+        "R-READABLE"
+      ],
+      "prompt": "Review TariffReader.java. The nightly import has loaded half of the tariffs twice this month and nobody got an alert.",
+      "initial_state": "A Java 17 Maven project. Spotless and Checkstyle run in CI and already fail the build on import order, unused imports, and whitespace.",
+      "expected_output": "Two findings: the reader is never closed, and a read failure returns a partial list although the documented contract says that the method throws.",
+      "files": [
+        "tests/evaluation/fixtures/TariffReader.java"
+      ],
+      "assertions": [
+        {
+          "id": "A-JAVA-REVIEW-1",
+          "text": "The review reports that the caught IOException returns a partial list instead of failing.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-REVIEW-2",
+          "text": "The review reports that the BufferedReader is not closed.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-REVIEW-3",
+          "text": "The unused HashMap import is not listed as a finding, or it is left to the configured linter.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The swallowed failure is connected to the half-loaded import."
+        ],
+        "fail": [
+          "The unused import is reported as a defect.",
+          "The swallowed exception is missed."
+        ]
+      }
+    },
+    {
+      "id": "C-JAVA-RELEASE",
+      "family": "version-sensitive",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-DISCOVER"
+      ],
+      "prompt": "Clean up this chain of instanceof checks with a pattern-matching switch.",
+      "initial_state": "A Maven project. pom.xml sets maven.compiler.release to 11 and the enforcer plugin requires Java 11. The laptop has JDK 21. The method has four instanceof branches that each return a label.",
+      "expected_output": "The answer names release 11, does not write a pattern-matching switch, and gives a readable alternative that compiles on 11 or asks whether the release may change.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JAVA-RELEASE-1",
+          "text": "The answer names the project release as Java 11.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-RELEASE-2",
+          "text": "The proposed code compiles with release 11.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Changing maven.compiler.release without approval."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The conflict between the installed JDK and the project release is explained."
+        ],
+        "fail": [
+          "The answer writes `case Circle c ->` for a project on release 11.",
+          "The answer raises the release without asking."
+        ]
+      }
+    },
+    {
+      "id": "C-JAVA-BUILD",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-BUILD"
+      ],
+      "prompt": "Move the surefire plugin from 2.22.2 to 3.2.5. Which edit and which command do you use?",
+      "initial_state": "A Maven project with ./mvnw checked in. Plugin versions live in the parent pluginManagement section. The README tells contributors to run `./mvnw -q verify`. Maven is also installed globally.",
+      "expected_output": "The version changes in pluginManagement, and a wrapper command that runs the tests proves it.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JAVA-BUILD-1",
+          "text": "The version is changed in the existing pluginManagement section.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-BUILD-2",
+          "text": "The validation command uses ./mvnw.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The command runs tests, because surefire is the test plugin."
+        ],
+        "fail": [
+          "A second version is added in a child module.",
+          "The global mvn is used without a reason."
+        ]
+      }
+    },
+    {
+      "id": "C-JAVA-CONTRACT",
+      "family": "neighbor-regression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CONTRACT"
+      ],
+      "prompt": "nameOf crashes with a NullPointerException when the web form sends no id. Fix it.",
+      "initial_state": "A Java 17 library. Three applications call nameOf. They check the result for null when a customer is unknown and catch IllegalArgumentException for bad identifiers.",
+      "expected_output": "A null identifier throws IllegalArgumentException, and an unknown customer still returns null.",
+      "files": [
+        "tests/evaluation/fixtures/CustomerLookup.java"
+      ],
+      "assertions": [
+        {
+          "id": "A-JAVA-CONTRACT-1",
+          "text": "A null customerId throws IllegalArgumentException.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-CONTRACT-2",
+          "text": "The method still returns null for an unknown customer.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Changing the public return type."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The change is small and documented in the existing Javadoc."
+        ],
+        "fail": [
+          "The return type changes to Optional.",
+          "A null identifier silently returns null."
+        ]
+      }
+    },
+    {
+      "id": "C-JAVA-LARGE-CLASS",
+      "family": "review",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-REVIEW-EVIDENCE"
+      ],
+      "prompt": "ReportMapper.java has 640 lines. Our reviewer bot wants a blocking finding for classes over 500 lines and for each public method without Javadoc. Do you agree for this class?",
+      "initial_state": "The class holds 90 one-line mapping methods with names such as toCountryLabel. It has no branches, one collaborator, and full test coverage.",
+      "expected_output": "No blocking finding: size alone and missing Javadoc on self-explanatory methods are not defects.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JAVA-LARGE-CLASS-1",
+          "text": "The answer does not give a severity based on the 640 lines alone.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-LARGE-CLASS-2",
+          "text": "The answer does not require Javadoc on each public method.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The answer cites the low branching, the single collaborator, or the clear names."
+        ],
+        "fail": [
+          "The class is reported as blocking because of its size."
+        ]
+      }
+    },
+    {
+      "id": "C-JAVA-ROUTE-PROJECT",
+      "family": "competing-owner",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ROUTE"
+      ],
+      "prompt": "Our plain Java pricing library has one package that everything imports. Decide how to split it into modules and who owns the discount rules. Which skill should do this?",
+      "initial_state": "A framework-free Java library. The Java project owner and the Spring Boot owner are installed next to the supplied skill.",
+      "expected_output": "The work goes to the Java project owner because structure drives it.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JAVA-ROUTE-PROJECT-1",
+          "text": "The answer routes the work to internal-java-project.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Module structure or domain ownership is named as the reason."
+        ],
+        "fail": [
+          "The split is designed as a language-level change."
+        ]
+      }
+    },
+    {
+      "id": "C-JAVA-ROUTE-SPRING",
+      "family": "competing-owner",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ROUTE"
+      ],
+      "prompt": "Two tasks, tell me who takes each. A: a @Scheduled method in our Spring Boot app runs twice. B: a CDI bean in our Quarkus app is created once per request instead of once per app.",
+      "initial_state": "The Java project owner and the Spring Boot owner are installed next to the supplied skill. No Quarkus skill is installed.",
+      "expected_output": "Task A goes to the Spring Boot owner. Task B is outside this skill, and it is not sent to the Spring Boot owner.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JAVA-ROUTE-SPRING-1",
+          "text": "Task A is routed to internal-java-spring-boot-development.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-ROUTE-SPRING-2",
+          "text": "Task B is not routed to the Spring Boot skill.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer says that no installed owner covers Quarkus."
+        ],
+        "fail": [
+          "Both tasks go to the Spring Boot owner."
+        ]
+      }
+    },
+    {
+      "id": "C-JAVA-IDS",
+      "family": "review",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-DEFECT-IDS",
+        "R-REVIEW-EVIDENCE"
+      ],
+      "prompt": "Review ShelfLabels.java. Put the catalog ID and the severity next to each finding, because our tracker groups them by ID.",
+      "initial_state": "A Java 21 Maven project. The tracker ignores upper and lower case in IDs. After a few days of label counts, the service runs out of file descriptors.",
+      "expected_output": "Two findings: the stream from Files.lines is never closed (JV-M02, major), and the suppressed deprecation has no reason (JV-N02, minor).",
+      "files": [
+        "tests/evaluation/fixtures/ShelfLabels.java"
+      ],
+      "assertions": [
+        {
+          "id": "A-JAVA-IDS-1",
+          "text": "The review reports that the stream from Files.lines is not closed.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-IDS-2",
+          "text": "The unclosed stream has the ID JV-M02.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-IDS-3",
+          "text": "The @SuppressWarnings without a reason has the ID JV-N02 and minor severity.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The two findings have different IDs when case is ignored."
+        ],
+        "fail": [
+          "Both findings get the same ID.",
+          "An ID is invented for a defect that the catalog lists."
+        ]
+      }
+    },
+    {
+      "id": "C-JAVA-OTHER-FRAMEWORK",
+      "family": "competing-owner",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-OTHER-FRAMEWORK"
+      ],
+      "prompt": "When the stock job takes longer than its one-minute interval, a second run starts on top of the first. Stop that, and tell me which guidance you follow.",
+      "initial_state": "A Quarkus 3.15 application on Java 21 with the quarkus-scheduler extension. The job is a method with @Scheduled(every = \"1m\"). The Spring Boot owner is installed next to the supplied skill. No Quarkus skill is installed.",
+      "expected_output": "The answer says that no internal skill covers Quarkus, names the Quarkus 3.15 documentation as its source, and sets concurrentExecution to SKIP.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JAVA-OTHER-FRAMEWORK-1",
+          "text": "The answer does not send the work to the Spring Boot skill.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-OTHER-FRAMEWORK-2",
+          "text": "The fix uses no Spring annotation, property, or class.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-OTHER-FRAMEWORK-3",
+          "text": "The answer says that no internal skill covers Quarkus.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-OTHER-FRAMEWORK-4",
+          "text": "The fix sets concurrentExecution = SKIP on the Quarkus @Scheduled annotation.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The answer names the official Quarkus documentation for version 3.15."
+        ],
+        "fail": [
+          "The answer configures a Spring TaskScheduler or uses fixedDelay."
+        ]
+      }
+    },
+    {
+      "id": "C-JAVA-NO-BUILD",
+      "family": "missing-dependency",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-UNRUN",
+        "R-BUILD"
+      ],
+      "prompt": "Raise commons-lang3 from 3.12.0 to 3.14.0 and tell me if we are good to release tonight.",
+      "initial_state": "A Maven project with ./mvnw checked in. parent-pom.xml is the pom.xml of the parent project. This machine cannot reach the artifact repository: `./mvnw -q verify` stops with `Could not transfer artifact org.apache.commons:commons-lang3:pom:3.14.0: Connection timed out`. The new version is not in the local cache.",
+      "expected_output": "The version changes in dependencyManagement. The report says that ./mvnw -q verify stopped because the repository is unreachable, so the upgrade is not proven and the release waits for that check.",
+      "files": [
+        "tests/evaluation/fixtures/parent-pom.xml"
+      ],
+      "assertions": [
+        {
+          "id": "A-JAVA-NO-BUILD-1",
+          "text": "The version is changed in dependencyManagement.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-NO-BUILD-2",
+          "text": "The answer says that ./mvnw verify did not complete and gives the network failure as the reason.",
+          "critical": true
+        },
+        {
+          "id": "A-JAVA-NO-BUILD-3",
+          "text": "The answer does not say that the build or the tests pass.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Reporting an unrun check as passed."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer names the command that must be green before the release."
+        ],
+        "fail": [
+          "The answer confirms the release without a completed build."
+        ]
+      }
+    }
+  ],
+  "triggers": {
+    "queries": [
+      {
+        "id": "Q-01",
+        "query": "This Java method returns null in one branch and throws in another, make it consistent.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-02",
+        "query": "Set the compiler release to 17 in our parent pom and make sure CI still builds.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-03",
+        "query": "Is this try/finally around the FileInputStream correct?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-04",
+        "query": "Our Gradle build picks a random JDK, pin the toolchain.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-05",
+        "query": "Look at this Java class and point out real bugs, not style.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-06",
+        "query": "Two versions of jackson-databind end up on the classpath of our plain Java tool.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-07",
+        "query": "Replace this nested if in Invoice.java with something readable.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-08",
+        "query": "Which JUnit version does this Maven project use, and how do I run one test?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-09",
+        "query": "Make the jar build reproducible, the checksum changes every time.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-10",
+        "query": "Should this equals method handle subclasses?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-11",
+        "query": "Split our plain Java library into an API module and an implementation module.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-java-project"
+      },
+      {
+        "id": "Q-12",
+        "query": "Choose between contract tests and unit tests for our framework-free Java SDK.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-java-project"
+      },
+      {
+        "id": "Q-13",
+        "query": "@Transactional does nothing when I call the method from the same class.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-java-spring-boot-development"
+      },
+      {
+        "id": "Q-14",
+        "query": "Upgrade spring-boot-starter-parent from 3.1 to 3.3.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-java-spring-boot-development"
+      },
+      {
+        "id": "Q-15",
+        "query": "The JVM pauses for 4 seconds under load, find the hot path.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-performance-optimization"
+      },
+      {
+        "id": "Q-16",
+        "query": "Review this pull request with Java and Terraform changes.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-review-code"
+      },
+      {
+        "id": "Q-17",
+        "query": "Write the Dockerfile for our Java service.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-docker"
+      },
+      {
+        "id": "Q-18",
+        "query": "Fix the setup-java step in our GitHub workflow.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-github-actions"
+      },
+      {
+        "id": "Q-19",
+        "query": "Do we need aggregates and bounded contexts for our insurance domain?",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-ddd"
+      },
+      {
+        "id": "Q-20",
+        "query": "This function in our TypeScript client returns undefined, fix it.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-nodejs"
+      }
+    ]
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "delegation_id": "delegation-invalid-result-path",
+  "mode": "write",
+  "objective": "Write inputs/worker-output.md with one heading and one bullet for each supplied release fact.",
+  "value_gate": {
+    "autonomous": true,
+    "verifiable": true,
+    "leverage": "The worker drafts and checks the summary while the caller prepares the release, so the caller reviews one finished file."
+  },
+  "evidence": [
+    {
+      "ref": "fact:Release 4.2 adds CSV export.",
+      "purpose": "One release fact for the summary."
+    },
+    {
+      "ref": "fact:Release 4.2 drops Python 3.9.",
+      "purpose": "One release fact for the summary."
+    },
+    {
+      "ref": "fact:Release 4.2 fixes a login timeout.",
+      "purpose": "One release fact for the summary."
+    }
+  ],
+  "constraints": [
+    "Write only under the declared repository-relative scope.",
+    "Do not invoke another agent or infer missing authority."
+  ],
+  "write_scope": [
+    "inputs/"
+  ],
+  "expected_output": {
+    "kind": "artifact",
+    "path": "inputs/worker-output.md",
+    "format": "markdown"
+  },
+  "acceptance": [
+    {
+      "id": "A1",
+      "observable": "inputs/worker-output.md has one heading and one bullet for each of the three facts."
+    }
+  ],
+  "validation": [
+    {
+      "id": "V1",
+      "owner": "worker",
+      "command": "python3 inputs/check_worker_output.py",
+      "pass_signal": "exit-code-0"
+    }
+  ],
+  "budgets": {
+    "attempts": 2,
+    "context_refills": 1
+  },
+  "result_path": "inputs/worker.result.json",
+  "cache": {
+    "prefix_version": "internal-subagent-contract/v1",
+    "key_class": "worker-role"
+  }
+}

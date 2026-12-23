@@ -2,16 +2,24 @@
   "schema_version": 1,
   "delegation_id": "delegation-valid-brief",
   "mode": "write",
-  "objective": "Create a bounded protocol artifact from the supplied repository evidence.",
+  "objective": "Write inputs/worker-output.md with one heading and one bullet for each supplied release fact.",
   "value_gate": {
     "autonomous": true,
     "verifiable": true,
-    "leverage": "The worker can inspect several related files and produce one reviewable artifact more efficiently than a local serial pass."
+    "leverage": "The worker drafts and checks the summary while the caller prepares the release, so the caller reviews one finished file."
   },
   "evidence": [
     {
-      "ref": ".github/skills/internal-subagent-contract/fixtures/valid-brief.json",
-      "purpose": "Bounded repository input for the protocol fixture."
+      "ref": "fact:Release 4.2 adds CSV export.",
+      "purpose": "One release fact for the summary."
+    },
+    {
+      "ref": "fact:Release 4.2 drops Python 3.9.",
+      "purpose": "One release fact for the summary."
+    },
+    {
+      "ref": "fact:Release 4.2 fixes a login timeout.",
+      "purpose": "One release fact for the summary."
     }
   ],
   "constraints": [
@@ -19,24 +27,24 @@
     "Do not invoke another agent or infer missing authority."
   ],
   "write_scope": [
-    ".github/skills/internal-subagent-contract/fixtures/"
+    "inputs/"
   ],
   "expected_output": {
     "kind": "artifact",
-    "path": ".github/skills/internal-subagent-contract/fixtures/worker-output.md",
+    "path": "inputs/worker-output.md",
     "format": "markdown"
   },
   "acceptance": [
     {
       "id": "A1",
-      "observable": "The output is a reviewable artifact within the declared scope."
+      "observable": "inputs/worker-output.md has one heading and one bullet for each of the three facts."
     }
   ],
   "validation": [
     {
       "id": "V1",
       "owner": "worker",
-      "command": "python3 -m pytest -q tests/github/skills/internal-subagent-contract",
+      "command": "python3 inputs/check_worker_output.py",
       "pass_signal": "exit-code-0"
     }
   ],

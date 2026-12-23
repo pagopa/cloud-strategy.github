@@ -3,7 +3,7 @@
 ## Scope
 
 - This standard applies to repository-owned Terraform or OpenTofu root configurations.
-- Reusable modules keep the module layout documented in `SKILL.md`; they do not use numbered root files.
+- Reusable modules do not use numbered root files.
 - Use this as the default for new root configurations unless the target repository or folder already has another credible structure.
 
 ## Default root layout
@@ -69,7 +69,7 @@ env/
 
 - The `env/<account|subscription|project>/` directory is the default environment selector for repository-owned roots.
 - Keep environment-specific input values in `terraform.tfvars`.
-- Keep secrets out of committed `terraform.tfvars` files unless the repository already has an approved secret-management pattern for that surface.
+- For secrets in `terraform.tfvars` files, apply the secrets rule in `SKILL.md`.
 
 ## Existing layouts and change boundaries
 

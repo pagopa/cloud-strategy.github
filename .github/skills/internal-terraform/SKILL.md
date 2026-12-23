@@ -1,81 +1,106 @@
 ---
 name: internal-terraform
-description: Use when Terraform/OpenTofu work is operational, mixed, adoption, state, testing, CI, provider, recovery, or infrastructure diagnosis.
+description: Use first for any Terraform/OpenTofu request unless it is clearly language-only HCL; covers operational, mixed, adoption, state, native test, CI, provider, recovery, and infrastructure-diagnosis work.
 ---
 
 # Terraform/OpenTofu Wrapper
 
-This stable wrapper routes Terraform/OpenTofu requests and collects only the
-bounded context needed to select the appropriate owner.
+Produce one handoff for each Terraform/OpenTofu request: exactly one primary
+owner, the facts that owner needs, and the narrowest check. This wrapper
+provides routing guidance. The selected owner and the native runtime enforce
+identity, ownership, mutation, and recovery gates.
 
 ## When to use
 
-Use this wrapper for operational or mixed Terraform/OpenTofu requests that
-require repository-local routing or handoff. Delegate positive language-only
-HCL or typed-configuration fixes directly to `/internal-tf`.
+- Operational, mixed, adoption, state, native test, CI, provider, recovery, or
+  infrastructure-diagnosis requests.
+- Any Terraform/OpenTofu request whose owner is not clearly language-only.
 
-## Intent classification and routing
+## When not to use
 
-Classify intent before collecting general context. Syntax ownership does not
-decide operational, state, or adoption semantics.
+- Language-only HCL or typed-configuration fixes: route directly to
+  `/internal-tf`.
+- Non-Terraform requests: route to the actual artifact owner.
 
-- Positive language-only signal: HCL expressions, types, variables, outputs,
-  formatting, typed configuration, `.tf`, `.tfvars`, `.tfvars.json`, or
-  import-block syntax and shape only, with no state, provider operation,
-  plan/apply, native test, CI, or cloud behavior. Set `Primary = /internal-tf`
-  and do not preload this wrapper's operational references.
-- Existing-infrastructure adoption, operational import, bulk import, state
-  reconstruction, IaC migration, native tests, module architecture, provider
-  operations, plans, CI-integrated roots, drift, upgrades, recovery, and risk
-  diagnosis remain `Primary = /antonbabenko-terraform-skill` through this
-  wrapper.
-- HCL plus an operational or adoption concern keeps Anton primary through this
-  wrapper. `/internal-tf` may contribute only a separable language finding;
-  operational ownership is not split away from the wrapper.
-- Missing or conflicting identity, ownership, mutation, or recovery facts keep
-  the wrapper primary. Mark the fact unknown, fail closed, and require the
-  applicable safety gates. Do not infer identity or permission.
-
-### Context collection
-
-For adoption, collect only facts that affect the selected route: runtime and
-version, changed root or path, desired/live/state evidence, canonical identity
-and ambiguity, ownership disposition, mutation authority, environment
-criticality, immediate risk, evidence mode, and recovery status. Mark unknown
-facts explicitly and stop on ambiguity rather than guessing.
-
-For other non-language branches, retain only the runtime/version, changed-root
-path, relevant files and providers, execution path, environment criticality,
-and immediate risk needed for the selected owner.
-
-## Conditional local references
-
-- Adoption or existing-resource reconstruction: load
-  `references/existing-infrastructure-adoption.md`.
-- Operational validation, native tests, CI reachability, provider lockfile
-  evidence, state or drift, recovery, or infrastructure diagnosis: load
-  `references/operational-validation.md`.
-- Language-only work loads no wrapper-owned operational reference. Both local
-  references are resolved relative to this skill bundle.
-
-This skill provides guidance and routing instructions only. It cannot enforce
-runtime identity, ownership, mutation, or recovery gates; the selected owner
-and native runtime remain authoritative for those behaviors.
-
-### Handoff
-
-Before invoking the selected target, state Primary, Reason (deliverable and
-boundary), Context, and Validation (the narrowest check expected).
-
-### Guardrails
+## Rules for every route
 
 - User instructions and root repository policy have higher precedence.
-- Preserve `internal-terraform` as the stable entrypoint.
-- Anton is authoritative and read-only for unoverridden Terraform depth.
-- Coordinate an Azure owner only for an independent Azure design or governance decision.
-- Route non-Terraform requests to the actual artifact owner.
-- Retain local guidance only when uniquely repository-specific.
+- **Unknown facts:** unless the request is language-only, a missing or conflicting
+  identity, ownership, mutation, or recovery fact keeps this wrapper primary.
+  Mark the fact unknown and fail closed: finish the handoff, but block the
+  operation instead of guessing. Require the applicable safety gates. Infer
+  neither identity nor permission.
+- `antonbabenko-terraform-skill` is authoritative and read-only for Terraform
+  depth that this bundle does not override.
 
-This wrapper is a routing surface. `/internal-tf` owns language and HCL; Anton
-owns Terraform domain depth unless a repository-specific rule is uniquely
-justified.
+## Workflow
+
+Choose the owner first, then collect only what it needs.
+
+### 1. Classify the request
+
+Syntax ownership does not decide operational, state, or adoption semantics.
+
+| Request | `Primary` | Skill to load |
+| --- | --- | --- |
+| **Language-only**, on a positive signal: HCL expressions, types, variables, outputs, formatting, typed configuration, `.tf`, `.tfvars`, `.tfvars.json`, or import-block syntax and shape only, with no state, provider operation, plan/apply, native test, CI, or cloud behavior | `/internal-tf` | `/internal-tf` |
+| **Adoption or operational:** existing infrastructure, operational import assessment, state reconstruction, IaC migration, native tests, module architecture, provider operations, plans, CI-integrated roots, drift, upgrades, recovery, or risk diagnosis | `/internal-terraform` | `/antonbabenko-terraform-skill` |
+| **Mixed:** HCL plus an operational or adoption concern | `/internal-terraform` | `/antonbabenko-terraform-skill`; `/internal-tf` may contribute only a separable language finding |
+| **Approved import:** an approved bulk or provider-specific import | `/internal-terraform` | `/antonbabenko-terraform-skill`; execution may then go to `/internal-terraform-import` |
+
+### 2. Collect context
+
+- **Language-only:** go to step 4.
+- **Any adoption concern, including mixed and approved-import requests:** collect
+  only the facts that affect the selected route: runtime and version, changed root
+  or path, desired/live/state evidence, canonical identity and ambiguity,
+  ownership disposition, mutation authority, environment criticality, immediate
+  risk, evidence mode, recovery status, runner path and capability, import mode,
+  manifest evidence, and per-scope state boundary. Fail closed on ambiguity.
+- **Any other request:** collect only the runtime/version, changed-root path,
+  relevant files and providers, execution path, environment criticality, and
+  immediate risk.
+
+### 3. Load the wrapper reference
+
+- If the request adopts existing resources or reconstructs their management, read
+  [`references/existing-infrastructure-adoption.md`](references/existing-infrastructure-adoption.md).
+- If it concerns operational validation, plans, native tests, CI reachability,
+  provider operations or lockfile evidence, upgrades, state or drift, recovery,
+  or infrastructure diagnosis, read
+  [`references/operational-validation.md`](references/operational-validation.md).
+- For an approved import, read both.
+- If it is language-only or only module architecture, read neither.
+
+### 4. State the handoff
+
+State these fields, then load the table's skill:
+
+- `Primary`: the owner of the deliverable.
+- `Reason`: the deliverable and the boundary that selected the owner.
+- `Context`: the facts from step 2, with unknown facts marked.
+- `Validation`: the narrowest check expected.
+
+For an approved import, also use the import protocol values
+`Primary = /internal-terraform` and
+`Execution owner = /internal-terraform-import`, and add `Safety evidence`: the
+status of identity, ownership, and recovery. Provide the approval reference,
+consumer root, mode, scopes, identity, reconciliation, ownership, state, runner
+path and verified capability evidence, mutation, convergence, and recovery
+evidence. Write this handoff as the JSON file for the `--handoff` option of
+`import-manifest-runner.sh`: use the templates and the "Handoff file" section in
+`internal-terraform-import/references/import-orchestration.md`. If any evidence is
+missing or ambiguous, keep this wrapper primary and block live execution.
+
+**Complete when:** exactly one primary owner is named, every handoff field is
+present or marked unknown, and any live path is blocked until its evidence is
+complete.
+
+## Boundaries
+
+- Coordinate with `/internal-aws`, `/internal-azure`, or `/internal-gcp` only for
+  an independent design or governance decision about that cloud.
+- Preserve `internal-terraform` as the stable entrypoint.
+- This wrapper is the overlay for `antonbabenko-terraform-skill`: put verified
+  corrections and missing guidance in the reference for their branch, and remove
+  an overlay once the core covers it.

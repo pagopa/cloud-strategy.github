@@ -1,0 +1,54 @@
+# Issue tracker: Local Markdown
+
+Use the repository's placement contract for local specs, incoming issues and
+temporary implementation tickets. Where no placement is configured, use the
+local defaults below.
+
+## Conventions
+
+- For local defaults, use `.specs/<feature>/spec.md`, `.issues/<slug>.md`,
+  and `tmp/.issues/<feature>/<NN>-<slug>.md`. Insert declared Area and Topic
+  before the feature for specs and tickets when they apply.
+- Use configured `Status:` roles and append comments under `## Comments`.
+
+## When a skill says "publish to the issue tracker"
+
+- Read applicable repository policy and any relevant configuration, including
+  `docs/agents/issue-tracker.md` for tracker records when present. Honor explicit
+  references and configured paths or trackers first. Ask before writing when
+  those destinations conflict.
+- For layout adoption, read root `AGENTS.local.md` when present, otherwise
+  root `AGENTS.md`. A directory name or installed skill does not declare adoption.
+- If the selected policy declares the knowledge layout, resolve placement
+  through `internal-v2-knowledge` for the artifact type and responsible scope.
+  Use the policy's placement reference or read the available skill's
+  **Artifact placement** section directly when invocation is unavailable.
+  If the contract or scope cannot be resolved, report the gap before writing.
+- If no policy declares the layout, use the local defaults below without
+  requiring a knowledge skill.
+- Without a configured tracker or adopted knowledge layout, use local
+  Markdown without running Setup. Setup must record existing placement
+  references and tracker choices before proposing any new configuration.
+  Store specs at `.specs/<feature>/spec.md`, incoming issues at
+  `.issues/<slug>.md`, and implementation tickets at
+  `tmp/.issues/<feature>/<NN>-<slug>.md`. Insert the declared Area and Topic
+  before the feature for specs and tickets when they apply. In the local
+  fallback, use the requested triage role as `Status:` when no labels are
+  configured.
+- Search the selected destinations for existing records, recursively within
+  the default spec directory for local fallback. Exclude templates, examples
+  and paths with underscore-prefixed segments. Report ambiguous matches.
+- Start ticket numbering at `01` per feature. Link each ticket to the approved
+  durable spec or equivalent source for requirements and acceptance criteria.
+  Preserve record bodies, numbers and references. Do not stage, commit, delete,
+  move or duplicate existing records automatically.
+
+## When a skill says "fetch the relevant ticket"
+
+Keep the upstream fetch instructions.
+
+## Wayfinding operations
+
+Map: `tmp/.wayfinder/<effort>/map.md`.
+Child ticket: `tmp/.wayfinder/<effort>/issues/NN-<slug>.md`.
+Frontier: scan `tmp/.wayfinder/<effort>/issues/`.

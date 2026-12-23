@@ -1,124 +1,141 @@
 ---
 name: local-agent-sync-install-ai-resources
-description: Use when planning, auditing, or applying repository-owned AI resources or the portable AGENTS.md baseline to local home runtimes.
+description: Use when repository skills are missing from the home installation, or when planning, auditing, or applying repository-owned AI resources and the portable AGENTS.md baseline to home runtimes.
 ---
 
 # Local Agent Sync Home AI Resources
 
-## Referenced skills
+Produce a compact report of a `plan`, `audit`, `doctor`, `sync`, or `apply` run
+that projects repository-owned AI resources to the home runtimes. This skill is
+the operating engine for `.github/agents/local-sync-install-ai-resources.agent.md`.
 
-- None.
-
-Use this skill as the operating engine for `.github/agents/local-sync-install-ai-resources.agent.md`.
 The repository is the only source of truth for managed resources. Home is a
 runtime projection: a write through a managed skill link writes the repository
 bundle directly.
 
-## Scope
+## When to use
 
-- Repository skill bundles are materialized only as absolute links under
-  `~/.agents/skills/`.
-- Root `AGENTS.md` is projected to `~/.agents/AGENTS.md` as a managed copy.
-  Optional repository-local rules in `AGENTS.local.md` are not synchronized.
-- Repository agents under `.github/agents/*.agent.md` are discovered
-  automatically except files whose name starts with `local-`. Native Codex
-  agents under `.codex/agents/*.toml` are discovered for Codex only. Native
-  OpenCode agents under `.opencode/agents/*.md` are discovered for OpenCode only.
-- Copilot agents are absolute links back to `.github/agents/`. Native Codex
-  TOML agents are absolute links back to `.codex/agents/`; native OpenCode
-  Markdown agents are absolute links back to `.opencode/agents/`. Portable
-  Markdown agents are translated only for Codex and OpenCode copy targets.
-- Home-only skills are unmanaged and preserved. This includes catalog-excluded
-  `graphify` and every `local-*` bundle.
-- Reverse synchronization, reconciliation, and copied-skill fallback are
-  forbidden.
+- Repository skills are missing or stale in the home installation.
+- Repository-owned skills, agents, or the portable `AGENTS.md` baseline must be
+  planned, audited, or applied to home runtimes.
 
-## Commands
+## Destination Before Mode
 
-Use `scripts/run.sh`.
+Distinguish installation drift from upstream catalog drift before selecting a mode.
 
-| Request | Command |
+- **Home:** use this workflow when repository bundles exist but their home links
+  are absent or stale.
+- **Upstream:** route declared external-source refreshes into the repository to
+  /local-agent-sync-external-resources. Do not install home links instead.
+- **Unclear:** ask whether the missing resource is in the repository or the home
+  installation before fetching or writing. Naming an external-sync skill does
+  not establish the destination.
+
+## Rules for every run
+
+- **Authorization:** do not run a real-home command unless the user requested a
+  home change. Inspection or a routing recommendation does not authorize
+  real-home mutation. Use a temporary home for tests and acceptance checks.
+- **Direction:** reverse synchronization, reconciliation, and copied-skill
+  fallback are forbidden.
+- **Real directories:** keep `~/.agents/skills/`, `~/.copilot/agents/`, and
+  `~/.codex/agents/` real directories. Never replace one of these roots with a
+  link.
+- **Local policy:** `AGENTS.local.md` is an optional repository-only layer. Never
+  synchronize it.
+
+## Workflow
+
+Fix the destination, then the targets, then the mode.
+
+1. Resolve the destination with the section above.
+2. Choose the targets from the request:
+
+   | Request | Command |
+   | --- | --- |
+   | `.agents` as a whole: refresh all repository-managed resources under `~/.agents/` | `sync --targets skills,agents.md` |
+   | Only `agents.md`, the global `AGENTS.md` baseline | `sync --targets agents.md` |
+   | Only skills, or the default repository-to-home sync | `sync --targets skills` |
+   | Skills and native runtime agents | `sync --targets skills,copilot,codex,opencode` |
+
+   Accept `agents-md` as a CLI alias for `agents.md`. If step 3 selects another
+   mode, keep the `--targets` value and replace `sync`.
+3. Choose the mode. If runtime support decides the mode, read
+   [`references/runtime-support-matrix.yaml`](references/runtime-support-matrix.yaml)
+   first.
+
+   | Mode | Use | Effect |
+   | --- | --- | --- |
+   | `plan --targets skills` | Dry review; `dry-run` is an alias | Does not modify managed resources |
+   | `audit --targets skills` | Drift inspection | Does not modify managed resources |
+   | `doctor --targets skills` | Readiness check of roots, support, catalog sources, and state | Does not modify managed resources |
+   | `sync --targets skills` | A requested home change | May auto-apply clean work, including `agents.md`. Stops for blockers, missing-directory approval, or copied-agent prune gates. |
+   | `apply --targets skills` | Explicit materialization | Needs an explicit request |
+
+   `--create-missing-dirs` and `--prune-managed` also need an explicit request.
+   `plan`, `audit`, and `doctor` persist a snapshot and lock under the home sync
+   state root, so they are not free of filesystem writes.
+4. Run the command with this bundle's `scripts/run.sh`, from a folder inside this
+   repository. It needs no manual environment setup: it creates a skill-local `.venv` under `scripts/` and installs
+   `requirements.txt` with `pip --require-hashes`, again only when the recorded
+   hash changes. `PYTHON_BIN` overrides the default `python3`.
+   `./.github/tools/run.sh sync_home_ai_resources ...` is a delegating
+   compatibility entrypoint.
+5. If a blocker or remediation is relevant, read
+   [`references/error-codes.md`](references/error-codes.md) and translate each
+   code into a plain-language next action.
+6. After `sync` or `apply`, run `audit` with the same `--targets` value and report
+   any drift or blocker.
+7. Report linked resources, unlinked resources, copied agents, unchanged
+   resources, and blockers. Do not list all unchanged skills. Use
+   `--format compact` for automation.
+
+## What each resource becomes
+
+For manifest, planning, path safety, and verification details, read
+[`references/sync-contract.md`](references/sync-contract.md).
+
+| Repository source | Home projection |
 | --- | --- |
-| Update the global `AGENTS.md` baseline | `sync --targets agents.md` |
-| Default repository-to-home sync | `sync --targets skills` |
-| Sync skills and native runtime agents | `sync --targets skills,copilot,codex` |
-| Dry review | `plan --targets skills` |
-| Explicit materialization | `apply --targets skills` |
-| Drift inspection | `audit --targets skills` |
-| Readiness check | `doctor --targets skills` |
+| Eligible skill bundles | Only one canonical absolute link each, under `~/.agents/skills/` |
+| Root `AGENTS.md`, the only source | Managed copy at `~/.agents/AGENTS.md`. Adopt and overwrite an unmanaged target file. |
+| `.github/agents/*.agent.md`, except names that start with `local-` | Copilot: canonical absolute link. Codex and OpenCode copy targets only: translated copy. |
+| `.codex/agents/*.toml` | Codex only: canonical absolute link to `.codex/agents/` |
+| `.opencode/agents/*.md` | OpenCode only: canonical absolute link to `.opencode/agents/` |
 
-`dry-run` is an alias for `plan`. The repository dispatcher
-`./.github/scripts/run.sh sync_home_ai_resources ...` remains a delegating
-compatibility entrypoint.
+Agent files are discovered automatically.
 
-When the user calls this skill with an `agents.md` request, `agents.md` means `sync --targets agents.md`.
-Accept `agents-md` as a CLI alias for the same target.
+| State found in home | Result |
+| --- | --- |
+| Directory with an eligible repository skill ID | Removed without backup and replaced by the link |
+| Unmanaged link that already matches | Adopted into the manifest without replacement |
+| Broken link, or link to another checkout | Blocks the operation |
+| Manifest-managed, unchanged agent copy | Migrated to its canonical link |
+| Unmanaged or locally modified agent copy | Blocks the operation |
+| Stale manifest-v2 managed link | Unlinked automatically |
+| Stale copied agent | Kept until explicit `--prune-managed` |
+| Home-only skill, including catalog-excluded `graphify` and every `local-*` bundle | Unmanaged and preserved |
+| No symlink support | Blocks the operation. Never copy a skill as a fallback. |
 
-`scripts/run.sh` bootstraps its own environment: on first run it creates a skill-local `.venv` under `scripts/` and installs `requirements.txt` with `pip --require-hashes` behind a recorded requirements hash, re-installing only when that hash changes. `PYTHON_BIN` overrides the default `python3` interpreter. No manual environment setup is required.
-
-## Operating Contract
-
-- Keep `~/.agents/skills/` a real directory. Never replace the root with a
-  link.
-- Treat repository root `AGENTS.md` as the only source of truth for the managed
-  `~/.agents/AGENTS.md` projection. Treat `AGENTS.local.md` as an optional
-  repository-only layer that is never synchronized. Adopt and overwrite an
-  unmanaged target file.
-- Keep `~/.copilot/agents/` a real directory. Never replace the root with a
-  link.
-- Keep `~/.codex/agents/` a real directory. Never replace the root with a
-  link.
-- Create one canonical absolute link for every eligible repository skill.
-- Create one canonical absolute link for every eligible Copilot agent.
-- Create one canonical absolute link for every eligible native Codex TOML
-  agent and every eligible native OpenCode Markdown agent; translate Markdown
-  agents only for Codex and OpenCode copy targets.
-- Migrate a manifest-managed unchanged agent copy to its canonical link; block
-  unmanaged or locally modified copies.
-- A colliding home directory with an eligible repository skill ID is removed
-  without backup and replaced by that link.
-- A matching unmanaged link is adopted into the manifest without replacement.
-- A broken link or a link to another checkout blocks the operation.
-- Manifest-v2 stale managed links are unlinked automatically; copied agents
-  retain explicit `--prune-managed` safety.
-- Unsupported symlink capability blocks the operation. Never copy a skill as a
-  fallback.
-- If the repository checkout moves, rerun sync so links point to the new
-  canonical source paths.
-- Do not run a real-home command unless the user requested a home change. Use
-  a temporary home for tests and acceptance checks.
-
-## Mode Selection
-
-- `sync` may auto-apply clean repository-to-home work, including `agents.md`.
-  It stops for blockers,
-  missing-directory approval, or copied-agent prune gates.
-- `plan` and `audit` are read-only.
-- `apply` needs an explicit request; `--create-missing-dirs` and
-  `--prune-managed` remain explicit.
-- `doctor` is read-only and checks roots, support, catalog sources, and state.
-
-## Reporting
-
-Use `--format compact` for automation. Reports must summarize linked resources,
-unlinked resources, copied agents, unchanged resources, and blockers. Do not list
-all unchanged skills. Translate blocker codes into a plain-language next
-action; see `references/error-codes.md`.
-
-## Load On Demand
-
-- Read `references/sync-contract.md` for manifest, planning, path safety, and
-  verification details.
-- Read `references/error-codes.md` when a blocker or remediation is relevant.
-- Read `references/home-sync-catalog.yaml` only when changing discovery policy
-  or explicit agent resources.
-- Read `references/runtime-support-matrix.yaml` when runtime support decides a
-  mode.
+- If a repository skill is renamed, rerun `sync --targets skills`: it removes the
+  stale managed link and creates the link for the new skill ID.
+- If the repository checkout moves, the old links block `sync` with
+  `link-target-missing` or `link-target-mismatch`. List them and ask for approval.
+  Then remove only those links, never their targets, and rerun `sync` so links
+  point to the new canonical source paths.
 
 ## Validation
 
-- Run focused tests under
-  `tests/github/skills/local-agent-sync-install-ai-resources/scripts`.
-- Run `bash -n scripts/run.sh .github/scripts/run.sh` after shell entrypoint changes.
-- Rebuild `.github/INVENTORY.md` with `./.github/scripts/run.sh build_inventory --root .` after bundle changes.
-- Run `./.github/scripts/run.sh check_catalog_consistency --root . --include-token-risks` after bundle or automation changes.
+After changing this bundle, run:
+
+- The focused tests under
+  `.github/skills/local-agent-sync-install-ai-resources/tests/scripts`.
+- `bash -n <file>` for `scripts/run.sh` and `.github/tools/run.sh`, one file per
+  call, if a shell entrypoint changed.
+- `./.github/tools/run.sh build-inventory --root .`, to rebuild
+  `.github/INVENTORY.md` after bundle changes.
+- `./.github/tools/run.sh validate-catalog --root . --include-token-risks`, after
+  bundle or automation changes.
+
+Read [`references/home-sync-catalog.yaml`](references/home-sync-catalog.yaml) only
+when changing discovery policy or explicit agent resources.

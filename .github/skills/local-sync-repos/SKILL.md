@@ -5,15 +5,28 @@ description: Use when aligning a consumer repository to this repository's manage
 
 # Local Sync Repos
 
-## Referenced skills
+Produce a reviewed `plan`, or an explicitly requested `apply`, that aligns one
+consumer repository with this repository's managed baseline and preserves its
+`local-*` files. This skill is the mandatory operating engine for
+`.github/agents/local-sync-repos.agent.md`.
 
-- None.
+## When to use
 
-Use this skill as the mandatory operating engine for `.github/agents/local-sync-repos.agent.md`.
+Use this skill to align a consumer repository with the managed instruction,
+root-policy, shared-hygiene, and workspace Copilot approval baseline.
 
-## Scope
+## When not to use
 
-Manage only these exact target paths:
+- Do not synchronize agents, skills, prompts, inventory, documentation, lesson
+  ledgers, or unrelated workflows.
+- **Home installation:** route to /local-agent-sync-install-ai-resources.
+- **Declared upstream refresh:** route to /local-agent-sync-external-resources.
+
+## Managed paths
+
+Manage only these exact target paths.
+
+Mirror these files exactly from the source:
 
 - `AGENTS.md`
 - `.python-version`
@@ -23,50 +36,77 @@ Manage only these exact target paths:
 - `.github/copilot-instructions.md`
 - `.github/workflows/_pre-commit.yml`
 - `.github/workflows/_pr-title.yml`
-- `.github/instructions/**` (source-authoritative; preserve target `local-*` filenames)
-- `AGENTS.local.md` (create-once header-only seed from template; never overwrite or delete)
 
-Do not synchronize agents, skills, prompts, inventory, documentation, lesson ledgers, or unrelated workflows.
+Handle these paths differently:
+
+- `.github/instructions/**`: mirror the source. Keep target
+  `.github/instructions/**/local-*` files byte-identical. Delete other
+  target-only instruction files only during an explicitly requested `apply`.
+- `AGENTS.local.md`: if missing, create it once, header-only, from the template.
+  Never overwrite or delete an existing copy.
+
+## Rules for every run
+
+- **Default mode:** run `plan` unless the user explicitly requests `apply`.
+- **User decisions:** when this workflow needs a user decision, ask one explicit
+  question and stop. Do not invent a default, continue, edit files, or run
+  commands until the user replies.
+- **History:** do not include commit or push steps; repository history remains
+  user-owned.
+- **CLI surface:** do not expose `--force`, `--allow-dirty-target`, or broader
+  category selectors.
+
+## Workflow
+
+1. Run `plan` from the root of this repository. It writes only
+   `tmp/local-sync-repos.plan.md` in the target.
+
+   ```bash
+   python3 .github/skills/local-sync-repos/scripts/sync_repos.py plan --source-root . --target-repo <path> --format compact
+   ```
+
+2. Read the operations. For exact path ownership, action semantics,
+   error codes, and convergence criteria, read
+   [`references/sync-contract.md`](references/sync-contract.md).
+3. If the user explicitly requested `apply`, run it with the same paths:
+
+   ```bash
+   python3 .github/skills/local-sync-repos/scripts/sync_repos.py apply --source-root . --target-repo <path> --format compact
+   ```
+
+   `apply` is blocked when:
+   - no saved plan exists, or its fingerprint does not match the current plan;
+   - a dirty target path, including an untracked file, overlaps a planned managed
+     mutation.
 
 ## Copilot approval posture
 
-- `.vscode/settings.json` is a source-managed workspace profile. It carries the requested `chat.permissions.default` and approval settings as exact JSON values.
-- `Agent` is the general-purpose agent role that can reason and invoke enabled tools; it is not an approval policy.
-- `Default Approvals` uses the configured approval rules and pauses for tool confirmation or clarification when needed.
-- `Bypass Approvals` auto-approves tool calls but still asks clarifying questions.
-- `Autopilot` is an agent mode, not a permission level. It auto-approves tools, retries errors, and can auto-respond to questions, so it must not be selected when a human decision is required.
-- `chat.agent.maxRequests` only limits the number of agent-loop iterations/requests; it does not disable automatic answers or make the agent wait for the user.
-- Workspace settings apply only to this repository. To apply the same posture to every workspace, copy the profile into VS Code User Settings (JSON); repository sync never edits the user's home settings.
-- Approval settings govern tool execution, not every generated sentence. A workflow that must stop after a decision question also needs an active instruction or agent contract that requires waiting for the user's reply.
-- When this workflow needs a user decision, ask one explicit question and stop; do not invent a default, continue, edit files, or run commands until the user replies.
+`.vscode/settings.json` is a source-managed workspace profile. It carries the
+requested `chat.permissions.default` and approval settings as exact JSON values.
+`chat.permissions.default` applies only to the deprecated Local harness. Copilot
+sessions read `chat.defaultConfiguration` instead.
 
-## Commands
+| Term | Meaning |
+| --- | --- |
+| `Agent` | A general-purpose role that invokes enabled tools; not an approval policy. |
+| `Manual permissions` | Earlier `Default Approvals`. The user reviews actions that no rule or saved approval covers. |
+| `Assisted permissions` | A model decides which actions the user must review. |
+| `Allow all` | Earlier `Bypass Approvals`. Skips ordinary tool confirmations. |
+| `Autopilot` | A mode, not a permission level, in Copilot sessions. It keeps working without waiting for the user. |
+| `chat.agent.maxRequests` | Only limits agent-loop requests. It does not disable automatic answers or make the agent wait. |
 
-```bash
-python3 scripts/sync_repos.py plan --source-root . --target-repo <path> --format compact
-python3 scripts/sync_repos.py apply --source-root . --target-repo <path> --format compact
-```
-
-- `plan` is the default safe mode. It writes only `tmp/local-sync-repos.plan.md` in the target.
-- `apply` requires an existing matching plan fingerprint and blocks on dirty managed overlap or stale plans.
-
-## Safety Contract
-
-- Mirror source-managed files exactly.
-- Preserve target `.github/instructions/**/local-*` files byte-identical.
-- Delete target-only non-local instruction files only during an explicitly requested `apply`.
-- Create a header-only `AGENTS.local.md` only when missing and never overwrite or delete an existing target copy.
-- Block `apply` when a dirty target path overlaps a planned managed mutation.
-- Block `apply` when the saved plan fingerprint does not match the current plan.
-- Do not expose `--force`, `--allow-dirty-target`, or broader category selectors.
-- Do not include commit or push steps; repository history remains user-owned.
-
-## Load On Demand
-
-- Read `references/sync-contract.md` for exact path ownership, action semantics, error codes, and convergence criteria.
+- Do not select `Autopilot` when a human decision is required.
+- Workspace settings apply only to one repository. To apply the posture to every
+  workspace, the user copies the profile into VS Code User Settings;
+  repository sync never edits the user's home settings.
+- Approval settings govern tool execution, not every generated sentence. A
+  workflow that must stop after a question also needs an active instruction or
+  agent contract that requires waiting for the reply.
 
 ## Validation
 
-- Focused pytest: `python3.13 -m pytest tests/github/skills/local-sync-repos -q`
-- Strict skill validation: `python3.13 ./.github/scripts/validate_internal_skills.py --skill local-sync-repos --strict`
-- Catalog consistency: `python3.13 ./.github/scripts/check_catalog_consistency.py --root . --include-token-risks`
+After changing this bundle, run:
+
+- `python3.13 -m pytest .github/skills/local-sync-repos/tests -q`
+- `./.github/tools/run.sh validate-internal-skills --skill local-sync-repos --strict`
+- `./.github/tools/run.sh validate-catalog --root . --include-token-risks`

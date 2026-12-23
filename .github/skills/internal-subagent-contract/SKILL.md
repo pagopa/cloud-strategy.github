@@ -1,122 +1,220 @@
 ---
 name: internal-subagent-contract
-description: Use when validating the caller-owned contract for one bounded subagent brief and result.
+description: Use when writing, executing, or checking one bounded subagent handoff under the internal-subagent-contract/v1 protocol, including a DelegationBrief, the worker's semantic result, the WorkerResult, a VerificationReceipt, or a LifecycleRecord.
 ---
 
 # Internal Subagent Contract
 
-Use this skill when a caller needs a small, structured handoff to one bounded
-worker and must verify the returned evidence. The contract is passive: it
-defines the brief/result shape and validates protocol invariants. The caller
-chooses whether delegation is worthwhile, owns scope and authority, selects
-the runtime, validates acceptance, and closes the work.
+This skill defines one structured handoff between a caller and one bounded
+worker, and it ships a validator for that handoff. It is a protocol, not a
+router: the caller decides whether to delegate, picks the worker, owns scope
+and authority, runs acceptance, and closes the work. The protocol never
+selects a provider, model, skill, reviewer, retry, or acceptance decision.
 
-V1 binds one brief/result pair. It is an integrity and handoff protocol, not a
-sandbox or proof that every execution fact was observed. A deterministic
-runtime adapter composes hashes, telemetry, persistence, and a separate
-caller-owned `VerificationReceipt` without changing semantic worker fields.
+V1 binds exactly one brief and one result. It proves integrity and binding;
+it does not sandbox the worker or prove facts that nobody observed.
 
 ## When to use
 
-Use it at the producer/worker/consumer boundary when a bounded task needs a
-machine-readable brief, result, artifact hash, acceptance evidence, or
-progress check. Do not use it as a router, retry loop, reviewer, or lifecycle
-owner.
+- A caller is about to delegate one bounded task and needs a checkable brief.
+- A worker received a `DelegationBrief` and must return its result.
+- A caller must check a returned result, receipt, or missing result before it
+  accepts, retries, or closes the work.
+
+Keep routing, retry loops, review, and lifecycle ownership with the caller.
+
+## When not to use
+
+- The task fails the value gate below: the primary owner does the work locally
+  and writes no brief.
+- Splitting independent tasks across parallel agents: route to
+  `/superpowers-dispatching-parallel-agents`.
+- Running a plan task by task: route to `/internal-gateway-execute-plans` for a
+  retained plan, or to `/superpowers-subagent-driven-development`.
 
 ## Roles
 
-- The producer writes a complete `DelegationBrief` with a measurable objective,
-  value gate, bounded evidence, write scope, acceptance, and budgets.
-- The worker reads caller-authorized policy and brief evidence, performs the
-  bounded assignment, writes only declared artifacts, and returns semantic
-  worker fields.
-- The runtime adapter composes the deterministic `WorkerResult` envelope,
-  persists it outside worker scope, and produces a `VerificationReceipt` when
-  a terminal worker payload exists. When no terminal payload exists, the
-  caller records a separate `LifecycleRecord` instead.
-- The consumer checks result and receipt before deciding acceptance, retry,
-  promotion, or closeout.
+| Role | Owns | Produces |
+| --- | --- | --- |
+| Caller (producer) | Value gate, scope, authority, budgets, evidence | `DelegationBrief` |
+| Worker | The bounded assignment only | Artifacts in `write_scope` and one semantic payload |
+| Runtime adapter | Hashes, telemetry, persistence | `WorkerResult` and `VerificationReceipt` |
+| Caller (consumer) | Acceptance, retry choice, closeout | Receipt decision or `LifecycleRecord` |
 
-## Value gate
+One agent may act as caller, adapter, and consumer. The worker role stays
+separate: a worker never writes the receipt or decides acceptance.
 
-Delegation is valid only when the brief says why the work is autonomous,
-verifiable, and materially more useful than a trivial local operation. A short
-answer, one obvious edit, one command, or an unverifiable request fails the
-gate. `value_delivered: true` requires an artifact or acceptance-bound pass
-evidence; a prose summary is not value.
+## Caller: write the brief
 
-For `mode: plan`, the `value_gate` also requires non-empty
-`local_alternative` and `off_critical_path` fields. The caller must compare the
-worker package with the actual primary-owner alternative and explain why the
-package is not on the critical path. The validator checks only that these
-fields are present and non-empty; the caller owns the semantic admission
-decision. If the comparison or rationale is not substantive, the caller must
-use local authoring with `mode: none` rather than invoke a worker. Provider or
-model identity never satisfies this gate.
+Before you write a brief, read the DelegationBrief section of
+[`references/protocol.md`](references/protocol.md). It has the full field list
+and an example.
 
-## Three protocol branches
+1. Pass the value gate. Delegate only when the brief can state why the work is
+   autonomous, verifiable, and materially more useful than doing it locally.
+   A short answer, one obvious edit, one command, or an unverifiable request
+   fails the gate. Provider or model identity never satisfies it.
+2. Pick the mode. Valid values are exactly `read`, `write`, and `plan`.
+   - `read`: bounded evidence in, analysis out; `write_scope` is `[]` and
+     `expected_output.path` is `null`.
+   - `write`: one bounded implementation or artifact scope. `write` and `plan`
+     need a non-empty `write_scope` that contains `expected_output.path`.
+   - `plan`: one bounded draft plus a caller-owned acceptance check. The
+     `value_gate` also needs non-empty `local_alternative` (the real
+     primary-owner alternative) and `off_critical_path` (why the next handoff
+     does not wait on this worker). The validator checks presence only; the
+     caller judges substance and works locally when the comparison is weak.
+3. List evidence as `fact:<inline value>` or `path:<repository-relative path>`.
+   Resolved paths form the worker's read allowlist. Globs, `..`, absolute
+   paths, and missing paths are rejected. Bare relative paths remain valid for
+   compatibility.
+4. Keep every path repository-relative. Keep `result_path` and its
+   `.receipt.json` and `.lifecycle.json` siblings outside `write_scope` so the
+   worker cannot write them. Budgets may be at most `attempts: 2` and
+   `context_refills: 1`.
+5. Run `brief` validation (see [Validation](#validation)) and fix every error
+   before handing the brief to a worker.
 
-- `read` supplies bounded evidence and produces no worker write scope.
-- `write` supplies a bounded implementation or artifact scope.
-- `plan` supplies bounded drafting scope and a caller-owned acceptance check.
+## Worker: execute and return
 
-Evidence uses `fact:<inline-value>` or `path:<repository-relative-path>`;
-unprefixed repository paths remain the v1 compatibility form. Resolved paths
-form the worker read allowlist. All branches use the same versioned fields. The protocol does not select a
-provider, model, skill, route, reviewer, retry, or acceptance decision.
+1. Read only caller-authorized policy and the brief's evidence.
+2. Do the one assignment. Write only inside `write_scope`. Do not invoke,
+   spawn, or hand off to another agent. Run each `validation` command whose
+   `owner` is `worker` and record what you observed. If you fix a failure, run
+   the command again and report the last result. To also report the earlier
+   failure, use `"kind": "earlier-run"` in place of `acceptance_id`.
+3. Stop early with the matching status when facts, authority, capability,
+   scope, or budget are missing. Do not guess the missing input.
+4. Return one JSON object with exactly these ten fields and no others:
 
-## Status and retry breaker
+   ```json
+   {
+     "schema_version": 1,
+     "delegation_id": "<same as the brief>",
+     "status": "completed",
+     "value_delivered": true,
+     "summary": "one factual sentence",
+     "artifacts": [{"path": "<inside write_scope>", "kind": "<artifact kind>"}],
+     "evidence": [{"acceptance_id": "A1", "ref": "<file, command, or test>", "outcome": "pass"}],
+     "non_blocking_findings": [],
+     "remaining": [],
+     "retry": {"recommended": false, "reason": "<why>", "required_new_input": null}
+   }
+   ```
 
-Results use `completed`, `partial`, `blocked`, `stalled`, `invalid_input`, or
-`failed`. Attempt, refill, retry, and progress fields remain compatible claims
-for one pair; v1 does not own multi-attempt lineage. `retry_eligible()` is a
-deprecated caller-side compatibility utility. Missing authority and invalid
-input stop the worker. Minor or prose-only findings do not justify a retry.
+   Leave out `brief_sha256`, `progress_signature`, and `budgets_used`; the
+   adapter computes them and rejects a payload that supplies them. Artifact
+   `sha256` is optional and must match the file bytes when present.
+5. Set `value_delivered: true` only with an artifact or an acceptance-bound
+   `pass` evidence entry. A prose summary is not value.
+6. If you can run commands, run `worker-payload` from
+   [Validation](#validation) before you return the payload. If it reports
+   missing `pass` evidence, lower the status; never add a `pass` that you did
+   not observe.
 
-## Worker result projection
+A short human summary may follow the JSON. It never replaces the JSON.
 
-The worker returns one compact semantic result, not a progress transcript:
+### Status selection
 
-```text
-Status: <completed | partial | blocked | stalled | invalid_input | failed>
-Value: <true/false and one factual sentence>
-Artifacts: <path + verified kind, or none>
-Evidence: <acceptance-bound outcomes only>
-Remaining: <material gaps, or none>
-Retry: <recommended/not recommended + required new input>
+| Status | Use when | `retry.recommended` |
+| --- | --- | --- |
+| `completed` | Every acceptance item has `pass` evidence and none has `fail`, `remaining` is empty, and `artifacts` lists `expected_output.path` if the brief sets one. | `false` |
+| `partial` | Some acceptance is met; `remaining` lists each gap. | `true` only with a concrete `required_new_input` |
+| `failed` | The work was attempted and cannot meet acceptance. | `true` only with a concrete `required_new_input` |
+| `blocked` | Authority, capability, or scope is missing. | `false` |
+| `invalid_input` | The brief is contradictory, incomplete, or invalid. | `false` |
+| `stalled` | Material progress repeats, so another attempt would not change the result. | `false` |
+
+`blocked` and `invalid_input` stop the worker. Name what is missing in
+`remaining` and in `required_new_input`. Minor, cosmetic, or prose-only
+findings go in `non_blocking_findings`. They never justify a retry, and they do
+not prevent one that has a concrete `required_new_input`.
+
+## Caller: check and decide
+
+If there is no worker payload, go to [No worker payload](#no-worker-payload).
+
+1. Verify artifact bytes, declared scope, and evidence yourself. Run the
+   brief's `validation` commands where you can. Do not accept a result because
+   its prose sounds complete.
+2. Run `compose` to write the `WorkerResult` and the receipt. If you or the
+   runtime observed the validation command, add the three `--observed-*`
+   options; otherwise leave them out. If `compose` fails, do not rewrite the
+   worker's fields: decide whether to retry or reject.
+   - Copy the observed command exactly from the brief's `validation`. `compose`
+     rejects any other command.
+   - If the brief declares more than one command, one observed pass does not
+     prove the others, so the attestation stays `worker_claim`.
+   - After `compose`, edit only the receipt. The `receipt` check fails if the
+     brief, the payload, a worker field of the result, or its `budgets_used`
+     changed. An estimate from memory is not telemetry, so do not add one.
+3. Read each receipt attestation as `verified`, `worker_claim`,
+   `unavailable`, or `failed`. A worker-declared validation stays
+   `worker_claim` until the caller or runtime observes it. Missing telemetry
+   stays `unavailable`.
+4. Record the separate caller decision. `compose` always writes `not_decided`,
+   so the handoff stays open until you edit the receipt file: set
+   `caller_decision.decision` to `accepted` or `rejected`, and
+   `caller_decision.evidence_ref` to your evidence. If you accept, also set the
+   `caller_acceptance` attestation to `verified` with source `caller`; the
+   `receipt` check fails without it. Then run `receipt`. Keep `not_decided` only if you cannot decide yet, and say what is
+   missing.
+5. Set `value_verified: true` only if the decision is `accepted` and every
+   attestation is `verified`. Without runtime telemetry, confinement and budgets
+   stay `unavailable`, so an accepted result with `value_verified: false` is
+   normal. Never mark an attestation `verified` only to reach `true`.
+
+If a runtime adapter records telemetry, read the Python API section of
+[`references/protocol.md`](references/protocol.md) before composing.
+
+### No worker payload
+
+Run `lifecycle` to record a `LifecycleRecord`. Do not create a `WorkerResult` or
+receipt for that case. `<event>` is `timeout`, `interrupted`, `unavailable`, or
+`no_terminal_result`. The terminal state is `unavailable` for an unavailable
+executor and `stalled` for the other events.
+
+Result, receipt, and lifecycle files use the `.result.json`, `.receipt.json`,
+and `.lifecycle.json` siblings outside the worker's `write_scope`.
+
+V1 owns no multi-attempt lineage; `retry_eligible()` is a deprecated
+caller-side helper and takes no new dependencies.
+
+## Validation
+
+Run commands from the repository root. `<this-bundle>` is the folder that
+contains this `SKILL.md`.
+
+```bash
+python3 <this-bundle>/scripts/subagent_contract.py <command> <arguments>
 ```
 
-The caller-owned `VerificationReceipt` remains separate and is not repeated in
-the worker summary. A result is not accepted because its prose sounds complete:
-the caller must verify the declared bytes, scope, evidence, receipt, and
-acceptance decision. A timeout or missing terminal result is `stalled`, never a
-successful summary. A timeout, interruption, or missing terminal result must
-be represented by a caller-owned `LifecycleRecord`; it must not be converted
-into a successful `WorkerResult` or a fabricated receipt.
+| Command and arguments | Prints on success |
+| --- | --- |
+| `brief <brief.json>` | `valid` |
+| `worker-payload <payload.json> <brief.json>` | `valid`; writes nothing |
+| `compose <payload.json> <brief.json>` | result path, then receipt path |
+| `result <result.json> <brief.json>` | `valid` |
+| `receipt <receipt.json> <result.json> <payload.json> <brief.json>` | `valid` |
+| `lifecycle <brief.json> --event <event> --reason "<why>"` | record path |
+| `progress-signature <result.json>` | the signature |
 
-## Lifecycle record projection
-
-When the worker is unavailable or does not emit a terminal payload, the caller
-records lifecycle evidence separately from the worker protocol:
-
-```text
-Event: <timeout | interrupted | unavailable | no_terminal_result>
-Terminal: <stalled | unavailable>; output=<none>
-WorkerResult: <none>
-VerificationReceipt: <none>
-Owner: caller
-```
-
-`stalled` is the terminal classification for timeout, interruption, and
-missing terminal output. `unavailable` records an unavailable executor. The
-record binds the delegation ID and exact brief hash, and may be persisted as a
-`.lifecycle.json` sibling without creating result or receipt files.
+Success is exit code `0`. An invalid file prints one error per line and exits
+`1`. For an observed validation, add all three `compose` options:
+`--observed-command "<command>" --observed-outcome <pass or fail>
+--observed-ref "<where the output is>"`.
 
 ## Completion criteria
 
-The consumer accepts a result only after it verifies the adapter-composed
-result and caller-owned receipt. Receipt attestations are `verified`,
-`worker_claim`, `unavailable`, or `failed`; caller acceptance stays separate.
-Use the executable validator in
-`scripts/subagent_contract.py`; load `references/protocol.md` for examples,
-canonical projections, cache fields, and migration details.
+- The brief passes `brief` validation before any worker runs.
+- The worker payload passes `worker-payload`, or the caller records why it
+  could not run.
+- The consumer has a receipt with every attestation state set and a separate
+  caller decision, or a `LifecycleRecord` when no payload exists.
+- No accepted result rests only on worker prose or unobserved claims.
+
+## References
+
+- [`references/protocol.md`](references/protocol.md): full schemas, receipt
+  and lifecycle shapes, progress signature, prompt order, cache fields, and
+  migration notes.

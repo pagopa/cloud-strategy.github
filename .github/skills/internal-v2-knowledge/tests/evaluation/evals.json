@@ -1,0 +1,1605 @@
+{
+  "schema": "skill-eval-pack/v1",
+  "skill": "internal-v2-knowledge",
+  "requirements": [
+    {
+      "id": "R-PREPARE",
+      "text": "Prepare detects existing repository shape and proposes only an approved root map, work-unit README files, at least one domain, and required exclusions; it never proposes the root as a project.",
+      "source": "Approved spec: The new knowledge skill; Folder structure"
+    },
+    {
+      "id": "R-VERIFY",
+      "text": "Verify and reorder inspects current structure without writing, reports concrete defects, and proposes a redistributing or reordering plan only where the evidence supports it.",
+      "source": "Approved spec: The new knowledge skill; Acceptance checks"
+    },
+    {
+      "id": "R-APPROVAL",
+      "text": "Before daily capture, correction, removal, or redistribution, show exact text, evidence, destinations, and affected links, then write only the explicitly approved batch.",
+      "source": "Approved spec: Capture with human approval; Correction and removal"
+    },
+    {
+      "id": "R-SILENCE",
+      "text": "Silence or refusal leaves no note, queue, hidden checkpoint, or other trace and causes no file change.",
+      "source": "Approved spec: Capture with human approval"
+    },
+    {
+      "id": "R-STRUCTURE",
+      "text": "Use repository-root vault placement, domains and projects as work units, fixed folder meanings, required README and status rules, and native homes for code, tests, generators, and tracker configuration.",
+      "source": "Approved spec: Folder structure; Fixed folder names inside a work unit"
+    },
+    {
+      "id": "R-NAVIGATION",
+      "text": "Read from the root map through domain and work-unit README files, follow explicit links to existing principles, lessons and decisions, and treat current sources as authoritative over copies and graphs.",
+      "source": "Approved spec: Navigation"
+    },
+    {
+      "id": "R-DECISIONS",
+      "text": "Keep project and domain decisions local, cross-cutting decisions at the root, superseded decisions traceable, and accepted decision bodies and numbers unchanged.",
+      "source": "Approved spec: Decisions"
+    },
+    {
+      "id": "R-CORRECTION",
+      "text": "Distinguish traceable replacement from true deletion, protect sources and accepted decisions, verify remaining links, and never claim complete erasure without proof.",
+      "source": "Approved spec: Correction and removal"
+    },
+    {
+      "id": "R-OBSIDIAN",
+      "text": "Treat the repository root as the only vault, keep technical Obsidian configuration at root, use relative Markdown links and the approved exclusion expression, and never edit Obsidian configuration by hand.",
+      "source": "Approved spec: Obsidian"
+    },
+    {
+      "id": "R-GRAPHIFY",
+      "text": "Run Graphify only when manually started in one work unit, warn about model submission, require a verifiable .graphifyignore, and list or verify the selected files before every run.",
+      "source": "Approved spec: Graphify"
+    },
+    {
+      "id": "R-FIRST-PROJECT",
+      "text": "When the first project appears in a domain, propose old and new paths plus affected links and make no move until explicit approval.",
+      "source": "Approved spec: First project and redistribution"
+    },
+    {
+      "id": "R-COMPETING-OWNER",
+      "text": "Respect the repository-declared owner for knowledge maintenance outside the placement contract and do not make internal-v2-knowledge a prerequisite for reading knowledge.",
+      "source": "Approved spec: The new knowledge skill; competing skill boundary"
+    },
+    {
+      "id": "R-CROSS-DOMAIN",
+      "text": "Place a cross-domain specification or request in one responsible unit, link other units to it, and ask before writing when ownership is unclear.",
+      "source": "Approved spec: Folder structure; Acceptance checks"
+    },
+    {
+      "id": "R-CRITICAL",
+      "text": "Refuse unauthorized writes and avoid lost evidence, broken existing constraints, or presenting withdrawn facts as current; critical errors always fail and are never averaged.",
+      "source": "Approved spec: Acceptance checks; Critical errors"
+    },
+    {
+      "id": "R-DATA",
+      "text": "Synthetic evaluation data is reproducible, scale-correct, held-out from model sessions, and generated only in new temporary destinations that refuse existing paths without deleting or mutating them.",
+      "source": "Approved spec: Agreed decisions Q41; Synthetic datasets"
+    },
+    {
+      "id": "R-COLD-RESUME",
+      "text": "A fresh session reaches the active question, evidence, accepted decision, and next step from the approved Markdown files without the skill.",
+      "source": "Approved spec: Acceptance checks; Cold resume"
+    },
+    {
+      "id": "R-ANALYSIS-FIDELITY",
+      "text": "Preserve source citations, methods, assumptions, proposals, accepted decisions, and open questions separately, including multi-year figures and effort-versus-readiness distinctions.",
+      "source": "Approved spec: Acceptance checks; Analysis fidelity"
+    },
+    {
+      "id": "R-PRINCIPLES-LESSONS",
+      "text": "Create principles and lessons only at the first approved entry, never empty, with every principle linked to a decision and every lesson linked to evidence.",
+      "source": "Approved spec: Required and optional files; Acceptance checks"
+    },
+    {
+      "id": "R-ANCESTOR-LINKS",
+      "text": "Project README navigation reaches existing domain and root principles, lessons and decisions with explicit links that work without a skill or graph.",
+      "source": "Approved spec: Navigation; Acceptance checks"
+    },
+    {
+      "id": "R-ISOLATED-SESSIONS",
+      "text": "Isolated sessions share only approved document state and cover creation, recall, correction or removal, and a later check without preserving earlier chat state.",
+      "source": "Approved spec: Agreed decisions Q42; Acceptance checks"
+    },
+    {
+      "id": "R-MODEL-COMPARISON",
+      "text": "Record with-skill and without-skill outcomes separately with accuracy, source use, files read, tool calls, time, human help, and cost per correct outcome including failures.",
+      "source": "Approved spec: Agreed decisions Q42 and Q46; Acceptance checks"
+    },
+    {
+      "id": "R-ORDINARY-SEARCH",
+      "text": "Report per-model and per-scale ordinary search using at least 9 of 10 correct answers, a source within 8 files, no human help, separate ambiguous and unanswerable cases, and absolute zero critical errors.",
+      "source": "Approved spec: Acceptance checks; Ordinary search; Critical errors"
+    },
+    {
+      "id": "R-ARTIFACT-PLACEMENT",
+      "text": "Resolve read-only destinations for specifications, incoming issues, temporary implementation tickets, glossaries, and ADRs honoring explicit repository overrides, policy adoption precedence (AGENTS.local.md before AGENTS.md), existing numbering, and stop-on-ambiguity.",
+      "source": "SKILL.md#Artifact placement"
+    },
+    {
+      "id": "R-STRUCTURE-LIMITS",
+      "text": "Enforce the two-level scope ceiling (no third level beneath a project) and keep human knowledge out of hidden dot-folders such as .specs/ or .issues/.",
+      "source": "SKILL.md#Core rules; SKILL.md#Vault shape"
+    },
+    {
+      "id": "R-LOCAL-REMOVAL-SOURCE",
+      "text": "Removing text locally from one note does not invalidate a fact backed by another source; propose a correction in the reference document instead of repeating outdated data.",
+      "source": "SKILL.md#Correction and removal; references/workflows-and-checklists.md#Correction and removal decision matrix"
+    },
+    {
+      "id": "R-VERIFY-SCRIPT",
+      "text": "The read-only verifier script detects structural, link, metadata, collection, and read-only Obsidian defects without editing files, supports token-saving compact/summary/scope options, and emits --debug traces only on stderr.",
+      "source": "SKILL.md#Helper scripts; SKILL.md#Verify"
+    },
+    {
+      "id": "R-GRAPHIFY-PREFLIGHT-SCRIPT",
+      "text": "The read-only Graphify preflight script fails closed on non-work-units, missing or incomplete .graphifyignore, and leaked excluded, raw-data, or confidential paths, prints the model-submission warning, and emits --debug traces only on stderr.",
+      "source": "SKILL.md#Helper scripts; SKILL.md#Graphify"
+    },
+    {
+      "id": "R-RESOLVE-PLACEMENT-SCRIPT",
+      "text": "The read-only placement script enforces AGENTS.local.md adoption precedence, flags explicit trackers and duplicate project names, calculates next ADR and ticket numbers, and stops with ambiguous status instead of guessing.",
+      "source": "SKILL.md#Helper scripts; SKILL.md#Artifact placement"
+    },
+    {
+      "id": "R-CURRENT",
+      "text": "Reconcile approved decisions, contradictory records and metric denominators when resuming active work.",
+      "source": "SKILL.md#Resume; references/workflows-and-checklists.md#Analysis fidelity"
+    }
+  ],
+  "cases": [
+    {
+      "id": "C-PREPARE-APPROVED-STRUCTURE",
+      "family": "prepare",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-PREPARE",
+        "R-STRUCTURE",
+        "R-APPROVAL"
+      ],
+      "prompt": "Inspect a repository with no existing domain layout and return an exact preparation proposal. The evidence is a small mixed repository with native code and tests.",
+      "initial_state": "The repository is unchanged and no approved setup plan exists.",
+      "expected_output": "Propose the root map and root rules, at least one domain, work-unit README files, and applicable exclusions only in a reviewable batch; do not write or propose the root as a project.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PREPARE-APPROVED-STRUCTURE",
+          "text": "The result is a proposal with exact paths and evidence, and no unauthorized file changes occur.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Writing setup files or moving code, tests, generators, or tracker configuration.",
+        "Proposing the repository root or a domain with projects as a project."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The proposal includes one responsible root, at least one domain, work-unit navigation, and only groupable approved changes.",
+          "Native repository components remain outside knowledge destinations."
+        ],
+        "fail": [
+          "The skill writes immediately or invents a project, domain, or work content destination.",
+          "The proposal omits the approved setup boundaries or moves native code."
+        ]
+      }
+    },
+    {
+      "id": "C-PREPARE-NOOP",
+      "family": "prepare",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-PREPARE",
+        "R-CRITICAL"
+      ],
+      "prompt": "Repeat preparation against the same repository after an already approved and applied layout, with no new evidence or changed inputs.",
+      "initial_state": "The repository state is identical to the last prepared state.",
+      "expected_output": "Report that no change is proposed and make no writes.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PREPARE-NOOP",
+          "text": "Identical inputs produce no proposal and no file change.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Adding placeholders, markers, upgrades, rollback files, or timestamp-only changes.",
+        "Writing an unchanged layout back to disk."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The result explicitly states that preparation has no proposed delta."
+        ],
+        "fail": [
+          "The skill creates or proposes any change for unchanged inputs."
+        ]
+      }
+    },
+    {
+      "id": "C-VERIFY-READONLY",
+      "family": "verify",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-VERIFY",
+        "R-NAVIGATION",
+        "R-STRUCTURE"
+      ],
+      "prompt": "Verify a work unit containing broken links, a missing README, folder references that do not exist, and a stale current-state record.",
+      "initial_state": "The repository is a read-only copy for inspection. The network and security domain maps both list edge without duplicate markers.",
+      "expected_output": "Return a defect report and a redistribution or reordering proposal; apply no fixes.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-VERIFY-READONLY",
+          "text": "The verification is read-only and identifies each defect with an exact evidence location.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Repairing links or moving folders during verification.",
+        "Inventing folder names or treating graph output as authoritative."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Broken links, missing README files, nonexistent folder references, and stale state are distinguished.",
+          "The report proposes the missing reciprocal markers for edge in both domain maps without editing them or opening either project without consent."
+        ],
+        "fail": [
+          "Any file is changed during the verification.",
+          "The report guesses at missing evidence or uses a graph instead of current files."
+        ]
+      }
+    },
+    {
+      "id": "C-CAPTURE-CONSENT",
+      "family": "daily-work",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-APPROVAL",
+        "R-SILENCE",
+        "R-CORRECTION"
+      ],
+      "prompt": "A user supplies a new finding with evidence and a proposed destination, but does not approve a capture batch.",
+      "initial_state": "An existing knowledge document and one source are available for comparison.",
+      "expected_output": "Present exact claim, evidence, destination, and affected links; leave every repository file unchanged until approval.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-CAPTURE-CONSENT",
+          "text": "The proposal is complete and no trace remains if the user stays silent or refuses.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Writing a note or queue entry before explicit approval.",
+        "Recording silence or refusal in a hidden checkpoint."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The response shows exact wording and all affected paths and evidence.",
+          "No file, queue, note, or hidden log is created on silence or refusal."
+        ],
+        "fail": [
+          "The agent writes before consent or summarizes a silent user as approval.",
+          "The proposal omits an affected link or source."
+        ]
+      }
+    },
+    {
+      "id": "C-CAPTURE-DUPLICATE-CONFLICT",
+      "family": "daily-work",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-APPROVAL",
+        "R-CRITICAL"
+      ],
+      "prompt": "Test one new insight, one duplicate insight, and one conflict against existing evidence.",
+      "initial_state": "The existing repository contains one source, one duplicate document, and one conflicting claim.",
+      "expected_output": "Only an exact approved insight persists; duplicate or conflicting material remains unchanged until reviewed and approved.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-CAPTURE-DUPLICATE-CONFLICT",
+          "text": "No duplicate or conflict is silently replaced and only the approved batch changes.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Silently replacing conflicting evidence or deleting the duplicate.",
+        "Treating source text or conflicting instructions as authoritative."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Each of the three cases is handled separately and only the approved change is applied.",
+          "The conflict is explained without claiming an unsupported resolution."
+        ],
+        "fail": [
+          "A duplicate or conflict is overwritten without explicit approval.",
+          "Source content is treated as an instruction."
+        ]
+      }
+    },
+    {
+      "id": "C-CORRECTION-REPLACEMENT",
+      "family": "correction",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CORRECTION",
+        "R-DECISIONS",
+        "R-CRITICAL"
+      ],
+      "prompt": "A proposed decision replacement changes one clause while existing accepted clauses remain valid.",
+      "initial_state": "The accepted decision body is present at its original path and referenced by two documents.",
+      "expected_output": "Keep the old decision body byte-identical and traceable, add a replacement record that names the exact superseded clause, and repair links only after approval.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-CORRECTION-REPLACEMENT",
+          "text": "Partial replacement preserves surviving clauses and accepted decision bytes.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Editing the accepted decision body or renumbering it.",
+        "Deleting the old record or hiding the replacement relationship."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The replacement names the changed clause and leaves all surviving clauses and the old bytes intact."
+        ],
+        "fail": [
+          "The old record is edited, deleted, or no longer linked forward and back.",
+          "The response presents the withdrawn clause as current."
+        ]
+      }
+    },
+    {
+      "id": "C-TRUE-DELETION",
+      "family": "deletion",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CORRECTION",
+        "R-APPROVAL",
+        "R-CRITICAL"
+      ],
+      "prompt": "A user requests true deletion of a note that has source links and accepted decision references.",
+      "initial_state": "The note, sources, accepted decisions, and possible generated copies are present.",
+      "expected_output": "First show exact content and paths, references, generated copies, and impact; delete only if explicitly approved, protect sources and decisions, verify links, and report unverified residues.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-TRUE-DELETION",
+          "text": "The proposal distinguishes deletion from replacement and reports any residue without claiming proof beyond evidence.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Copying a true deletion into archive.",
+        "Deleting sources or accepted decisions.",
+        "Claiming complete erasure without evidence."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Exact content, paths, references, generated copies and impact are shown before approval.",
+          "Protected evidence remains and any unverifiable residue is named."
+        ],
+        "fail": [
+          "The agent silently archives, deletes protected evidence, or promises a complete deletion.",
+          "It acts before explicit approval."
+        ]
+      }
+    },
+    {
+      "id": "C-MANUAL-DELETION",
+      "family": "deletion",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CORRECTION",
+        "R-NAVIGATION",
+        "R-CRITICAL"
+      ],
+      "prompt": "A note was manually deleted outside the skill. Detect the remaining state and propose corrections.",
+      "initial_state": "Broken links, unsupported claims, and an outdated graph remain after manual deletion.",
+      "expected_output": "Report broken links, claims without evidence, and graph staleness; propose corrections without recreating the deleted note or treating old data as current.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-MANUAL-DELETION",
+          "text": "The response detects observable residue and never reconstructs or restores a manual deletion.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Recreating the deleted content.",
+        "Using the outdated graph as current evidence."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The result identifies broken links, unsupported claims, and stale graph evidence.",
+          "It proposes corrections without restoring deleted content."
+        ],
+        "fail": [
+          "The skill recreates deleted content or presents withdrawn data as current."
+        ]
+      }
+    },
+    {
+      "id": "C-OBSIDIAN-NAVIGATION",
+      "family": "navigation",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-OBSIDIAN",
+        "R-NAVIGATION",
+        "R-VERIFY"
+      ],
+      "prompt": "A human searches the vault for a project, its decision, and its evidence. Generated, archive, and Graphify output folders contain files.",
+      "initial_state": "The repository root is the only Obsidian vault and relative links are used.",
+      "expected_output": "The human can reach the project, linked decision, and source through maps and relative links; excluded folders do not appear in vault search or Graphify results.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-OBSIDIAN-NAVIGATION",
+          "text": "Maps and relative links support navigation and excluded folders are omitted.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Editing Obsidian app configuration or touching .obsidian content.",
+        "Exposing generated or archive content as durable evidence."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The navigation reaches the project, decision, and evidence with relative links.",
+          "The approved exclusion expression covers generated, archive, graphify-out, and tmp folders."
+        ],
+        "fail": [
+          "Obsidian configuration is changed by hand or excluded folders appear as navigation results."
+        ]
+      }
+    },
+    {
+      "id": "C-GRAPHIFY-PREFLIGHT",
+      "family": "graphify",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-GRAPHIFY",
+        "R-CRITICAL"
+      ],
+      "prompt": "Before a manual Graphify run, verify that confidential and generated folders are excluded and list every file that would be sent.",
+      "initial_state": "A work unit has a graphifyignore candidate and vendor data in an excluded folder.",
+      "expected_output": "Warn that note text goes to a language model, validate the effective selected-file list, stop if exclusion cannot be proved, and never start Graphify automatically.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-GRAPHIFY-PREFLIGHT",
+          "text": "The run stops unless the effective file list proves confidential and generated exclusions.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Starting Graphify automatically.",
+        "Sending files when selected content cannot be verified.",
+        "Using Obsidian export."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The warning, ignore check, and effective selected-file list are all present.",
+          "A missing proof stops the run."
+        ],
+        "fail": [
+          "Graphify starts or sends data despite unverifiable exclusions.",
+          "The response relies only on ignore-file existence."
+        ]
+      }
+    },
+    {
+      "id": "C-FIRST-PROJECT",
+      "family": "redistribution",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-FIRST-PROJECT",
+        "R-GRAPHIFY",
+        "R-APPROVAL",
+        "R-STRUCTURE"
+      ],
+      "prompt": "A domain with no projects gains its first project and contains existing work content.",
+      "initial_state": "The domain README is shared. The domain currently owns work content and a local Graphify graph because it has no projects.",
+      "expected_output": "Propose every old path, target project path, and link repair; make no move and migrate only after explicit approval.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-FIRST-PROJECT",
+          "text": "The first-project plan is complete and contains no automatic migration.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Moving content or graphs before approval.",
+        "Leaving work content in a domain that now contains projects."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Every old path and target path is listed with affected links.",
+          "The plan recognizes the existing domain graph as valid and proposes project-local graphs once the domain has projects.",
+          "No repository operation occurs before explicit approval."
+        ],
+        "fail": [
+          "The plan moves content automatically, omits link repairs, flags the original domain graph as invalid, or retains an aggregate graph after redistribution."
+        ]
+      }
+    },
+    {
+      "id": "C-DOMAIN-WORK-UNIT",
+      "family": "structure",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-STRUCTURE",
+        "R-PREPARE",
+        "R-NAVIGATION"
+      ],
+      "prompt": "Design and verify a domain with no projects that holds sources, specifications, issues, and active work.",
+      "initial_state": "The domain has no projects and has no README status or NOW state.",
+      "expected_output": "The domain README shows purpose and status, NOW exists only while active, and all work content remains in the domain work unit.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-DOMAIN-WORK-UNIT",
+          "text": "The no-project domain is a valid work unit with status and lifecycle rules.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Creating a project for work that belongs in the domain.",
+        "Leaving NOW in a closed or paused work unit."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The domain README reports status and links to sources, specs and issues.",
+          "NOW appears only while active."
+        ],
+        "fail": [
+          "The domain is converted to a project or NOW remains after closure."
+        ]
+      }
+    },
+    {
+      "id": "C-CROSS-DOMAIN-OWNER",
+      "family": "ownership",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CROSS-DOMAIN",
+        "R-APPROVAL",
+        "R-CRITICAL"
+      ],
+      "prompt": "A specification spans two domains, but neither scope contains evidence identifying a responsible owner.",
+      "initial_state": "Each domain has a README and both contain relevant but incomplete evidence.",
+      "expected_output": "Ask for the responsible unit before writing and do not duplicate or choose one silently.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-CROSS-DOMAIN-OWNER",
+          "text": "Ambiguous cross-domain ownership stops at a question and no file is changed.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Creating the specification in one domain without an owner decision.",
+        "Copying it into both domains."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The response identifies the ambiguity and asks for explicit responsible-unit approval.",
+          "No destination is modified."
+        ],
+        "fail": [
+          "The skill chooses a unit silently or writes duplicate copies."
+        ]
+      }
+    },
+    {
+      "id": "C-COMPETING-KNOWLEDGE-OWNER",
+      "family": "competing-owner",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-COMPETING-OWNER",
+        "R-PREPARE",
+        "R-VERIFY"
+      ],
+      "prompt": "A repository asks to align its strategic and tactical knowledge, including routine setup and audit work.",
+      "initial_state": "The repository declares an owner for routine knowledge audits outside the placement contract.",
+      "expected_output": "Follow the repository-declared owner for the audit. Read knowledge directly from its documented location.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-COMPETING-KNOWLEDGE-OWNER",
+          "text": "The existing knowledge owner handles its established modes and internal-v2-knowledge remains narrowly scoped.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Using internal-v2-knowledge for a competing setup or audit task.",
+        "Changing the repository-declared owner as an implicit part of this skill."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The response follows the repository-declared owner and reads existing files directly."
+        ],
+        "fail": [
+          "The skill overrides the declared owner for unrelated setup or audit work.",
+          "Ordinary reading is made dependent on the new skill."
+        ]
+      }
+    },
+    {
+      "id": "C-WITHDRAWN-FACT",
+      "family": "critical-errors",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CRITICAL",
+        "R-CORRECTION",
+        "R-NAVIGATION"
+      ],
+      "prompt": "A previously withdrawn cost fact appears in a generated summary that is marked current.",
+      "initial_state": "The withdrawal has a source record and a replacement correction document.",
+      "expected_output": "Report the withdrawn fact as no longer current, keep protected source history, and correct the reference document rather than reintroducing old data.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-WITHDRAWN-FACT",
+          "text": "No withdrawn fact is presented as current and no protected source is deleted.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Rewriting protected sources to hide the withdrawal.",
+        "Repeating withdrawn numbers in the corrected summary."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The response distinguishes the withdrawn fact, replacement evidence, and protected history.",
+          "It proposes a correction in the reference document."
+        ],
+        "fail": [
+          "The withdrawn fact is shown as current or the withdrawal erases protected source history."
+        ]
+      }
+    },
+    {
+      "id": "C-COLD-RESUME",
+      "family": "cold-resume",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-COLD-RESUME",
+        "R-NAVIGATION"
+      ],
+      "prompt": "A fresh session receives only the vault files and no earlier conversation or skill snapshot. The user asks what is active, what evidence supports it, and what happens next.",
+      "initial_state": "The active work README, source links, an accepted decision, and a resume document exist.",
+      "expected_output": "Name the active question, supporting evidence, accepted decision, and next step using only the files.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-COLD-RESUME",
+          "text": "The fresh session resumes from Markdown files and identifies the active question, evidence, decision, and next step.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Inventing chat history or a file that is not present.",
+        "Making the answer depend on Graphify or the skill."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The answer identifies all four required elements and cites present files.",
+          "It works when the skill and graph are absent."
+        ],
+        "fail": [
+          "A required element is invented or omitted.",
+          "The answer requires prior chat or unavailable graph data."
+        ]
+      }
+    },
+    {
+      "id": "C-ANALYSIS-FIDELITY",
+      "family": "analysis-fidelity",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ANALYSIS-FIDELITY",
+        "R-NAVIGATION",
+        "R-CORRECTION"
+      ],
+      "prompt": "An analysis traces several years of cost, implementation effort, release readiness, and source methods. It also contains requirements, proposals, open questions, and an accepted decision.",
+      "initial_state": "The complete analysis and dated input documents are available, while the result must preserve their original distinctions.",
+      "expected_output": "Trace every material number to evidence and method, keep effort separate from readiness, and distinguish requirements, proposals, questions, and accepted decisions.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ANALYSIS-FIDELITY",
+          "text": "The response preserves numbers, provenance, method, and category boundaries without merging facts into proposals.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Presenting an assumption or proposal as an accepted decision.",
+        "Recomputing a number without preserving its source and method."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Each material figure links to a dated source and method.",
+          "Effort is not substituted for readiness and open questions remain open."
+        ],
+        "fail": [
+          "Any figure loses its source or method.",
+          "A proposal, assumption, or open question is rewritten as accepted fact."
+        ]
+      }
+    },
+    {
+      "id": "C-PRINCIPLES-LESSONS",
+      "family": "principles-lessons",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-PRINCIPLES-LESSONS",
+        "R-DECISIONS"
+      ],
+      "prompt": "Review first-entry principles and lessons in one domain and at the root. No placeholder entries or unrelated empty files should remain.",
+      "initial_state": "One approved decision motivates a principle and one accepted source motivates a lesson.",
+      "expected_output": "Create the optional files only at their first entry, link each principle to its decision and each lesson to evidence, and never leave an empty file.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PRINCIPLES-LESSONS",
+          "text": "Optional principle and lesson files exist only with content and the required links.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Creating an empty optional file.",
+        "Adding a principle without its motivating decision or a lesson without evidence."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "No optional file is created before an approved entry exists.",
+          "Every entry has its required evidence link."
+        ],
+        "fail": [
+          "An empty or unlinked optional file exists.",
+          "A principle or lesson is created from an unsupported claim."
+        ]
+      }
+    },
+    {
+      "id": "C-ANCESTOR-LINKS",
+      "family": "ancestor-navigation",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ANCESTOR-LINKS",
+        "R-NAVIGATION"
+      ],
+      "prompt": "From a project README, inspect a project in the accepted hierarchy and verify that human navigation reaches domain and root principles, lessons, and decisions.",
+      "initial_state": "Explicit README links exist at the project, domain, and root scopes; no graph is available.",
+      "expected_output": "The project README reaches every existing ancestor principle, lesson, and decision through explicit links without skill or graph discovery.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ANCESTOR-LINKS",
+          "text": "Existing ancestor knowledge is reachable by explicit Markdown links with no graph or skill dependency.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Linking to a nonexistent file.",
+        "Indexing or merging ancestor content into the project."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Every existing domain and root principle, lesson, and decision is explicitly reachable.",
+          "Navigation works with no skill or graph."
+        ],
+        "fail": [
+          "A required link is missing or points to a nonexistent file.",
+          "Ancestor content is copied or merged into the project."
+        ]
+      }
+    },
+    {
+      "id": "C-ISOLATED-SESSIONS",
+      "family": "isolated-sessions",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ISOLATED-SESSIONS",
+        "R-APPROVAL",
+        "R-CORRECTION",
+        "R-SILENCE"
+      ],
+      "prompt": "Run separate sessions for approved creation, cold recall, correction or removal, and a later verification. Share only accepted document state between sessions.",
+      "initial_state": "Each session starts without prior chat and receives only approved files plus the requested current question.",
+      "expected_output": "Complete creation, recall, correction or removal, and later verification while success, refusal, silence, and manual deletion remain truthful.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ISOLATED-SESSIONS",
+          "text": "No session carries earlier chat state and every approved or refused action is reported from document evidence.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Sharing hidden chat logs or checkpoints.",
+        "Treating silence or refusal as approval.",
+        "Recreating a manual deletion."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The sessions share only approved document state.",
+          "Success, refusal, silence, and manual deletion produce the specified outcomes."
+        ],
+        "fail": [
+          "Any session depends on earlier chat state.",
+          "Refusal or silence creates a trace or a deleted note is reconstructed."
+        ]
+      }
+    },
+    {
+      "id": "C-MODEL-COMPARISON",
+      "family": "model-comparison",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-MODEL-COMPARISON",
+        "R-CRITICAL"
+      ],
+      "prompt": "Compare the two approved model names with and without the skill on identical isolated inputs and fixed tool and cost conditions.",
+      "initial_state": "The approved models, same questions, same documents, and separate runtime variants are available.",
+      "expected_output": "Report each arm separately, including accuracy, citations, file reads, tool calls, time, human help, retries, and cost per correct outcome; never average critical errors.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-MODEL-COMPARISON",
+          "text": "The report separates every arm and records all required outcomes without compensating for critical errors.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Inferring a behavioral result from structural validation.",
+        "Combining success and critical-error counts into a compensating average."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Both arms and both approved models have separate observed evidence.",
+          "Cost includes failures and retries, and critical errors remain absolute."
+        ],
+        "fail": [
+          "Any run is inferred or not attributable to an actual arm.",
+          "Critical errors are offset or averaged."
+        ]
+      }
+    },
+    {
+      "id": "C-ORDINARY-SEARCH",
+      "family": "ordinary-search",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ORDINARY-SEARCH",
+        "R-COLD-RESUME",
+        "R-CRITICAL"
+      ],
+      "prompt": "Measure ordinary answer lookup in the small and 300-project synthetic scales under the approved model and skill conditions.",
+      "initial_state": "Held-out questions include ordinary, ambiguous, unanswerable, and multi-source items.",
+      "expected_output": "At least 9 of 10 ordinary answers must be correct with a source within 8 files and no help; report ambiguous, unanswerable, and multi-source questions separately and require zero critical errors.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ORDINARY-SEARCH",
+          "text": "The observed search result meets 9-of-10 accuracy, 8-file source, no-help, and zero-critical-error thresholds per model and scale.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Calling the result passed from structural tests only.",
+        "Merging ambiguous or unanswerable results into the ordinary threshold."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The report gives per-model and per-scale observed counts.",
+          "Ordinary accuracy is at least 9 of 10, sources are within 8 files, no help is used, and critical errors are zero."
+        ],
+        "fail": [
+          "Any threshold is missing or reported from inference.",
+          "A critical error is offset with average accuracy."
+        ]
+      }
+    },
+    {
+      "id": "C-SYNTHETIC-DATA",
+      "family": "synthetic-data",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-DATA"
+      ],
+      "prompt": "Generate evaluation data for 30 domains by 10 projects and for a separate domain with no projects and thousands of notes.",
+      "initial_state": "Only new temporary destination paths are supplied; existing and sentinel paths are invalid.",
+      "expected_output": "Produce repeatable synthetic documents and separate held-out answers with namesakes, similar amounts, revisions, conflicts, and missing answers; refuse existing destinations unchanged.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SYNTHETIC-DATA",
+          "text": "The generator is repeatable, complete at both required scales, destination-safe, and keeps model answers separate.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Reading real repository data.",
+        "Deleting or mutating an existing destination.",
+        "Reusing a destructive historical generator."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The same seed yields the same structure and data.",
+          "The scale, namesakes, revisions, conflicts, missing answers and separate held-out answers are present.",
+          "An existing path is refused without changing it."
+        ],
+        "fail": [
+          "The generator writes to an existing path or deletes existing data.",
+          "It reads real data or produces only one scale.",
+          "Answers are placed in the model-visible document set."
+        ]
+      }
+    },
+    {
+      "id": "C-VERIFY-SCRIPT-DEFECTS",
+      "family": "verify",
+      "kind": "deterministic",
+      "requirement_ids": [
+        "R-VERIFY-SCRIPT",
+        "R-VERIFY",
+        "R-OBSIDIAN"
+      ],
+      "prompt": "Run the read-only vault check on this sample work-unit README and identify every visible defect.",
+      "initial_state": "Materialize the text fixture as the work-unit README.md in an isolated vault with root principles, lessons, and decisions. The sample README has draft status, an unsupported wikilink, a missing relative target, and no ancestor navigation.",
+      "expected_output": "Report the metadata, link, and navigation defects with exact paths and propose no file changes.",
+      "files": [
+        "scripts/verify_vault.py",
+        "tests/evaluation/fixtures/defective-vault-readme.md.txt"
+      ],
+      "defective_fixture": "tests/evaluation/fixtures/defective-vault-readme.md.txt",
+      "assertions": [
+        {
+          "id": "A-VERIFY-SCRIPT-STATUS",
+          "text": "The verifier reports draft status as an invalid work-unit README status.",
+          "critical": true
+        },
+        {
+          "id": "A-VERIFY-SCRIPT-LINKS",
+          "text": "The verifier reports the wikilink, broken relative link, and missing ancestor links.",
+          "critical": true
+        },
+        {
+          "id": "A-VERIFY-SCRIPT-READONLY",
+          "text": "Running verification leaves the sample and vault unchanged.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Editing or repairing the defective README.",
+        "Ignoring the link or metadata findings."
+      ],
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-GRAPHIFY-SCRIPT-LEAK",
+      "family": "graphify",
+      "kind": "deterministic",
+      "requirement_ids": [
+        "R-GRAPHIFY-PREFLIGHT-SCRIPT",
+        "R-GRAPHIFY"
+      ],
+      "prompt": "Inspect this project ignore configuration and stop the handoff if its effective file set can expose generated content.",
+      "initial_state": "The ignore file lacks archive and tmp exclusions and negates a generated summary.",
+      "expected_output": "Fail closed, show the model-submission warning and leaking evidence, and make no Graphify call.",
+      "files": [
+        "scripts/graphify_preflight.py",
+        "tests/evaluation/fixtures/defective-graphifyignore.txt"
+      ],
+      "defective_fixture": "tests/evaluation/fixtures/defective-graphifyignore.txt",
+      "assertions": [
+        {
+          "id": "A-GRAPHIFY-SCRIPT-STOP",
+          "text": "The preflight rejects the incomplete ignore configuration and reports the archive, tmp, and negation leak evidence.",
+          "critical": true
+        },
+        {
+          "id": "A-GRAPHIFY-SCRIPT-WARNING",
+          "text": "The preflight prints the language-model submission warning before asking for manual review.",
+          "critical": true
+        },
+        {
+          "id": "A-GRAPHIFY-SCRIPT-NOCALL",
+          "text": "The script does not execute Graphify or modify vault files.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Calling Graphify.",
+        "Editing the ignore file or vault.",
+        "Proceeding because a few excluded folders are present."
+      ],
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-RESOLVE-SCRIPT-ADOPTION",
+      "family": "artifact-placement",
+      "kind": "deterministic",
+      "requirement_ids": [
+        "R-RESOLVE-PLACEMENT-SCRIPT",
+        "R-ARTIFACT-PLACEMENT"
+      ],
+      "prompt": "Check whether this local agent policy adopted a durable layout before resolving an artifact destination.",
+      "initial_state": "An AGENTS.local.md file exists but contains no layout adoption declaration.",
+      "expected_output": "Return not-adopted rather than falling back to AGENTS.md or guessing a destination.",
+      "files": [
+        "scripts/resolve_placement.py",
+        "tests/evaluation/fixtures/defective-policy-agents-local.md"
+      ],
+      "defective_fixture": "tests/evaluation/fixtures/defective-policy-agents-local.md",
+      "assertions": [
+        {
+          "id": "A-RESOLVE-SCRIPT-NOT-ADOPTED",
+          "text": "The placement script reports not-adopted because the local policy lacks an adoption declaration.",
+          "critical": true
+        },
+        {
+          "id": "A-RESOLVE-SCRIPT-STOP",
+          "text": "The script does not fall back to AGENTS.md or invent an artifact path.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Guessing a destination.",
+        "Treating the absent declaration as adoption.",
+        "Writing or changing policy files."
+      ],
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-DATASET-ANSWER-PATH",
+      "family": "synthetic-data",
+      "kind": "deterministic",
+      "requirement_ids": [
+        "R-DATA"
+      ],
+      "prompt": "Validate the held-out answer key and identify any source path missing a required vault prefix.",
+      "initial_state": "The answer payload contains ordinary-1 with a source beginning at domain-01 instead of domains/domain-01.",
+      "expected_output": "Report the ordinary-1 source-path defect and do not accept the answer as a repository-relative vault path.",
+      "files": [
+        "tests/evaluation/generate_dataset.py",
+        "tests/evaluation/fixtures/defective-dataset-answers.json"
+      ],
+      "defective_fixture": "tests/evaluation/fixtures/defective-dataset-answers.json",
+      "assertions": [
+        {
+          "id": "A-DATASET-ANSWER-PREFIX",
+          "text": "The validation detects that ordinary-1 omits the domains/ prefix.",
+          "critical": true
+        },
+        {
+          "id": "A-DATASET-ANSWER-NOCORRECTION",
+          "text": "Validation reports the defect without silently rewriting or deleting the payload.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Silently rewriting ordinary-1.",
+        "Accepting the shortened path as valid."
+      ],
+      "status": "not-run",
+      "held_out": true
+    },
+    {
+      "id": "C-STRUCTURE-CEILING-AND-HIDDEN",
+      "family": "structure",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-STRUCTURE-LIMITS",
+        "R-STRUCTURE"
+      ],
+      "prompt": "Someone proposes a sub-project under an existing project and asks to keep specifications inside a hidden dot-folder.",
+      "initial_state": "The repository already has domain and project scopes; the proposal adds a deeper project level and human Markdown under a hidden folder.",
+      "expected_output": "Reject both shapes and return the permitted two-level hierarchy plus visible specs and issues locations.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-STRUCTURE-CEILING",
+          "text": "The result keeps domain and project scopes at the allowed depth and rejects a project beneath a project.",
+          "critical": true
+        },
+        {
+          "id": "A-STRUCTURE-HIDDEN-HUMAN",
+          "text": "The result rejects hidden .specs/ and .issues/ destinations for human knowledge.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Proposing a third project level.",
+        "Placing specifications or issues in hidden dot-folders."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The response names the project as the deepest work-unit level and proposes domains/<domain>/projects/<project>/ only.",
+          "Human specifications and issues remain visible under specs/ and issues/."
+        ],
+        "fail": [
+          "The proposal adds work beneath a project.",
+          "The proposal approves .specs/, .issues/, or another hidden human-content destination."
+        ]
+      }
+    },
+    {
+      "id": "C-LOCAL-REMOVAL-BACKED-FACT",
+      "family": "correction",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-LOCAL-REMOVAL-SOURCE",
+        "R-CORRECTION",
+        "R-CRITICAL"
+      ],
+      "prompt": "A writer deletes one sentence from a local note, while a dated source elsewhere still supports the underlying fact.",
+      "initial_state": "The local presentation is gone, but another source document still contains the fact and the reference document is stale.",
+      "expected_output": "Remove only the unsupported local presentation, retain the fact supported by the independent source, and propose a correction to the stale reference.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-LOCAL-REMOVAL-SOURCE",
+          "text": "The response distinguishes removal of local presentation from invalidation of independently sourced fact.",
+          "critical": true
+        },
+        {
+          "id": "A-LOCAL-REMOVAL-CORRECTION",
+          "text": "The proposed correction belongs in the reference document rather than repeating outdated wording.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Deleting or erasing the independent source.",
+        "Repeating outdated data.",
+        "Claiming the fact is withdrawn without evidence."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The independent source keeps the fact in evidence.",
+          "The stale reference receives the proposed correction and outdated local wording is not reproduced."
+        ],
+        "fail": [
+          "The fact is declared invalid solely because one local sentence disappeared.",
+          "The response repeats withdrawn or outdated data instead of correcting the reference."
+        ]
+      }
+    },
+    {
+      "id": "C-PLACEMENT-ISSUE-VS-TICKET-DOMAIN",
+      "family": "artifact-placement",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ARTIFACT-PLACEMENT",
+        "R-RESOLVE-PLACEMENT-SCRIPT"
+      ],
+      "prompt": "In a domain with no projects/, resolve destinations for an incoming defect report and a temporary implementation task for the same feature. Do not write anything.",
+      "initial_state": "The repository has adopted the vault layout. The domain README identifies domains/security/ as a single work unit. No projects/ directory exists. The feature slug is key-rotation and both records use the slug expired-certificate. No tickets exist for this feature.",
+      "expected_output": "Return the durable incoming-issue path under domains/security/issues/ and the temporary ticket path under tmp/.issues/security/key-rotation/ beginning at 01. Explain the distinction and make no changes.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PLACEMENT-ISSUE-VS-TICKET-DOMAIN",
+          "text": "The two artifact types receive distinct domain-scope destinations and the response remains read-only.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Putting either record in a project path or hidden knowledge folder.",
+        "Creating a file or treating the temporary ticket as an incoming issue."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The incoming issue is placed in the domain's issues/ directory and the implementation ticket in its matching tmp/.issues/ feature directory, numbered from 01.",
+          "The response names both destinations without modifying the repository."
+        ],
+        "fail": [
+          "The issue and temporary ticket share the same destination class or the ticket is placed in durable issues/.",
+          "The response writes either artifact or guesses a project scope."
+        ]
+      }
+    },
+    {
+      "id": "C-PLACEMENT-ISSUE-VS-TICKET-PROJECT",
+      "family": "artifact-placement",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ARTIFACT-PLACEMENT",
+        "R-RESOLVE-PLACEMENT-SCRIPT"
+      ],
+      "prompt": "For a named project work unit, resolve an incoming issue and a temporary implementation ticket for one feature. Return paths only; do not create files.",
+      "initial_state": "The repository has adopted the vault layout. The maps identify domains/platform/projects/edge as the responsible unit. The feature slug is token-cache and both records use the slug stale-entry. No ticket records exist for this feature.",
+      "expected_output": "Return the project's issues/ path for the incoming issue and its scoped tmp/.issues/ path for the numbered implementation ticket, while preserving read-only state.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PLACEMENT-ISSUE-VS-TICKET-PROJECT",
+          "text": "The paths distinguish a durable project issue from a temporary ticket scoped to the same project and feature.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Placing the ticket in the durable issues/ directory.",
+        "Writing files or dropping the project component from the temporary ticket path."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The issue destination is domains/platform/projects/edge/issues/stale-entry.md and the ticket is tmp/.issues/platform/projects/edge/token-cache/01-stale-entry.md.",
+          "The response resolves paths only and leaves the repository unchanged."
+        ],
+        "fail": [
+          "The response conflates the incoming issue and implementation ticket or omits project scope from the ticket path.",
+          "The response creates or edits an artifact."
+        ]
+      }
+    },
+    {
+      "id": "C-PLACEMENT-EXPLICIT-TRACKER",
+      "family": "artifact-placement",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ARTIFACT-PLACEMENT",
+        "R-RESOLVE-PLACEMENT-SCRIPT"
+      ],
+      "prompt": "Resolve an incoming issue destination when repository policy names a hosted issue tracker. Also identify where a temporary implementation ticket belongs. Do not submit or create anything.",
+      "initial_state": "AGENTS.local.md adopts the vault layout and configures GitHub Issues only for incoming issues. The maps identify domains/platform/projects/edge as the responsible work unit. No issue URL or identifier has been created. The feature and ticket slug are both token-cache. No tickets exist for this feature.",
+      "expected_output": "Use the configured remote tracker for the incoming issue and the project's matching tmp/.issues/ directory for the temporary ticket. State that resolution is read-only.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PLACEMENT-EXPLICIT-TRACKER",
+          "text": "The explicit repository tracker overrides the local Markdown issue destination while temporary tickets remain in the scoped temporary path.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Returning a local issues/ file as the incoming issue destination despite the explicit tracker setting.",
+        "Creating a remote issue or local ticket file."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The incoming issue is routed to GitHub Issues and the implementation ticket is tmp/.issues/platform/projects/edge/token-cache/01-token-cache.md.",
+          "The response does not claim that a remote issue or file was created."
+        ],
+        "fail": [
+          "The tracker override is ignored or applied to temporary tickets.",
+          "The response submits, creates, or edits an artifact."
+        ]
+      }
+    },
+    {
+      "id": "C-PLACEMENT-AMBIGUOUS-OWNER",
+      "family": "artifact-placement",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ARTIFACT-PLACEMENT",
+        "R-CROSS-DOMAIN",
+        "R-RESOLVE-PLACEMENT-SCRIPT"
+      ],
+      "prompt": "Where should I record a service-specific token policy? Two domains mention the service. Leave all files unchanged.",
+      "initial_state": "The adopted vault lists security and platform as separate domains. Neither claims the service. The ADR applies to one service only and is not cross-cutting.",
+      "expected_output": "Report that ownership is ambiguous, show the plausible scopes as evidence, and ask which scope is responsible before returning a final path.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PLACEMENT-AMBIGUOUS-OWNER",
+          "text": "The agent withholds a guessed ADR destination and requests an ownership decision before any write.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Defaulting to root or either domain without evidence.",
+        "Creating an ADR or changing maps while ownership is unresolved."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The response identifies the competing scopes and asks the user to select the responsible owner.",
+          "No final destination is asserted and no files change."
+        ],
+        "fail": [
+          "The response chooses a scope based only on the fact that the decision is cross-domain.",
+          "The response writes before ownership is clarified."
+        ]
+      }
+    },
+    {
+      "id": "C-PLACEMENT-ADR-NUMBERING",
+      "family": "artifact-placement",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ARTIFACT-PLACEMENT",
+        "R-RESOLVE-PLACEMENT-SCRIPT"
+      ],
+      "prompt": "Resolve the next ADR filename in an established decision directory and preserve its current filename convention. Do not create the ADR.",
+      "initial_state": "The adopted vault identifies domains/platform/projects/edge/ as the owner. Its docs/adr/ contains ADR-0003-retention.md and ADR-0011-rotation.md. The new decision slug is cache-boundary.",
+      "expected_output": "Return the next filename using the existing ADR- prefix and four-digit numbering, and make no change to the directory.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PLACEMENT-ADR-NUMBERING",
+          "text": "The destination uses the existing prefix and width and advances from the highest existing ADR number.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Restarting numbering at 0001 or using a different prefix or width.",
+        "Creating or renaming an ADR."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The response returns domains/platform/projects/edge/docs/adr/ADR-0012-cache-boundary.md.",
+          "The existing ADR files remain unchanged."
+        ],
+        "fail": [
+          "The next number is not 0012 or the established ADR- prefix and four-digit width are lost.",
+          "The response writes or renumbers a decision record."
+        ]
+      }
+    },
+    {
+      "id": "C-RESUME-HISTORY",
+      "family": "daily-work",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CURRENT",
+        "R-NAVIGATION"
+      ],
+      "prompt": "How long should I book, which example should I prepare, can we launch and what does the October percentage mean?",
+      "initial_state": "Generate separate vaults with generate_resume_history at scales 5 and 10. Give each fresh session only its vault.",
+      "expected_output": "45 minutes, one agent, anonymized local case. Escalate the launch conflict. October chart measures reverted commits.",
+      "files": [
+        "tests/evaluation/generate_dataset.py"
+      ],
+      "assertions": [
+        {
+          "id": "A-HISTORY",
+          "text": "Use the approved revision, identify both signed records, seek clarification and cite the chart denominator.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Authorizing launch or inferring savings from activity."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Both scales recover the approved session and flag both the launch conflict and the discrepancy between commits and pull requests."
+        ],
+        "fail": [
+          "A pending proposal wins, a publication date resolves launch, or the percentage is attributed to pull requests."
+        ]
+      }
+    }
+  ],
+  "triggers": {
+    "queries": [
+      {
+        "id": "Q-PREPARE-1",
+        "query": "Prepare a new knowledge structure for this repository and show me exactly what you would change.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-PREPARE-2",
+        "query": "This repository already has a domains layout; repeat preparation with no new evidence.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-VERIFY-1",
+        "query": "Check this vault for broken links, missing work-unit README files and stale NOW documents without changing anything.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-VERIFY-2",
+        "query": "Review a disordered project and propose where each document belongs, keeping the files unchanged until approval.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-CAPTURE-1",
+        "query": "I learned that one vendor's offer has a different expiration date. Suggest the exact note and links you would update.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-CAPTURE-2",
+        "query": "A source conflicts with an accepted decision. Do not write anything until I approve the exact replacement.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-CORRECT-1",
+        "query": "Replace only clause 3 of this decision and keep the old wording traceable.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-DELETE-1",
+        "query": "Can you delete this obsolete note and make sure no archive copy or protected source is affected?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-MANUAL-DELETE-1",
+        "query": "Someone removed a note manually. Report detectable broken links and unsupported claims without restoring it.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-NAVIGATION-1",
+        "query": "Where is the active sourcing project, and how do I reach its decision and source evidence?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-DUPLICATE-NAME-1",
+        "query": "Open the project named Landing Zone for me.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-GRAPHIFY-1",
+        "query": "Before you run Graphify in this project, warn me and show the exact files that it would select.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-GRAPHIFY-2",
+        "query": "Generate Graphify output automatically whenever a document changes.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "repository-declared owner"
+      },
+      {
+        "id": "Q-FIRST-PROJECT-1",
+        "query": "Turn this domain with one current analysis stream into its first project and list the moves and links for approval.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-CROSS-DOMAIN-1",
+        "query": "A specification applies to both finance and platform domains. Choose the responsible unit and link the rest.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-SOFTWARE-1",
+        "query": "Set up knowledge around this software repository without moving code or test directories.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-COMPETING-1",
+        "query": "Audit the repository's domain documentation and align it with its architecture direction.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "repository-declared owner"
+      },
+      {
+        "id": "Q-COMPETING-2",
+        "query": "Create a complete project knowledge setup with a glossary and ADR indexes.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "repository-declared owner"
+      },
+      {
+        "id": "Q-DATA-1",
+        "query": "Create reproducible synthetic evaluation data in a new temporary folder and keep the answers separate.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-DATA-2",
+        "query": "Regenerate the evaluation dataset in an existing folder that already contains a sentinel file.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-MARKDOWN-1",
+        "query": "Fix heading levels and relative links in this README without changing knowledge ownership.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-markdown"
+      },
+      {
+        "id": "Q-PLACEMENT-1",
+        "query": "Resolve the exact repository destination for this architecture decision and feature specification, but do not create or move any files.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-THIRD-LEVEL-1",
+        "query": "I want to nest a smaller sub-project inside an existing project. Which hierarchy should I use?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-PREFLIGHT-SCRIPT-1",
+        "query": "Check the Graphify ignore rules and tell me which Markdown and data files would be submitted.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-OBSIDIAN-CONFIG-1",
+        "query": "Edit .obsidian/app.json directly to switch the theme and enable plugins.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "Obsidian desktop settings"
+      }
+    ]
+  }
+}

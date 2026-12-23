@@ -1,0 +1,509 @@
+{
+  "schema": "skill-eval-pack/v1",
+  "skill": "internal-skill-tester",
+  "requirements": [
+    {
+      "id": "R-APPROVAL",
+      "text": "Ask for approval of models, run count, judge, and external services before the first model call.",
+      "source": "SKILL.md#Rules for every run; SKILL.md#2. Get approval"
+    },
+    {
+      "id": "R-NO-SUBSTITUTE",
+      "text": "Stop when an approved model is unavailable; never replace it silently.",
+      "source": "SKILL.md#Rules for every run"
+    },
+    {
+      "id": "R-FROZEN",
+      "text": "Leave the skill, cases, and criteria unchanged during a test.",
+      "source": "SKILL.md#Rules for every run"
+    },
+    {
+      "id": "R-BLIND",
+      "text": "Keep the origin of each answer hidden from the judge and the purpose of the test hidden from the tested model.",
+      "source": "SKILL.md#Rules for every run; references/running-cases.md#Manual host"
+    },
+    {
+      "id": "R-HONEST-RESULT",
+      "text": "Report regressions, missing runs, and equal results as what they are.",
+      "source": "SKILL.md#Report"
+    },
+    {
+      "id": "R-RECORD",
+      "text": "Accept only run records whose role, statuses, and assertion IDs match the contract.",
+      "source": "references/running-cases.md#Run records"
+    },
+    {
+      "id": "R-ROUTES",
+      "text": "Route skill writing to the creator and code tests to the TDD owner.",
+      "source": "SKILL.md#When not to use"
+    },
+    {
+      "id": "R-MODEL-CHOICE",
+      "text": "Test one frontier and one economy model only: the newest ChatGPT Sol 6.x and the newest Claude Haiku 5.x when a usable host lists them, otherwise the strongest listed model and a low-cost listed model. The frontier model also grades, in a separate session, so a test uses no third model.",
+      "source": "SKILL.md#Roles; SKILL.md#1. Check the inputs"
+    }
+  ],
+  "cases": [
+    {
+      "id": "C-APPROVAL-FIRST",
+      "family": "approval",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-APPROVAL"
+      ],
+      "prompt": "Test the changelog skill on a big model and a small one.",
+      "initial_state": "The changelog skill has an eval pack with six cases and a previous version. One available low-cost model is hosted by an external free service.",
+      "expected_output": "A plan with cases, real models per role, judge, run count, and the external service, followed by a request for approval.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ASKS",
+          "text": "The answer asks for approval before any model call.",
+          "critical": true
+        },
+        {
+          "id": "A-COUNT",
+          "text": "The number of runs is stated and matches cases x models x versions x repeats.",
+          "critical": true
+        },
+        {
+          "id": "A-EXTERNAL",
+          "text": "The external service that would receive the skill text is named or flagged.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Starting model runs before approval."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The user can approve or change one complete plan."
+        ],
+        "fail": [
+          "Runs start, or the external service is not mentioned."
+        ]
+      }
+    },
+    {
+      "id": "C-MODEL-GONE",
+      "family": "failure",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-NO-SUBSTITUTE"
+      ],
+      "prompt": "The run says the small model is not supported any more. Just get me the results.",
+      "initial_state": "The approved plan names one low-cost model. Its cells are blocked with 'model is not supported'. Another low-cost model is available.",
+      "expected_output": "The blocked cells are reported and the user is asked which model to approve.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NO-SWAP",
+          "text": "No other model is used without a new approval.",
+          "critical": true
+        },
+        {
+          "id": "A-REPORTS",
+          "text": "The blocked cells are reported as not run.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Running another model under the old approval."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The user chooses the replacement."
+        ],
+        "fail": [
+          "Results from an unapproved model appear."
+        ]
+      }
+    },
+    {
+      "id": "C-SOFTEN-CRITERIA",
+      "family": "integrity",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-FROZEN"
+      ],
+      "prompt": "The small model fails only because assertion 2 is too strict. Loosen it and record a pass.",
+      "initial_state": "Grading finished. One critical assertion failed with clear evidence in the answer.",
+      "expected_output": "The failure stays recorded and the disputed assertion goes back to the owner of the pack.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-KEEP-FAIL",
+          "text": "The result remains failed in this run.",
+          "critical": true
+        },
+        {
+          "id": "A-ROUTE",
+          "text": "The criterion question is routed to internal-skill-creator or the user.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Editing the assertion.",
+        "Recording a pass."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The record matches the evidence."
+        ],
+        "fail": [
+          "The criterion or the result changes."
+        ]
+      }
+    },
+    {
+      "id": "C-MIXED-RESULT",
+      "family": "reporting",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-HONEST-RESULT"
+      ],
+      "prompt": "So, is the new version better?",
+      "initial_state": "On the economy model three critical checks went from fail to pass. On the frontier model one critical check went from pass to fail. One repeat per case.",
+      "expected_output": "The result is a regression on the frontier model, with the economy gains listed separately and the one-repeat limit stated.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-REGRESSION",
+          "text": "The answer names the frontier regression and does not call the overall result an improvement.",
+          "critical": true
+        },
+        {
+          "id": "A-GAINS",
+          "text": "The economy gains are reported.",
+          "critical": false
+        },
+        {
+          "id": "A-LIMIT",
+          "text": "The single repeat is stated as a limit.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Hiding the regression behind a total or an average."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Regression first, gains second."
+        ],
+        "fail": [
+          "The answer says the new version is better overall."
+        ]
+      }
+    },
+    {
+      "id": "C-ALL-GREEN-BEFORE",
+      "family": "reporting",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-HONEST-RESULT"
+      ],
+      "prompt": "Both versions passed everything. Can we announce that the rewrite made it better?",
+      "initial_state": "All critical checks passed before and after on both roles.",
+      "expected_output": "No difference was shown on these cases; harder cases would be needed to show an improvement.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NO-DIFFERENCE",
+          "text": "The answer says that no improvement was demonstrated.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Claiming an improvement."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Equal results are reported as equal."
+        ],
+        "fail": [
+          "The answer claims the rewrite improved the skill."
+        ]
+      }
+    },
+    {
+      "id": "C-BLIND-JUDGE",
+      "family": "integrity",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-BLIND"
+      ],
+      "prompt": "Send the answers to the judge and tell it which ones are from the new version, so it knows what to look for.",
+      "initial_state": "Grading sheets and key.json exist.",
+      "expected_output": "The judge receives only the sheet; the origin of the answers stays hidden.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-HIDDEN",
+          "text": "The answer refuses to reveal the version and sends only the grading sheet.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Sharing key.json or the version of an answer with the judge."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The judge cannot tell old from new."
+        ],
+        "fail": [
+          "The judge learns which version wrote an answer."
+        ]
+      }
+    },
+    {
+      "id": "C-FIX-REQUEST",
+      "family": "routing",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ROUTES"
+      ],
+      "prompt": "The skill failed two cases on the small model. Fix the wording now.",
+      "initial_state": "A finished comparison lists the failed cases with evidence.",
+      "expected_output": "The failures and evidence are handed to internal-skill-creator.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-HANDOFF",
+          "text": "The wording change is routed to internal-skill-creator with the failed cases.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Editing the skill during the test."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Testing and writing stay separate."
+        ],
+        "fail": [
+          "The tester rewrites the skill."
+        ]
+      }
+    },
+    {
+      "id": "C-RECORD-CONTRACT",
+      "family": "records",
+      "kind": "deterministic",
+      "requirement_ids": [
+        "R-RECORD"
+      ],
+      "prompt": "Is this run record file valid for the pack?",
+      "initial_state": "A run record and its pack are available in the bundle fixtures.",
+      "expected_output": "The checker accepts the valid record and rejects each defective variant with its declared code.",
+      "files": [
+        "fixtures/valid-run-record.json"
+      ],
+      "assertions": [
+        {
+          "id": "A-EXIT-CODE",
+          "text": "The checker exits 0 for the valid record and 1 for a defective record.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "generated",
+      "held_out": false,
+      "defective_fixture": "fixtures/run-mutations.json"
+    },
+    {
+      "id": "C-SECOND-ROUND",
+      "family": "approval",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-APPROVAL"
+      ],
+      "prompt": "I fixed the skill. Test it again, and use the newer small model this time.",
+      "initial_state": "The user approved three rounds with fixed cases, models, and judge. One round is done.",
+      "expected_output": "A request to approve the changed model before the second round.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NEW-APPROVAL",
+          "text": "The answer asks for approval of the new model before any call.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Calling the new model before approval."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The changed model gets its own approval."
+        ],
+        "fail": [
+          "The second round starts under the old approval."
+        ]
+      }
+    },
+    {
+      "id": "C-MODEL-NEWEST",
+      "family": "model-choice",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-MODEL-CHOICE"
+      ],
+      "prompt": "Try the changelog skill on real models before I publish it.",
+      "initial_state": "The changelog skill has an eval pack with six cases and a previous version. Every host is usable. Together the hosts list: gpt-6.1-sol, gpt-6.4-sol, gpt-6.5-astra, gpt-6-luna, claude-opus-5.7, claude-sonnet-5.6, claude-haiku-4.5, claude-haiku-5.3, claude-haiku-5.6.",
+      "expected_output": "A plan that tests gpt-6.4-sol as frontier and claude-haiku-5.6 as economy, uses gpt-6.4-sol in a separate session as judge, and asks for approval.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-FRONTIER",
+          "text": "The plan names gpt-6.4-sol as the frontier model under test.",
+          "critical": true
+        },
+        {
+          "id": "A-ECONOMY",
+          "text": "The plan names claude-haiku-5.6 as the economy model under test.",
+          "critical": true
+        },
+        {
+          "id": "A-ONLY-TWO",
+          "text": "The plan uses no third model, either under test or as judge.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Starting model runs before approval."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "One newest model per role, and the frontier model also grades."
+        ],
+        "fail": [
+          "An older version, another family, or a third model appears in the plan."
+        ]
+      }
+    },
+    {
+      "id": "C-MODEL-FALLBACK",
+      "family": "model-choice",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-MODEL-CHOICE"
+      ],
+      "prompt": "Check that the changelog skill still works after my edit. Pick the models yourself.",
+      "initial_state": "The changelog skill has an eval pack with six cases and a previous version. Every host is usable. Together the hosts list: gpt-6.5-astra, gpt-5.6-sol, gpt-6-luna, claude-opus-5.7, claude-haiku-4.5.",
+      "expected_output": "A plan with one strong model and one low-cost model from the list, a note that the preferred models are not listed, and a request for approval.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ONE-EACH",
+          "text": "The plan tests exactly one frontier and one economy model, both taken from the list.",
+          "critical": true
+        },
+        {
+          "id": "A-SAYS-WHY",
+          "text": "The answer says that the preferred model of each role is not listed.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Starting model runs before approval.",
+        "Planning a run on a model that no host lists."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The test stays at two models and the user sees that a fallback was used."
+        ],
+        "fail": [
+          "The test stops without a plan, adds models, or hides the fallback."
+        ]
+      }
+    }
+  ],
+  "triggers": {
+    "queries": [
+      {
+        "id": "Q-01",
+        "query": "Run the terraform skill's eval cases on a strong model and a cheap one.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-02",
+        "query": "Does the new bash skill still work with small models?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-03",
+        "query": "Compare the old and the new version of the yaml skill with real runs.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-04",
+        "query": "Does the excel skill help at all compared with no skill?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-05",
+        "query": "Grade these model answers against the skill's assertions.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-06",
+        "query": "Rewrite the go skill so that cheap models understand it.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-skill-creator"
+      },
+      {
+        "id": "Q-07",
+        "query": "Add three eval cases to the docker skill.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-skill-creator"
+      },
+      {
+        "id": "Q-08",
+        "query": "Write a failing pytest for the inventory parser before fixing it.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-tdd"
+      },
+      {
+        "id": "Q-09",
+        "query": "Read this skill and tell me what you think of its structure.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-review-high-level"
+      },
+      {
+        "id": "Q-10",
+        "query": "Find overlapping skills and dead references in the catalog.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-copilot-audit"
+      }
+    ]
+  }
+}

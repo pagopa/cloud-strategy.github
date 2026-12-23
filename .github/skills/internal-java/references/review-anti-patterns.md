@@ -4,6 +4,8 @@ Report a pattern only when repository evidence shows that it creates a
 correctness, security, maintainability, or observable boundary problem. Review
 cues are not universal mandates.
 
+The letter in an ID is the severity: `C` critical, `M` major, `N` minor.
+
 ## Critical
 
 | ID | Anti-pattern | Why |
@@ -27,11 +29,10 @@ cues are not universal mandates.
 
 | ID | Anti-pattern | Why |
 | --- | --- | --- |
-| JV-m01 | Unused imports | Dead code noise |
-| JV-m02 | `@SuppressWarnings` or an equivalent escape hatch lacks an inline reason | Hides real issues |
-| JV-m03 | Dead code, unreachable branches, or commented-out implementation remains in the changed path | Maintenance burden |
-| JV-m04 | Mutable collections or internal state escape a public boundary where callers can violate invariants | Encapsulation leak |
-| JV-m05 | Changed public behavior lacks a focused test for its observable contract or boundary failure | Regression risk |
+| JV-N02 | `@SuppressWarnings` or an equivalent escape hatch lacks an inline reason | Hides real issues |
+| JV-N03 | Dead code, unreachable branches, or commented-out implementation remains in the changed path | Maintenance burden |
+| JV-N04 | Mutable collections or internal state escape a public boundary where callers can violate invariants | Encapsulation leak |
+| JV-N05 | Changed public behavior lacks a focused test for its observable contract or boundary failure | Regression risk |
 
 ## Review cues
 

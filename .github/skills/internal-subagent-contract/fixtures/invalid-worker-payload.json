@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "delegation_id": "delegation-valid-brief",
+  "status": "completed",
+  "value_delivered": true,
+  "summary": "The release summary was written with one bullet for each supplied fact.",
+  "artifacts": [
+    {
+      "path": "inputs/worker-output.md",
+      "kind": "markdown"
+    }
+  ],
+  "evidence": [
+    {
+      "acceptance_id": "A1",
+      "ref": "V1: python3 inputs/check_worker_output.py",
+      "outcome": "pass"
+    }
+  ],
+  "non_blocking_findings": [],
+  "remaining": [],
+  "retry": {
+    "recommended": false,
+    "reason": "All declared acceptance evidence is present.",
+    "required_new_input": null
+  },
+  "brief_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "progress_signature": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "budgets_used": {
+    "wall_seconds": null,
+    "attempts": 1,
+    "context_refills": 0
+  }
+}

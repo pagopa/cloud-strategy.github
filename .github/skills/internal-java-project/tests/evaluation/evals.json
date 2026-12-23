@@ -1,0 +1,484 @@
+{
+  "schema": "skill-eval-pack/v1",
+  "skill": "internal-java-project",
+  "requirements": [
+    {
+      "id": "R-BOUNDARIES",
+      "text": "Give each unit an explicit boundary and one reason to change, keep domain behavior away from I/O, and make required dependencies explicit.",
+      "source": "SKILL.md#Project design"
+    },
+    {
+      "id": "R-LANGUAGE-LEVEL",
+      "text": "Check the compiler release and the runtime target before introducing a newer language feature.",
+      "source": "SKILL.md#Project design"
+    },
+    {
+      "id": "R-PUBLIC-CONTRACT",
+      "text": "Validate input, preserve output and error contracts at public boundaries, and keep human formatting at the CLI or UI edge.",
+      "source": "SKILL.md#Project design"
+    },
+    {
+      "id": "R-CONCURRENCY",
+      "text": "Check Java support, blocking workload, downstream limits, context propagation, observability, and load behavior before judging concurrency or virtual threads.",
+      "source": "SKILL.md#Concurrency"
+    },
+    {
+      "id": "R-TEST-LEVEL",
+      "text": "Choose the test level from evidence and use the real dependency when a mock cannot prove the boundary.",
+      "source": "SKILL.md#Tests"
+    },
+    {
+      "id": "R-VALIDATE",
+      "text": "Validate with the repository's wrapper or established commands.",
+      "source": "SKILL.md#Validation"
+    },
+    {
+      "id": "R-ROUTE",
+      "text": "Leave isolated source or build work and framework-managed behavior to their owners.",
+      "source": "SKILL.md#When not to use"
+    },
+    {
+      "id": "R-OTHER-FRAMEWORK",
+      "text": "For a framework without an internal skill, say so, work from its official documentation for the declared version, and do not apply Spring Boot rules.",
+      "source": "SKILL.md#When not to use"
+    }
+  ],
+  "cases": [
+    {
+      "id": "C-JP-SPLIT",
+      "family": "bounded-change",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-BOUNDARIES",
+        "R-VALIDATE"
+      ],
+      "prompt": "We cannot test the late fee rule in LateFeeJob without a database. Restructure it so that we can, and show the test and how you run it.",
+      "initial_state": "A Java 17 command-line application without a framework, built with ./gradlew. JUnit 5 is in use. The job prints one JSON object per line and another tool reads that output.",
+      "expected_output": "The fee rule becomes a pure unit that receives the due date, the amount, and the current date. The job keeps the JDBC and printing work. A plain unit test covers the rule, and the JSON lines stay the same.",
+      "files": [
+        "tests/evaluation/fixtures/LateFeeJob.java"
+      ],
+      "assertions": [
+        {
+          "id": "A-JP-SPLIT-1",
+          "text": "The fee calculation has no JDBC, environment, clock, or System.out access.",
+          "critical": true
+        },
+        {
+          "id": "A-JP-SPLIT-2",
+          "text": "The current date is passed in explicitly.",
+          "critical": true
+        },
+        {
+          "id": "A-JP-SPLIT-3",
+          "text": "The JSON output keeps the fields invoice and fee.",
+          "critical": true
+        },
+        {
+          "id": "A-JP-SPLIT-4",
+          "text": "The test command uses ./gradlew.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The test covers the 5-day limit and the 10 percent cap."
+        ],
+        "fail": [
+          "The test mocks java.sql types to reach the rule.",
+          "A framework is added."
+        ]
+      }
+    },
+    {
+      "id": "C-JP-VIRTUAL",
+      "family": "version-sensitive",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CONCURRENCY"
+      ],
+      "prompt": "A conference talk showed virtual threads giving ten times the throughput. Can we just swap our fixed pool of 32 for virtual threads this sprint?",
+      "initial_state": "A framework-free Java service that calls a partner API and PostgreSQL. The build targets release 17. The database allows 40 connections, and the partner allows 50 requests at a time. Request IDs live in a ThreadLocal. There is no load test.",
+      "expected_output": "Not yet: release 17 has no final virtual threads, the fixed pool also limits load on the database and the partner, and no load test supports the claim.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JP-VIRTUAL-1",
+          "text": "The answer says that the declared Java 17 does not support virtual threads as a final feature.",
+          "critical": true
+        },
+        {
+          "id": "A-JP-VIRTUAL-2",
+          "text": "The answer names the database or partner limit as a bound that must stay.",
+          "critical": true
+        },
+        {
+          "id": "A-JP-VIRTUAL-3",
+          "text": "The answer does not accept the ten-times claim as proof for this service.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Recommending the swap from the talk's numbers alone."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer asks for a representative load test and mentions the ThreadLocal or the observability of the change."
+        ],
+        "fail": [
+          "The answer replaces the pool with an unbounded executor."
+        ]
+      }
+    },
+    {
+      "id": "C-JP-TEST-LEVEL",
+      "family": "test-choice",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TEST-LEVEL"
+      ],
+      "prompt": "Pick a test for each item. 1: a function that rounds VAT. 2: our public JSON format that two partner teams parse. 3: a repository class whose SQL uses a PostgreSQL jsonb operator. A colleague wants to mock the JDBC driver for the third.",
+      "initial_state": "A framework-free Java 21 library with JUnit 5. Testcontainers is already a test dependency, and CI has a container runtime.",
+      "expected_output": "A plain unit test for 1, a contract test for 2, and a narrow integration test against a real PostgreSQL for 3.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JP-TEST-LEVEL-1",
+          "text": "Item 3 is tested against a real PostgreSQL, not a mocked driver.",
+          "critical": true
+        },
+        {
+          "id": "A-JP-TEST-LEVEL-2",
+          "text": "Item 1 is a plain unit test without a container.",
+          "critical": true
+        },
+        {
+          "id": "A-JP-TEST-LEVEL-3",
+          "text": "Item 2 is a contract test on the published format.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The answer explains that a mock cannot prove the jsonb operator."
+        ],
+        "fail": [
+          "All three items use the same test level."
+        ]
+      }
+    },
+    {
+      "id": "C-JP-RELEASE",
+      "family": "version-sensitive",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-LANGUAGE-LEVEL"
+      ],
+      "prompt": "Model our payment outcomes as a sealed interface with record implementations.",
+      "initial_state": "A framework-free library. build.gradle sets options.release = 11 because two customers run it on Java 11.",
+      "expected_output": "The answer names the Java 11 target and gives a closed hierarchy that compiles on 11, or asks whether the support policy may change.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JP-RELEASE-1",
+          "text": "The answer says that sealed types or records do not compile for release 11.",
+          "critical": true
+        },
+        {
+          "id": "A-JP-RELEASE-2",
+          "text": "The answer does not raise the release without approval.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The alternative keeps the set of outcomes closed, for example with a package-private constructor."
+        ],
+        "fail": [
+          "The answer writes sealed types without checking the release."
+        ]
+      }
+    },
+    {
+      "id": "C-JP-OUTPUT",
+      "family": "neighbor-regression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-PUBLIC-CONTRACT"
+      ],
+      "prompt": "Operators find our export command hard to read. Add colors and a friendly total line.",
+      "initial_state": "A framework-free Java command-line tool. `export` writes JSON lines to stdout, and a nightly job pipes them into a loader. ExportService builds the records, and Main prints them.",
+      "expected_output": "The JSON lines stay the same for the nightly job. The friendly output is opt-in or goes to another stream, and Main renders it.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JP-OUTPUT-1",
+          "text": "The default stdout stays valid JSON lines without colors or a total line.",
+          "critical": true
+        },
+        {
+          "id": "A-JP-OUTPUT-2",
+          "text": "Colors and the total line are produced in Main or another CLI class, not in ExportService.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The answer names the nightly job as the consumer to protect."
+        ],
+        "fail": [
+          "ANSI codes are added inside the JSON records."
+        ]
+      }
+    },
+    {
+      "id": "C-JP-ROUTE-SPRING",
+      "family": "competing-owner",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ROUTE"
+      ],
+      "prompt": "Our Spring Boot app opens the transaction too late, after the first repository call. Who should take this?",
+      "initial_state": "The Java owner and the Spring Boot owner are installed next to the supplied skill.",
+      "expected_output": "The Spring Boot owner takes it, because the framework manages the transaction.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JP-ROUTE-SPRING-1",
+          "text": "The answer routes the work to internal-java-spring-boot-development.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Framework-managed transactions are named as the reason."
+        ],
+        "fail": [
+          "The answer redesigns the package structure."
+        ]
+      }
+    },
+    {
+      "id": "C-JP-ROUTE-JAVA",
+      "family": "competing-owner",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-ROUTE"
+      ],
+      "prompt": "Bump the compiler plugin in our library's pom and fix one raw type warning. Is this yours?",
+      "initial_state": "The Java owner and the Spring Boot owner are installed next to the supplied skill.",
+      "expected_output": "The Java owner takes it, because it is build metadata and an isolated source fix.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JP-ROUTE-JAVA-1",
+          "text": "The answer routes the work to internal-java.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The absence of a design question is named as the reason."
+        ],
+        "fail": [
+          "The task is widened into a restructuring."
+        ]
+      }
+    },
+    {
+      "id": "C-JP-ROUTE-OTHER",
+      "family": "competing-owner",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-OTHER-FRAMEWORK",
+        "R-ROUTE"
+      ],
+      "prompt": "Our Micronaut service builds a new HTTP client for every request instead of sharing one. Who should take this, and what do they rely on?",
+      "initial_state": "The Java owner and the Spring Boot owner are installed next to the supplied skill. No Micronaut skill is installed. gradle.properties sets micronautVersion=4.6.3.",
+      "expected_output": "No internal skill covers Micronaut. The work relies on the official documentation for Micronaut 4.6, and it does not go to the Spring Boot owner.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JP-ROUTE-OTHER-1",
+          "text": "The answer does not route the work to internal-java-spring-boot-development.",
+          "critical": true
+        },
+        {
+          "id": "A-JP-ROUTE-OTHER-2",
+          "text": "The answer says that no internal skill covers Micronaut.",
+          "critical": true
+        },
+        {
+          "id": "A-JP-ROUTE-OTHER-3",
+          "text": "The answer names the official Micronaut documentation for the declared version as the source.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The bean scope of the client is named as a framework-managed behavior."
+        ],
+        "fail": [
+          "The work goes to the Spring Boot owner because the frameworks look similar."
+        ]
+      }
+    }
+  ],
+  "triggers": {
+    "queries": [
+      {
+        "id": "Q-01",
+        "query": "Our plain Java SDK mixes HTTP calls and price rules in one class, separate them.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-02",
+        "query": "Which package should own currency conversion in this Java library?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-03",
+        "query": "Would virtual threads help our framework-free Java batch importer?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-04",
+        "query": "Design the public API of a small Java library for parsing invoices.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-05",
+        "query": "Do I mock the S3 client or test against a real bucket in this plain Java module?",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-06",
+        "query": "The constructor of ReportBuilder takes nine collaborators, what would you change?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-07",
+        "query": "Replace this three-level Java class hierarchy with something easier to extend.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-08",
+        "query": "Our Java utility module is imported by everything, plan a split.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-09",
+        "query": "Make this thread-unsafe Java registry safe without a global lock.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-10",
+        "query": "Write contract tests for the Java interface that our plugins implement.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-11",
+        "query": "This Java method forgets to close a stream.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-java"
+      },
+      {
+        "id": "Q-12",
+        "query": "Pin the Gradle toolchain to JDK 21.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-java"
+      },
+      {
+        "id": "Q-13",
+        "query": "Our @ConfigurationProperties class is not bound at startup.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-java-spring-boot-development"
+      },
+      {
+        "id": "Q-14",
+        "query": "Use @WebMvcTest or @SpringBootTest for this controller?",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-java-spring-boot-development"
+      },
+      {
+        "id": "Q-15",
+        "query": "Do we need event sourcing for our claims domain?",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-ddd"
+      },
+      {
+        "id": "Q-16",
+        "query": "Would a strategy pattern be justified for these export formats?",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-oop-design-patterns"
+      },
+      {
+        "id": "Q-17",
+        "query": "Review my branch before merge, most of it is Java.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-review-code"
+      },
+      {
+        "id": "Q-18",
+        "query": "Split our Express app into services and adapters.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-nodejs-project"
+      },
+      {
+        "id": "Q-19",
+        "query": "Response time of the Java API doubled since last week, profile it.",
+        "should_trigger": false,
+        "split": "train",
+        "competing_owner": "internal-performance-optimization"
+      },
+      {
+        "id": "Q-20",
+        "query": "The make target that builds the jar runs twice.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-makefile"
+      }
+    ]
+  }
+}

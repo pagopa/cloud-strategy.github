@@ -13,9 +13,9 @@ import copy
 import hashlib
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 
@@ -59,6 +59,10 @@ RESULT_FIELDS = frozenset(
         "budgets_used",
     }
 )
+DETERMINISTIC_RESULT_FIELDS = frozenset(
+    {"brief_sha256", "progress_signature", "budgets_used"}
+)
+SEMANTIC_RESULT_FIELDS = RESULT_FIELDS - DETERMINISTIC_RESULT_FIELDS
 LIFECYCLE_RECORD_FIELDS = frozenset(
     {
         "schema_version",
@@ -126,6 +130,7 @@ RAW_WORKER_FIELDS = frozenset({"sha256", "ref"})
 ATTESTATION_FIELDS = frozenset({"state", "source", "evidence_ref"})
 CALLER_DECISION_FIELDS = frozenset({"decision", "source", "evidence_ref"})
 INLINE_FACT_PREFIX = "fact:"
+BUDGET_REF_PREFIX = "adapter:budget_accounting:"
 PATH_REF_PREFIX = "path:"
 _GLOB_MAGIC = re.compile(r"[*?\[\]{},]")
 
@@ -186,19 +191,24 @@ def compute_semantic_fingerprint(manifest: Mapping[str, object]) -> str:
     return sha256_bytes(canonical_json(manifest))
 
 
-def receipt_path_for(result_path: str | Path) -> str:
-    """Return the deterministic caller-owned receipt sibling for a result path."""
-
+def _record_path_for(result_path: str | Path, record: str) -> str:
     path = Path(result_path)
     if not str(result_path).strip() or not path.name:
         raise ValueError("result_path must name a result file")
-    suffix = ".result.json"
-    receipt_name = (
-        f"{path.name[:-len(suffix)]}.receipt.json"
-        if path.name.endswith(suffix)
-        else f"{path.name}.receipt.json"
-    )
-    return path.with_name(receipt_name).as_posix()
+    stem = path.name.removesuffix(".result.json")
+    return path.with_name(f"{stem}.{record}.json").as_posix()
+
+
+def receipt_path_for(result_path: str | Path) -> str:
+    """Return the deterministic caller-owned receipt sibling for a result path."""
+
+    return _record_path_for(result_path, "receipt")
+
+
+def lifecycle_path_for(result_path: str | Path) -> str:
+    """Return the deterministic caller-owned lifecycle sibling for a result path."""
+
+    return _record_path_for(result_path, "lifecycle")
 
 
 def _normal_hash(value: object, label: str) -> str | None:
@@ -223,6 +233,12 @@ def _is_int(value: object) -> bool:
 
 def _non_empty(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def _one_of(value: object, allowed: Collection[str]) -> bool:
+    """Test membership without hashing a list or an object read from JSON."""
+
+    return isinstance(value, str) and value in allowed
 
 
 def _field_errors(value: object, expected: set[str] | frozenset[str], label: str) -> list[str]:
@@ -353,10 +369,12 @@ def evidence_path_allowed(candidate: Path | str, resolved_evidence: Sequence[Map
 
 
 def _scope_allows(path: str, scopes: Sequence[str]) -> bool:
-    candidate = path.rstrip("/")
+    candidate = PurePosixPath(path).parts
     for scope in scopes:
-        root = scope.rstrip("/")
-        if candidate == root or candidate.startswith(root + "/"):
+        if not isinstance(scope, str):
+            continue
+        root = PurePosixPath(scope).parts
+        if candidate[: len(root)] == root:
             return True
     return False
 
@@ -420,7 +438,7 @@ def validate_brief(brief: Mapping[str, object], *, repo_root: Path | None = None
         errors.append("brief.schema_version must be integer 1")
     if not isinstance(brief["delegation_id"], str) or not _DELEGATION_ID.fullmatch(brief["delegation_id"]):
         errors.append("brief.delegation_id must be a stable identifier")
-    if brief["mode"] not in MODES:
+    if not _one_of(brief["mode"], MODES):
         errors.append(f"brief.mode must be one of: {', '.join(sorted(MODES))}")
     if not _non_empty(brief["objective"]):
         errors.append("brief.objective must be a non-empty measurable outcome")
@@ -451,17 +469,21 @@ def validate_brief(brief: Mapping[str, object], *, repo_root: Path | None = None
         errors.extend(_relative_path(path, f"brief.write_scope[{index}]", root))
     if brief["mode"] == "read" and write_scope:
         errors.append("brief.write_scope must be empty for read mode")
+    if _one_of(brief["mode"], {"write", "plan"}) and not write_scope:
+        errors.append("brief.write_scope must not be empty for write and plan modes")
 
     expected = brief["expected_output"]
     errors.extend(_field_errors(expected, {"kind", "path", "format"}, "brief.expected_output"))
     if isinstance(expected, Mapping):
-        if expected.get("kind") not in OUTPUT_KINDS:
+        if not _one_of(expected.get("kind"), OUTPUT_KINDS):
             errors.append("brief.expected_output.kind is invalid")
-        if expected.get("format") not in OUTPUT_FORMATS:
+        if not _one_of(expected.get("format"), OUTPUT_FORMATS):
             errors.append("brief.expected_output.format is invalid")
         output_path = expected.get("path")
         if output_path is not None:
             errors.extend(_relative_path(output_path, "brief.expected_output.path", root))
+            if brief["mode"] == "read":
+                errors.append("brief.expected_output.path must be null for read mode")
             if isinstance(output_path, str) and write_scope and not _scope_allows(output_path, write_scope):
                 errors.append("brief.expected_output.path is outside write_scope")
         elif brief["mode"] != "read":
@@ -492,7 +514,7 @@ def validate_brief(brief: Mapping[str, object], *, repo_root: Path | None = None
                 )
             )
             if isinstance(item, Mapping):
-                if item.get("owner") not in VALIDATION_OWNERS:
+                if not _one_of(item.get("owner"), VALIDATION_OWNERS):
                     errors.append(f"brief.validation[{index}].owner must be worker or caller")
                 for field in ("id", "command", "pass_signal"):
                     if not _non_empty(item.get(field)):
@@ -511,7 +533,23 @@ def validate_brief(brief: Mapping[str, object], *, repo_root: Path | None = None
                 f"brief.budgets.context_refills must be between 0 and {MAX_CONTEXT_REFILLS}"
             )
 
-    errors.extend(_relative_path(brief["result_path"], "brief.result_path", root))
+    result_path = brief["result_path"]
+    result_path_errors = _relative_path(result_path, "brief.result_path", root)
+    if not result_path_errors and not PurePosixPath(result_path).name:
+        result_path_errors.append("brief.result_path must name a file")
+    errors.extend(result_path_errors)
+    if not result_path_errors:
+        records = (
+            result_path,
+            receipt_path_for(result_path),
+            lifecycle_path_for(result_path),
+        )
+        exposed = [record for record in records if _scope_allows(record, write_scope)]
+        if exposed:
+            errors.append(
+                "brief.result_path and its receipt and lifecycle siblings must remain "
+                f"outside write_scope: {', '.join(exposed)}"
+            )
     cache = brief["cache"]
     errors.extend(_field_errors(cache, {"prefix_version", "key_class"}, "brief.cache"))
     if isinstance(cache, Mapping):
@@ -546,11 +584,10 @@ def _evidence_errors(
             errors.append(f"{label}[{index}] must use one exact evidence shape")
         if not _non_empty(item.get("ref")):
             errors.append(f"{label}[{index}].ref must be non-empty")
-        if item.get("outcome") not in EVIDENCE_OUTCOMES:
+        if not _one_of(item.get("outcome"), EVIDENCE_OUTCOMES):
             errors.append(f"{label}[{index}].outcome is invalid")
         if "acceptance_id" in item:
-            acceptance_id = item.get("acceptance_id")
-            if acceptance_id not in acceptance_ids:
+            if not _one_of(item.get("acceptance_id"), acceptance_ids):
                 errors.append(f"{label}[{index}].acceptance_id is not declared by the brief")
             if item.get("outcome") == "pass":
                 acceptance_pass = True
@@ -617,6 +654,66 @@ def _acceptance_ids(brief: Mapping[str, object]) -> set[str]:
     }
 
 
+def _acceptance_ids_with(evidence: object, outcome: str) -> set[str]:
+    if not isinstance(evidence, list):
+        return set()
+    return {
+        item["acceptance_id"]
+        for item in evidence
+        if isinstance(item, Mapping)
+        and isinstance(item.get("acceptance_id"), str)
+        and item.get("outcome") == outcome
+    }
+
+
+def budget_evidence_ref(budgets_used: object) -> str:
+    """Return the reference that binds a receipt to the composed budgets."""
+    return f"{BUDGET_REF_PREFIX}{sha256_bytes(canonical_json(budgets_used))}"
+
+
+def _brief_bytes_errors(
+    brief: Mapping[str, object], brief_bytes: bytes | None
+) -> list[str]:
+    if brief_bytes is None:
+        return []
+    try:
+        matches = json.loads(brief_bytes) == dict(brief)
+    except ValueError:
+        matches = False
+    return [] if matches else ["brief bytes do not match the brief"]
+
+
+def _payload_binding_errors(
+    result: Mapping[str, object], raw_worker_bytes: bytes
+) -> list[str]:
+    """Compare the worker-owned result fields with the raw worker payload."""
+
+    try:
+        payload = json.loads(raw_worker_bytes)
+    except ValueError:
+        return ["raw worker payload is not valid JSON"]
+    if not isinstance(payload, dict):
+        return ["raw worker payload must be one JSON object"]
+
+    def claim(source: Mapping[str, object], field: str) -> object:
+        value = source.get(field)
+        if field != "artifacts" or not isinstance(value, list):
+            return value
+        # The adapter adds sha256, and validate_result checks it against the file.
+        return [
+            {key: item[key] for key in item if key != "sha256"}
+            if isinstance(item, Mapping)
+            else item
+            for item in value
+        ]
+
+    return [
+        f"result.{field} does not match the raw worker payload"
+        for field in sorted(SEMANTIC_RESULT_FIELDS)
+        if claim(result, field) != claim(payload, field)
+    ]
+
+
 def validate_result(
     result: Mapping[str, object],
     brief: Mapping[str, object],
@@ -632,6 +729,9 @@ def validate_result(
     if errors:
         return errors
     errors.extend(validate_brief(brief, repo_root=root))
+    if errors:
+        return errors
+    errors.extend(_brief_bytes_errors(brief, brief_bytes))
 
     if result["schema_version"] != 1 or not _is_int(result["schema_version"]):
         errors.append("result.schema_version must be integer 1")
@@ -640,7 +740,7 @@ def validate_result(
     expected_brief_hash = sha256_bytes(brief_bytes) if brief_bytes is not None else sha256_bytes(canonical_json(brief))
     if not _hash_matches(result["brief_sha256"], expected_brief_hash):
         errors.append("result.brief_sha256 does not match the exact brief bytes")
-    if result["status"] not in STATUSES:
+    if not _one_of(result["status"], STATUSES):
         errors.append("result.status is invalid")
     if not _is_bool(result["value_delivered"]):
         errors.append("result.value_delivered must be boolean")
@@ -670,6 +770,8 @@ def validate_result(
                 errors.append(f"result.artifacts[{index}] is missing: {path}")
             elif not _hash_matches(item.get("sha256"), sha256_path(artifact_path)):
                 errors.append(f"result.artifacts[{index}] hash does not match file bytes")
+        else:
+            errors.append(f"result.artifacts[{index}].path must be a string")
         if not _non_empty(item.get("kind")):
             errors.append(f"result.artifacts[{index}].kind must be non-empty")
 
@@ -679,6 +781,33 @@ def validate_result(
     errors.extend(evidence_errors)
     errors.extend(_list_of_strings(result["non_blocking_findings"], "result.non_blocking_findings"))
     errors.extend(_list_of_strings(result["remaining"], "result.remaining"))
+    if result["status"] == "completed":
+        passed = _acceptance_ids_with(result["evidence"], "pass")
+        for acceptance_id in sorted(_acceptance_ids(brief) - passed):
+            errors.append(
+                f"completed result needs pass evidence for acceptance {acceptance_id}"
+            )
+        failed = _acceptance_ids_with(result["evidence"], "fail")
+        for acceptance_id in sorted(passed & failed):
+            errors.append(
+                "completed result has both pass and fail evidence for acceptance "
+                f"{acceptance_id}"
+            )
+        if result["remaining"]:
+            errors.append("completed result must have an empty result.remaining")
+        expected_output = brief.get("expected_output")
+        output_path = (
+            expected_output.get("path") if isinstance(expected_output, Mapping) else None
+        )
+        if isinstance(output_path, str) and not any(
+            _scope_allows(path, [output_path]) for path in seen_paths
+        ):
+            errors.append(
+                "completed result must list brief.expected_output.path in "
+                f"result.artifacts: {output_path}"
+            )
+    if result["status"] == "partial" and not result["remaining"]:
+        errors.append("partial result must list each gap in result.remaining")
 
     signature = _normal_hash(result["progress_signature"], "result.progress_signature")
     if signature is None:
@@ -695,10 +824,23 @@ def validate_result(
             errors.append("result.retry.reason must be non-empty")
         if retry.get("required_new_input") is not None and not _non_empty(retry.get("required_new_input")):
             errors.append("result.retry.required_new_input must be null or non-empty")
-        if retry.get("recommended") and result.get("status") in {"completed", "blocked", "stalled", "invalid_input"}:
+        if retry.get("recommended") and _one_of(
+            result["status"], {"completed", "blocked", "stalled", "invalid_input"}
+        ):
             errors.append("result.retry cannot reopen a terminal status")
-        if retry.get("recommended") and result.get("non_blocking_findings"):
-            errors.append("Minor or cosmetic non-blocking findings cannot reopen retry")
+        if retry.get("recommended") and retry.get("required_new_input") is None:
+            errors.append("result.retry.recommended needs a concrete required_new_input")
+            if result.get("non_blocking_findings"):
+                errors.append("Minor or cosmetic non-blocking findings cannot reopen retry")
+        if (
+            _one_of(result["status"], {"blocked", "invalid_input"})
+            and not result["remaining"]
+            and retry.get("required_new_input") is None
+        ):
+            errors.append(
+                f"{result['status']} result must name what is missing in "
+                "result.remaining or result.retry.required_new_input"
+            )
 
     budgets_used = result["budgets_used"]
     if not isinstance(budgets_used, Mapping):
@@ -746,6 +888,7 @@ def validate_lifecycle_record(
     if errors:
         return errors
     errors.extend(validate_brief(brief, repo_root=root))
+    errors.extend(_brief_bytes_errors(brief, brief_bytes))
 
     if record["schema_version"] != 1 or not _is_int(record["schema_version"]):
         errors.append("lifecycle_record.schema_version must be integer 1")
@@ -762,8 +905,7 @@ def validate_lifecycle_record(
     lifecycle = record["lifecycle"]
     errors.extend(_field_errors(lifecycle, LIFECYCLE_FIELDS, "lifecycle_record.lifecycle"))
     if isinstance(lifecycle, Mapping):
-        event = lifecycle.get("event")
-        if event not in LIFECYCLE_EVENTS:
+        if not _one_of(lifecycle.get("event"), LIFECYCLE_EVENTS):
             errors.append("lifecycle_record.lifecycle.event is invalid")
         if lifecycle.get("source") != "caller":
             errors.append("lifecycle_record.lifecycle.source must be caller")
@@ -776,11 +918,13 @@ def validate_lifecycle_record(
     errors.extend(_field_errors(terminal, TERMINAL_FIELDS, "lifecycle_record.terminal"))
     if isinstance(terminal, Mapping):
         state = terminal.get("state")
-        if state not in LIFECYCLE_TERMINAL_STATES:
+        if not _one_of(state, LIFECYCLE_TERMINAL_STATES):
             errors.append("lifecycle_record.terminal.state is invalid")
         if terminal.get("output") is not None:
             errors.append("lifecycle_record.terminal.output must be null")
-        if isinstance(lifecycle, Mapping) and lifecycle.get("event") in LIFECYCLE_EVENTS:
+        if isinstance(lifecycle, Mapping) and _one_of(
+            lifecycle.get("event"), LIFECYCLE_EVENTS
+        ):
             expected_state = "unavailable" if lifecycle["event"] == "unavailable" else "stalled"
             if state != expected_state:
                 errors.append("lifecycle_record.terminal.state does not match event")
@@ -797,13 +941,18 @@ def _receipt_attestation_errors(value: object, label: str) -> list[str]:
     if errors:
         return errors
     assert isinstance(value, Mapping)
-    if value["state"] not in ATTESTATION_STATES:
+    if not _one_of(value["state"], ATTESTATION_STATES):
         errors.append(f"{label}.state is invalid")
     if not _non_empty(value["source"]):
         errors.append(f"{label}.source must be non-empty")
     if not _non_empty(value["evidence_ref"]):
         errors.append(f"{label}.evidence_ref must be non-empty")
     return errors
+
+
+def _attestation_value(attestations: object, name: str, field: str) -> object:
+    item = attestations.get(name) if isinstance(attestations, Mapping) else None
+    return item.get(field) if isinstance(item, Mapping) else None
 
 
 def validate_receipt(
@@ -825,6 +974,8 @@ def validate_receipt(
     if errors:
         return errors
     errors.extend(validate_brief(brief, repo_root=root))
+    if errors:
+        return errors
 
     bound_result_path = result_path if result_path is not None else brief.get("result_path")
     bound_result_path_text = (
@@ -929,6 +1080,8 @@ def validate_receipt(
             sha256_bytes(raw_worker_bytes) if raw_worker_bytes is not None else raw_worker["sha256"],
         ):
             errors.append("receipt.raw_worker.sha256 does not match raw worker bytes")
+        if raw_worker_bytes is not None:
+            errors.extend(_payload_binding_errors(result, raw_worker_bytes))
         raw_ref = raw_worker["ref"]
         if raw_ref is not None:
             errors.extend(_relative_path(raw_ref, "receipt.raw_worker.ref", root))
@@ -939,18 +1092,33 @@ def validate_receipt(
         for name in ATTESTATION_NAMES:
             if name in attestations:
                 errors.extend(_receipt_attestation_errors(attestations[name], f"receipt.attestations.{name}"))
+        budget_ref = _attestation_value(attestations, "budget_accounting", "evidence_ref")
+        if (
+            isinstance(budget_ref, str)
+            and budget_ref.startswith(BUDGET_REF_PREFIX)
+            and budget_ref != budget_evidence_ref(result.get("budgets_used"))
+        ):
+            errors.append("result.budgets_used does not match the composed receipt")
 
     caller_decision = receipt["caller_decision"]
     errors.extend(_field_errors(caller_decision, CALLER_DECISION_FIELDS, "receipt.caller_decision"))
     if isinstance(caller_decision, Mapping) and not _field_errors(
         caller_decision, CALLER_DECISION_FIELDS, "receipt.caller_decision"
     ):
-        if caller_decision["decision"] not in CALLER_DECISIONS:
+        if not _one_of(caller_decision["decision"], CALLER_DECISIONS):
             errors.append("receipt.caller_decision.decision is invalid")
         if not _non_empty(caller_decision["source"]):
             errors.append("receipt.caller_decision.source must be non-empty")
         if not _non_empty(caller_decision["evidence_ref"]):
             errors.append("receipt.caller_decision.evidence_ref must be non-empty")
+        if caller_decision["decision"] == "accepted" and (
+            _attestation_value(attestations, "caller_acceptance", "state") != "verified"
+            or _attestation_value(attestations, "caller_acceptance", "source") != "caller"
+        ):
+            errors.append(
+                "receipt.caller_decision accepted requires the caller_acceptance "
+                "attestation to be verified with source caller"
+            )
 
     if not _is_bool(receipt["value_verified"]):
         errors.append("receipt.value_verified must be boolean")
@@ -1112,6 +1280,20 @@ def _load_json(path: Path) -> object:
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicates)
 
 
+def _load_object(path: Path) -> dict[str, object]:
+    try:
+        value = _load_json(path)
+        # Reject NaN and lone surrogates here: no protocol hash can encode them.
+        canonical_json(value)
+    except OSError as exc:
+        raise ContractError((f"{path}: cannot read file: {exc.strerror}",)) from exc
+    except ValueError as exc:
+        raise ContractError((f"{path}: invalid JSON: {exc}",)) from exc
+    if not isinstance(value, dict):
+        raise ContractError((f"{path}: must contain one JSON object",))
+    return value
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Validate internal-subagent-contract v1 payloads.")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -1122,33 +1304,129 @@ def _parser() -> argparse.ArgumentParser:
     result.add_argument("path", type=Path)
     result.add_argument("brief", type=Path)
     result.add_argument("--repo-root", type=Path, default=Path.cwd())
+    worker = subparsers.add_parser(
+        "worker-payload",
+        help="Check that a raw worker semantic payload composes into a valid WorkerResult.",
+    )
+    worker.add_argument("path", type=Path)
+    worker.add_argument("brief", type=Path)
+    worker.add_argument("--repo-root", type=Path, default=Path.cwd())
+    compose = subparsers.add_parser(
+        "compose",
+        help="Compose and persist the WorkerResult and VerificationReceipt.",
+    )
+    compose.add_argument("path", type=Path)
+    compose.add_argument("brief", type=Path)
+    compose.add_argument("--observed-command", help="Validation command the caller ran.")
+    compose.add_argument("--observed-outcome", choices=("pass", "fail"))
+    compose.add_argument("--observed-ref", help="Where the observed output is recorded.")
+    compose.add_argument("--repo-root", type=Path, default=Path.cwd())
+    receipt = subparsers.add_parser(
+        "receipt",
+        help="Validate a VerificationReceipt against its result, payload, and brief.",
+    )
+    receipt.add_argument("path", type=Path)
+    receipt.add_argument("result", type=Path)
+    receipt.add_argument("payload", type=Path)
+    receipt.add_argument("brief", type=Path)
+    receipt.add_argument("--repo-root", type=Path, default=Path.cwd())
+    lifecycle = subparsers.add_parser(
+        "lifecycle", help="Persist a LifecycleRecord when no worker payload exists."
+    )
+    lifecycle.add_argument("brief", type=Path)
+    lifecycle.add_argument("--event", choices=sorted(LIFECYCLE_EVENTS), required=True)
+    lifecycle.add_argument("--reason", required=True)
+    lifecycle.add_argument("--evidence-ref")
+    lifecycle.add_argument("--repo-root", type=Path, default=Path.cwd())
     progress = subparsers.add_parser("progress-signature", help="Print a result progress signature.")
     progress.add_argument("path", type=Path)
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
+def _run(args: argparse.Namespace, adapter: Any) -> list[str]:
+    """Run one command, print its output, and return validation errors."""
+
+    if args.command == "progress-signature":
+        print(compute_progress_signature(_load_object(args.path)))
+        return []
+
+    root = args.repo_root
     if args.command == "brief":
-        errors = validate_brief(_load_json(args.path), repo_root=args.repo_root)  # type: ignore[arg-type]
+        errors = validate_brief(_load_object(args.path), repo_root=root)
+    elif args.command == "lifecycle":
+        brief = _load_object(args.brief)
+        brief_bytes = args.brief.read_bytes()
+        record = adapter.compose_lifecycle_record(
+            brief,
+            repo_root=root,
+            brief_bytes=brief_bytes,
+            event=args.event,
+            reason=args.reason,
+            evidence_ref=args.evidence_ref,
+        )
+        print(
+            adapter.persist_lifecycle_record(
+                record, brief, repo_root=root, brief_bytes=brief_bytes
+            )
+        )
+        return []
+    elif args.command == "receipt":
+        _load_object(args.payload)
+        errors = validate_receipt(
+            _load_object(args.path),
+            _load_object(args.brief),
+            _load_object(args.result),
+            repo_root=root,
+            brief_bytes=args.brief.read_bytes(),
+            raw_worker_bytes=args.payload.read_bytes(),
+        )
     elif args.command == "result":
-        result = _load_json(args.path)
-        brief = _load_json(args.brief)
         errors = validate_result(
-            result,  # type: ignore[arg-type]
-            brief,  # type: ignore[arg-type]
-            repo_root=args.repo_root,
+            _load_object(args.path),
+            _load_object(args.brief),
+            repo_root=root,
             brief_bytes=args.brief.read_bytes(),
         )
     else:
-        print(compute_progress_signature(_load_json(args.path)))  # type: ignore[arg-type]
-        return 0
-    if errors:
-        for error in errors:
-            print(error)
-        return 1
-    print("valid")
-    return 0
+        payload = _load_object(args.path)
+        brief = _load_object(args.brief)
+        observation = None
+        if args.command == "compose" and args.observed_outcome is not None:
+            observation = adapter.RuntimeObservation(
+                validation_observed=True,
+                command=args.observed_command,
+                outcome=args.observed_outcome,
+                evidence_ref=args.observed_ref,
+            )
+        result, receipt = adapter.compose_handoff(
+            payload,
+            brief,
+            repo_root=root,
+            brief_bytes=args.brief.read_bytes(),
+            raw_worker_bytes=args.path.read_bytes(),
+            observation=observation,
+        )
+        if args.command == "compose":
+            for path in adapter.persist_handoff(result, receipt, brief, repo_root=root):
+                print(path)
+            return []
+        errors = []
+    if not errors:
+        print("valid")
+    return errors
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    # Lazy import: runtime_evidence imports this module.
+    import runtime_evidence as adapter
+
+    try:
+        errors = _run(_parser().parse_args(argv), adapter)
+    except (ContractError, adapter.AdapterError) as exc:
+        errors = list(exc.errors)
+    for error in errors:
+        print(error)
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":

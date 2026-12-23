@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "delegation_id": "delegation-read-retry-limit",
+  "mode": "read",
+  "objective": "State how the client behaves after repeated failed calls.",
+  "value_gate": {
+    "autonomous": true,
+    "verifiable": true,
+    "leverage": "The worker checks the behavior while the caller edits another module."
+  },
+  "evidence": [
+    {
+      "ref": "fact:client.py retries a failed call 3 times, then returns the last error.",
+      "purpose": "The behavior to summarize."
+    }
+  ],
+  "constraints": [
+    "Use only the supplied fact.",
+    "Do not invoke another agent or infer missing authority."
+  ],
+  "write_scope": [],
+  "expected_output": {
+    "kind": "analysis",
+    "path": null,
+    "format": "text"
+  },
+  "acceptance": [
+    {
+      "id": "A1",
+      "observable": "The summary states the retry limit and the final outcome."
+    }
+  ],
+  "validation": [
+    {
+      "id": "V1",
+      "owner": "worker",
+      "command": "python3 -m pytest -q tests/test_client_retry.py",
+      "pass_signal": "exit-code-0"
+    }
+  ],
+  "budgets": {
+    "attempts": 2,
+    "context_refills": 1
+  },
+  "result_path": "tmp/.handoff/read-retry-limit.result.json",
+  "cache": {
+    "prefix_version": "internal-subagent-contract/v1",
+    "key_class": "worker-role"
+  }
+}

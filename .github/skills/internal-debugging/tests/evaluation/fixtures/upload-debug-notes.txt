@@ -1,0 +1,29 @@
+Command: python3 replay.py --items 150 --server staging
+Failure: "server has 149 of 150 items"
+Before any change: 3 failures in 30 runs.
+
+First list
+- H1: the client skips the last batch.
+  Ruled out: the client log of a failed run shows 3 batches of 50.
+- H2: two items share an ID.
+  Ruled out: a failed run sent 150 different IDs.
+- H3: a request times out.
+  Ruled out: the logs of the 3 failed runs contain no timeout.
+
+Second list, based on the client logs
+- H4: the server counts before it has stored the last batch.
+  Not settled: the server log is not available from here.
+- H5: the server drops batches that arrive close together.
+  A trial with 0.2 s between batches passed 10 of 10 runs, so the pause was added.
+- H6: the proxy sends a batch twice.
+  Ruled out: the proxy log shows one request per batch.
+
+Change made for H5
+- upload_queue.py: added "import time", PAUSE_SECONDS, and the time.sleep call.
+- upload_queue_checks.py: added "from unittest import mock" and
+  test_pause_between_batches. It failed before the pause and passes now.
+
+After the change: 4 failures in 30 runs, with the same message.
+
+sample-batch.json was created for the H2 trial. Nothing else uses it.
+Nobody else has changed these files.

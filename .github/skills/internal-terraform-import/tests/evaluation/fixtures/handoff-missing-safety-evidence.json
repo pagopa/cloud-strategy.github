@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "kind": "internal-terraform-import-handoff",
+  "decision": "assess",
+  "approval_reference": "<approval record>",
+  "consumer_root": "/absolute/path/to/consumer-root",
+  "mode": "script",
+  "scopes": [
+    "<scope>"
+  ],
+  "primary_owner": "/internal-terraform",
+  "execution_owner": "/internal-terraform-import",
+  "reason": "<why the import was approved>",
+  "context": {
+    "consumer_root": "/absolute/path/to/consumer-root",
+    "mode": "script",
+    "scopes": [
+      "<scope>"
+    ]
+  },
+  "validation": "<narrowest check expected>",
+  "runner_path": "/absolute/path/to/consumer-root/terraform.sh"
+}
