@@ -75,6 +75,10 @@ jobs:
           printf '%s  %s\n' "${ACTIONLINT_SHA256}" "${archive}" | sha256sum --check --strict -
           mkdir -p "${RUNNER_TEMP}/bin"
           tar -xzf "${archive}" -C "${RUNNER_TEMP}/bin" actionlint
+
+      - name: 🧰 Expose actionlint
+        if: ${{ matrix.leaf == 'actionlint' }}
+        run: |
           printf '%s\n' "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
 
       - name: 🧰 Install ShellCheck
@@ -360,7 +364,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - name: 📋 Summarize validation jobs
+      - name: 📋 Write validation summary
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
@@ -373,6 +377,17 @@ jobs:
           lines += [f"| {job} | `{data['result']}` |" for job, data in needs.items()]
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write("\n".join(lines) + "\n")
+          PY
+
+      - name: 🚫 Fail on incomplete validation
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+
+          needs = json.loads(os.environ["NEEDS_JSON"])
           failed = sorted(job for job, data in needs.items() if data["result"] != "success")
           if failed:
               raise SystemExit(f"Code analysis failed or incomplete: {', '.join(failed)}")

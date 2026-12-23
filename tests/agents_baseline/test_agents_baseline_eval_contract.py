@@ -102,9 +102,7 @@ def test_pack_rejects_stale_agents_heading_source(pack: dict, tmp_path: Path) ->
     )
 
 
-def test_pack_accepts_current_agents_heading_source(
-    pack: dict, tmp_path: Path
-) -> None:
+def test_pack_accepts_current_agents_heading_source(pack: dict, tmp_path: Path) -> None:
     broken = copy.deepcopy(pack)
     for requirement in broken["requirements"]:
         requirement["source"] = "external: design input"
@@ -115,9 +113,7 @@ def test_pack_accepts_current_agents_heading_source(
     assert scorer.validate_pack(broken, subject) == []
 
 
-def test_pack_rejects_missing_agents_heading_source(
-    pack: dict, tmp_path: Path
-) -> None:
+def test_pack_rejects_missing_agents_heading_source(pack: dict, tmp_path: Path) -> None:
     broken = copy.deepcopy(pack)
     for requirement in broken["requirements"]:
         requirement["source"] = "external: design input"
@@ -147,9 +143,7 @@ def test_pack_rejects_malformed_agents_heading_source(
     )
 
 
-def test_pack_ignores_fenced_agents_heading_source(
-    pack: dict, tmp_path: Path
-) -> None:
+def test_pack_ignores_fenced_agents_heading_source(pack: dict, tmp_path: Path) -> None:
     broken = copy.deepcopy(pack)
     for requirement in broken["requirements"]:
         requirement["source"] = "external: design input"
@@ -170,7 +164,9 @@ def test_pack_ignores_fenced_agents_heading_source(
     "source",
     ["external: comparative design note", "INTERNAL_CONTRACT.md Change Rule"],
 )
-def test_pack_accepts_non_agents_sources(pack: dict, tmp_path: Path, source: str) -> None:
+def test_pack_accepts_non_agents_sources(
+    pack: dict, tmp_path: Path, source: str
+) -> None:
     broken = copy.deepcopy(pack)
     for requirement in broken["requirements"]:
         requirement["source"] = source

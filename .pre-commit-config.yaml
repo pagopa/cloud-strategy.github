@@ -106,13 +106,15 @@ repos:
     rev: d61ded22bf9aa0f757303ebcbb0d6d71c4b54015 # pre-commit-terraform v1.105.0; source https://github.com/antonbabenko/pre-commit-terraform/releases/tag/v1.105.0
     hooks:
       - id: terraform_fmt # Enforce canonical Terraform formatting.
+        exclude: '(^|/)(test|tests)(/[^/]+)*/(fixture|fixtures)/'
       - id: terraform_docs # Generate and update Terraform documentation in README.md.
+        exclude: '(^|/)(test|tests)(/[^/]+)*/(fixture|fixtures)/'
         args:
           - --hook-config=--add-to-existing-file=true
           - --hook-config=--create-file-if-not-exist=true
           - --args=--sort-by=required
       - id: terraform_validate # Validate Terraform configuration without remote backends.
-        exclude: '^\.github/skills/internal-tf/tests/evaluation/fixtures/'
+        exclude: '(^|/)(test|tests)(/[^/]+)*/(fixture|fixtures)/'
         verbose: true
         args:
           # Keep logs deterministic and readable when validate fails in CI.
@@ -124,7 +126,7 @@ repos:
           # only when it needs structured retry/error matching.
           - --args=-no-color
       - id: terraform_tflint # Lint Terraform code against provider and best-practice rules.
-        exclude: '^\.github/skills/internal-tf/tests/evaluation/fixtures/'
+        exclude: '(^|/)(test|tests)(/[^/]+)*/(fixture|fixtures)/'
       # Keep this hook commented to avoid slowing normal pre-commit runs.
       # Treat the platform list below as the canonical `.terraform.lock.hcl` matrix.
       # - id: terraform_providers_lock # Regenerate provider lock files for supported platforms.

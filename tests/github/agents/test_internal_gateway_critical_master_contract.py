@@ -15,10 +15,22 @@ COPILOT_PATH = REPO_ROOT / ".github/agents/internal-gateway-critical-master.agen
 OPENCODE_PATH = REPO_ROOT / ".opencode/agents/internal-gateway-critical-master.md"
 CORE_SKILL_ENTRY = "- `internal-gateway-critical-master`"
 SKILL_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/SKILL.md"
-CALLER_ADAPTER_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/references/caller-adapter.md"
-BLOCKER_DIAGRAM_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/references/blocker-diagram.md"
-REPORT_FORMATS_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/references/report-formats.md"
-EVAL_PACK_PATH = REPO_ROOT / ".github/skills/internal-gateway-critical-master/tests/evaluation/evals.json"
+CALLER_ADAPTER_PATH = (
+    REPO_ROOT
+    / ".github/skills/internal-gateway-critical-master/references/caller-adapter.md"
+)
+BLOCKER_DIAGRAM_PATH = (
+    REPO_ROOT
+    / ".github/skills/internal-gateway-critical-master/references/blocker-diagram.md"
+)
+REPORT_FORMATS_PATH = (
+    REPO_ROOT
+    / ".github/skills/internal-gateway-critical-master/references/report-formats.md"
+)
+EVAL_PACK_PATH = (
+    REPO_ROOT
+    / ".github/skills/internal-gateway-critical-master/tests/evaluation/evals.json"
+)
 
 
 def _parse_frontmatter(path: Path) -> tuple[dict, str]:
@@ -110,7 +122,11 @@ def test_internal_gateway_critical_master_redesign_contract() -> None:
         "C-REGULATED-DOMAIN",
     }
     assert required_ids <= case_ids
-    assert not case_ids & {"C-CALLER-IDEA-ADAPTER", "C-CONTRIBUTOR-MODE", "C-COMPETING-OWNER"}
+    assert not case_ids & {
+        "C-CALLER-IDEA-ADAPTER",
+        "C-CONTRIBUTOR-MODE",
+        "C-COMPETING-OWNER",
+    }
 
     serialized = json.dumps(pack)
     assert "references/report-formats.md" not in serialized
