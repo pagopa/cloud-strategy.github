@@ -54,7 +54,9 @@ than the work it protects.
   required before the next step.
 - Keep every 🛑 finding separate. Keep every finding that must be addressed
   before the next step or needs an explicit disposition under the caller's
-  gate. Exceed the finding target if needed; do not change depth.
+  gate. The caller is the user or workflow that asked for the critique; a
+  disposition is its explicit decision on one finding. Exceed the finding
+  target if needed; do not change depth.
 - Fill remaining slots with 🚧 findings, then 💹 findings. Omit only findings
   that can wait and need no disposition. Count them in one line:
   "N more points omitted".
@@ -66,6 +68,10 @@ than the work it protects.
 Start from the current request and supplied material, within the reading limit
 of the chosen depth. Continue with partial context; do not interview first.
 
+- Use `failure-no-context` only when no analyzable subject or evidence exists.
+  Then skip the remaining steps and emit only a title, the verdict line, and one
+  request for a subject or evidence. Its label is No context (Italian: Nessun
+  contesto).
 - Extract the goal, proposal, key claims, constraints, success criteria,
   anti-scope, stakeholders, and dependencies.
 - Identify the artifact, its phase (such as scope, design, specification,
@@ -86,8 +92,8 @@ of the chosen depth. Continue with partial context; do not interview first.
   during the analysis.
 - Treat weak claims as hypotheses, not facts.
 - Recommend the smallest change that keeps the intended value.
-- Treat a mitigation as a condition to continue, not as a silent rescue of a
-  weak proposal.
+- Treat a mitigation as a condition to continue. Do not use it to hide that the
+  proposal is weak.
 - Lead with the strongest objection.
 - Never pad the report with trivial findings.
 
@@ -173,9 +179,6 @@ Choose the first verdict that applies:
 - **Solid gate:** test a controlling-premise reversal and the strongest
   plausible failure. Cite what cleared them for this phase. Missing decisive
   evidence for the current step prevents `solid`.
-- Use `failure-no-context` only when no analyzable subject or evidence exists.
-  Then emit only a title, the verdict line, and one request for a subject or
-  evidence.
 
 **Complete when:** one verdict is chosen with its reason.
 
@@ -183,10 +186,16 @@ Choose the first verdict that applies:
 
 Write in the chat language. Use short sentences and plain words.
 
+If the report has at least one 🛑, read
+[`references/blocker-diagram.md`](references/blocker-diagram.md) before writing
+it. That file has the diagram template and syntax check.
+
 ### Layout
 
 1. **Verdict line:** label, token in parentheses, one-sentence reason, and the
-   decisive finding number if any. Omit the number for `solid`.
+   decisive finding number if any. Omit the number for `solid`. For example:
+   **Fix** (`revise`): the archive job deletes files the audit still needs. See
+   finding 1.
 2. **Context:** one line when it helps explain the judgment: subject, phase,
    and the sources or constraints tested. Include any assumption about the
    next step that changes the verdict. State depth and reason in one line.
@@ -196,8 +205,8 @@ Write in the chat language. Use short sentences and plain words.
    and separate reasoning summaries that repeat findings. Do not repeat
    recommendations at the end.
 
-Number findings once across all groups. Combine issues only when they share
-cause and remedy.
+Number findings once across all groups. Never combine a 🛑 with another finding.
+Combine 🚧 or 💹 issues only when they share cause and remedy. When you name a group in words, use its label:
 
 | Group | English | Italian |
 | --- | --- | --- |
@@ -210,7 +219,7 @@ cause and remedy.
 
 **1. [Group icon] [Specific title]**
 
-In one or two sentences, give the evidence, confidence, and consequence, with
+In one or two sentences, give the evidence, evidence level, and consequence, with
 the source next to the claim it supports. For a 🛑, say what would disprove it.
 
 ➡️ **Suggestion:** Start with a concrete verb. Name the action and any
@@ -227,10 +236,8 @@ condition on this line. In Italian use `➡️ **Suggerimento:**`.
 
 ### Blocker diagram
 
-Every 🛑 finding has exactly one Mermaid diagram. Load
-[`references/blocker-diagram.md`](references/blocker-diagram.md) for the
-template and syntax check when the report has at least one 🛑. No other
-diagram is needed in the report.
+Every 🛑 finding has exactly one Mermaid diagram, built from the reference
+template. No other diagram is needed in the report.
 
 ## Reassessment
 

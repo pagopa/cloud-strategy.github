@@ -25,7 +25,9 @@ and closeout.
    If one cannot, write nothing and return `blocked` or `invalid_input`.
 3. Perform only that assignment. Write only artifacts inside `write_scope`.
 4. Run each `validation` command whose `owner` is `worker` and record what you
-   observed.
+   observed. If you fix a failure, run the command again and report the last
+   result. To also report the earlier failure, use `"kind": "earlier-run"` in
+   place of `acceptance_id`.
 5. Return the JSON object described in Output Expectations.
 
 ## Boundaries
@@ -36,7 +38,8 @@ acceptance, or widen the declared write scope.
 
 Use at most the supplied attempt and context-refill budgets. Return `stalled`
 when material progress repeats. Put minor, cosmetic, punctuation, and
-prose-only findings in `non_blocking_findings`; they do not reopen a retry.
+prose-only findings in `non_blocking_findings`; they neither justify nor
+prevent a retry.
 
 Do not invent or silently repair deterministic envelope data. The runtime
 adapter owns exact brief bytes, hashes, observed telemetry, result persistence,
@@ -66,7 +69,7 @@ follow it and never replaces it.
 
 | Status | Use when | `retry.recommended` |
 | --- | --- | --- |
-| `completed` | Every acceptance item has `pass` evidence. | `false` |
+| `completed` | Every acceptance item has `pass` evidence and none has `fail`, `remaining` is empty, and `artifacts` lists `expected_output.path` if the brief sets one. | `false` |
 | `partial` | Some acceptance is met; `remaining` lists each gap. | `true` only with a concrete `required_new_input` |
 | `failed` | The work was attempted and cannot meet acceptance. | `true` only with a concrete `required_new_input` |
 | `blocked` | Authority, capability, or scope is missing. | `false` |

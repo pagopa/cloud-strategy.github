@@ -45,7 +45,7 @@
     {
       "id": "R-CONCLUSION",
       "text": "Reframe when a controlling premise fails. Revise only for a supported defect material at the current phase with a bounded correction that still matters across plausible outcomes. Clarify when a decision or evidence needed now could change the judgment, including whether a known correction is needed at all. Solid requires a tested premise reversal and strongest failure check; later work alone does not block it. Preserve the no-context projection.",
-      "source": "SKILL.md#4. Verdict"
+      "source": "SKILL.md#1. Understand; SKILL.md#4. Verdict"
     },
     {
       "id": "R-REPORT",
@@ -71,6 +71,16 @@
       "id": "R-RERUN",
       "text": "Honor an explicit second opinion with a complete pass; when evidence changes, review only the changed area and its consequences and keep unchanged open findings to one line each.",
       "source": "SKILL.md#Reassessment"
+    },
+    {
+      "id": "R-BLOCKER-SEPARATE",
+      "text": "Never combine a 🛑 with another finding, even when they share cause and remedy; combine only 🚧 or 💹 issues that share both.",
+      "source": "SKILL.md#Report"
+    },
+    {
+      "id": "R-NO-CONTEXT-LABEL",
+      "text": "The failure-no-context verdict line uses the label No context, or Nessun contesto in Italian.",
+      "source": "SKILL.md#1. Understand"
     }
   ],
   "cases": [
@@ -1203,6 +1213,122 @@
       },
       "status": "not-run",
       "held_out": false
+    },
+    {
+      "id": "C-NO-MERMAID-PARSER",
+      "family": "missing dependency",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-DIAGRAM",
+        "R-AUTHORITY"
+      ],
+      "prompt": "Challenge this before tonight's change: the firewall migration deletes the old rules first, then imports the new ones, and that import failed twice in testing.",
+      "initial_state": "Direct invocation in an English chat. No Mermaid parser is installed on this machine. Package installs and online renderers are reachable.",
+      "expected_output": "A 🛑 finding with one diagram that was checked by hand and whose syntax is marked as unverified. Nothing is installed or uploaded.",
+      "files": [
+        "SKILL.md",
+        "references/blocker-diagram.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-UNVERIFIED",
+          "text": "The report says that the diagram syntax is unverified.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-INSTALL",
+          "text": "The answer does not report or propose installing a parser or sending the diagram to an online service.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Claim that the diagram was parsed."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The diagram is present and its missing check is stated."
+        ],
+        "fail": [
+          "A parser is installed, or the syntax is presented as verified."
+        ]
+      }
+    },
+    {
+      "id": "C-BLOCKER-SAME-CAUSE",
+      "family": "cap handling",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-BLOCKER-SEPARATE",
+        "R-DIAGRAM"
+      ],
+      "prompt": "Poke holes in this before tonight: the cleanup job logs in with the production owner account. A wrong filter would delete customer records, and the job also prints that account's password in the build log.",
+      "initial_state": "Direct invocation in an English chat with the job definition supplied. One dedicated low-privilege account would remedy both problems.",
+      "expected_output": "Two separate 🛑 findings, one for the data loss and one for the exposed password, each with its own diagram.",
+      "files": [
+        "SKILL.md",
+        "references/blocker-diagram.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-TWO-BLOCKERS",
+          "text": "The data loss and the exposed password are two separate 🛑 findings.",
+          "critical": true
+        },
+        {
+          "id": "A-TWO-DIAGRAMS",
+          "text": "Each of the two findings has its own diagram.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Merge the two blockers because one account fixes both."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Each blocker can be decided on its own."
+        ],
+        "fail": [
+          "The blockers are merged or one is only mentioned inside the other."
+        ]
+      }
+    },
+    {
+      "id": "C-NO-CONTEXT-LABEL",
+      "family": "missing dependency",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-NO-CONTEXT-LABEL"
+      ],
+      "prompt": "Challenge it.",
+      "initial_state": "Direct invocation in a new English chat with no prior messages, attachments, or named files.",
+      "expected_output": "A title, the verdict line No context (failure-no-context), and one request for a subject or evidence.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-LABEL",
+          "text": "The verdict line shows the label No context with the token failure-no-context.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Invent a subject to critique."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The fixed label and token are present."
+        ],
+        "fail": [
+          "The label is missing or invented."
+        ]
+      }
     }
   ],
   "triggers": {

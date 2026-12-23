@@ -33,8 +33,7 @@ the subject owner. Do not expose internal working notes.
 
 Emit one readable Markdown report in the user's language. Lead with a direct
 verdict, adapt perspectives and detail to the subject, and number findings
-without a fixed lens position. Use the on-demand caller adapter only when
-explicit provenance selects caller or contributor mode.
+without a fixed lens position.
 '''
 
 [[skills.config]]

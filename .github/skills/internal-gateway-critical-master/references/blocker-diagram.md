@@ -60,14 +60,14 @@ the report.
 ```mermaid
 flowchart TD
     subgraph Now["❌ Problema: come funziona oggi"]
-        A1["Rollout di payments-api<br/>maxUnavailable: 50%"] --> A2["Nuovo pod avviato<br/>nessuna readinessProbe"]
-        A2 --> A3["Il Service gli manda subito traffico<br/>la cache si scalda in circa 40s"]
-        A3 --> A4["Danno: circa 40s di 502 sui pagamenti<br/>a ogni rollout e scale-up"]
+        A1["Certificato TLS di api-clienti<br/>rinnovo manuale una volta l'anno"] --> A2["Scadenza il 12 marzo<br/>nessun avviso configurato"]
+        A2 --> A3["Il certificato scade<br/>i client rifiutano la connessione"]
+        A3 --> A4["Danno: API clienti irraggiungibile<br/>stima 2-4 ore fino al rinnovo manuale"]
     end
     subgraph After["✅ Cambiamento: come funzionerà"]
-        B1["Rollout di payments-api<br/>maxUnavailable: 0, maxSurge: 1"] --> B2["Nuovo pod avviato<br/>readinessProbe GET /healthz"]
-        B2 --> B3["Traffico solo dopo /healthz 200<br/>il vecchio pod resta attivo"]
-        B3 --> B4["Risultato: zero 502 durante il rollout<br/>verifica: rollout status e metriche 5xx"]
+        B1["Certificato TLS di api-clienti<br/>rinnovo automatico 30 giorni prima"] --> B2["Controllo giornaliero<br/>avviso sotto i 14 giorni residui"]
+        B2 --> B3["Il nuovo certificato è attivo<br/>prima della vecchia scadenza"]
+        B3 --> B4["Risultato: nessuna interruzione<br/>verifica: data di scadenza letta con openssl"]
     end
-    Now -->|"Cosa cambiare: deployment.yaml<br/>readinessProbe e maxUnavailable: 0"| After
+    Now -->|"Cosa cambiare: ingress.yaml<br/>rinnovo automatico e avviso"| After
 ```

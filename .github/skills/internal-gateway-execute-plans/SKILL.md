@@ -5,104 +5,159 @@ description: Use when the user invokes execution of an identified retained imple
 
 # Internal Gateway Execute Plans
 
-This gateway wraps `/mattpocock-implement` for continuous execution of an
-identified retained plan. The user's invocation authorizes its declared tasks;
-the gateway owns scope, progress, checks, and one final execution review.
+Execute one identified retained plan continuously through `/mattpocock-implement`.
+The user's invocation authorizes its declared tasks. This gateway owns scope,
+progress, checks, and one final execution review.
 
 ## When to use
 
-- The user invokes execute plans for a plan identified by explicit path or
-  unambiguous active conversation context.
+- The user asks to execute a plan identified by explicit path or unambiguous
+  active conversation context.
 - The user resumes that plan or its explicitly selected subset, preserving the
   current source and stable task contracts.
 
-Route an unclear idea to `/internal-gateway-idea` and a missing plan to
-`/internal-gateway-writing-plans`. Legacy `## Execution Manifest` plans and
-historical run files remain read-only; route explicit re-authoring to the writer.
-They do not grant current authority or block a normal resume of a current plan.
+## When not to use
 
-## Approval and task contract
+- Unclear idea: route to `/internal-gateway-idea`.
+- Missing plan: route to `/internal-gateway-writing-plans`.
+- Legacy `## Execution Manifest` plan or historical run file: keep it read-only.
+  It grants no current authority and does not block a normal resume of a current
+  plan. Route explicit re-authoring to `/internal-gateway-writing-plans`.
 
-Select the explicit path or active plan. Ask which plan only when selection is
-ambiguous; never choose the latest file merely by timestamp. The user's
-invocation is approval of every declared task unless they limited the subset.
-Do not ask for another plan approval or confirmation after each task. A writer
-result, readiness flag, or internal skill call is not a user invocation.
-An explicit natural-language execution request is sufficient when the plan is
-unambiguous. A skill mention is not required; a vague acknowledgement is not
-an execution request.
+## Rules for every run
 
-Verify source coherence and consume the plan's stable task IDs, criteria,
-dependencies, checks, writable paths, and explicitly selected human gates.
-Unresolved required references block affected tasks. Material source or contract
-changes need reevaluation and reapproval, not reconstruction from the spec.
-Checkbox and concise verification/blocker changes in `Progress` are state, not
-contract drift, and do not invalidate approval.
+- **Write perimeter:** each task's declared writable paths are its perimeter.
+  `Files likely touched` is not authority.
+- **Progress exception:** in the selected plan's `Progress` section, update only
+  checklist state and concise execution or blocker evidence, including the
+  starting state from step 3. Do not change requirements or scope there.
+- **Scratch:** apart from the retained plan in `tmp/.plans/`, use `tmp/` only for
+  disposable scratch. It does not authorize plan targets outside the declared
+  writable paths.
+- **User work and Git:** preserve user changes. Never stash, overwrite user work,
+  stage, commit, create a branch, or create a worktree.
+- **Separate authority:** new targets outside the approved plan and separate
+  provider or destructive actions need their own authority.
+- **Stop** on conflicts, unsafe or out-of-scope work, and material contract
+  changes.
+- **Direct evidence:** when correctness depends on file content, read the file, not
+  a subagent's summary. You, the parent, must verify every factual claim a
+  subagent returns, including file content, counts, and pass/fail, before
+  recording it as evidence.
+- **Counts:** take derived counts, including file and test-case totals, from
+  commands run in this session, and record each command. Never write them from
+  memory.
 
-Each task's declared writable paths are its perimeter, with one limited
-exception: update only checklist state and concise execution or blocker
-evidence in the selected plan's `Progress` section. Do not change requirements
-or scope there. If execution discovers a scope-changing decision, record the
-pending decision or blocker in `Progress` before the next task starts and stop
-affected tasks until reapproval when writable paths, acceptance criteria,
-dependencies, or checks change. `Files likely touched` is not authority.
-Preserve user changes and stop on conflicts or out-of-scope writes. Never
-stash, overwrite user work, stage, commit, create a branch, or create a
-worktree. New targets outside the approved plan and separate provider or
-destructive actions need their own authority. Use `tmp/` only for disposable
-scratch; it does not authorize plan targets outside the plan's declared
-writable paths.
+## Workflow
 
-## Implementer handoff
+### 1. Select the plan and confirm authority
 
-Pass the identified plan and full authorized task set to
-`/mattpocock-implement`. Its commit and per-invocation review instructions are
-subordinate to this gateway: no Git mutation, no routine per-task full review,
-and one whole-plan review at the end. Keep `/internal-tdd` posture and native
-checks authoritative. Do not replace it with a parallel executor or widen scope.
-If it is not loaded, locate and read its `SKILL.md` in the declared skill roots
-without asking for another mention. A readable file does not prove execution
-capability: report a genuinely missing file or unsupported host capability
-before affected writes; do not substitute another executor.
+- Select the explicit path or active plan. Ask which plan only when selection is
+  ambiguous. Never choose the latest file merely by timestamp.
+- An explicit natural-language execution request is sufficient when the plan is
+  unambiguous, without a skill mention.
+- A vague acknowledgement, such as "looks good", is not an execution request. A
+  writer result, readiness flag, or internal skill call is not a user invocation.
+- The user's invocation approves every declared task unless the user limited the
+  subset. Do not ask for another plan approval or a confirmation after each task.
 
-When correctness depends on file content, read the files directly; do not rely
-on subagent summaries for content. The parent must verify every factual claim
-returned by a subagent, including file content, counts, and pass/fail, before
-recording it as evidence. Derived counts, including file and test-case totals,
-must come from commands run in this session; record each command. Do not write
-counts from memory.
+**Complete when:** one plan and its authorized tasks are identified.
 
-Execute in dependency order. Run each task's required checks and record their
-actual results in `Progress`; count completion only after they pass. Continue
-through automatic checkpoints and repair safe in-scope failures without routine
-permission prompts. A blocker stops affected tasks and their dependents;
-independent authorized tasks may continue. Preserve explicit user gates and stop
-unsafe or out-of-scope work, conflicts, and material contract changes.
+### 2. Check the task contract
 
-Do not add skill evaluation runs or baselines to an approved plan. Report
-optional unavailable evaluations as `not-run`. A failed or unavailable required
-check remains a blocker to whole-plan completion. Structural validation does
-not prove skill behavior. Paid runs require an explicit initial spending limit.
+- Verify that the source is coherent. Use the plan's stable task IDs, criteria,
+  dependencies, checks, writable paths, and explicitly selected human gates.
+- If a required reference is unresolved, block the affected tasks.
+- If the source or a contract changed materially, require reevaluation and
+  reapproval, not reconstruction from the spec.
+- Checkbox and concise verification or blocker changes in `Progress` are state,
+  not contract drift, and do not invalidate approval.
 
-## Review without commits
+**Complete when:** each authorized task is ready or has a named blocker.
 
-Before writes, record HEAD and the initial state of authorized paths. Preserve
-existing user edits with a targeted disposable snapshot when needed; retain it
-on resume. Do not copy secrets or follow symlinks outside write authority.
+### 3. Record the starting state before any write
 
-Give `/internal-review-code` one final review package: plan requirements and
-actual changes from execution start to end, including untracked files, deletions,
-and both rename endpoints. Use HEAD and captured initial file state to separate
-user edits from execution changes; inspect untracked files without staging.
-Override the reviewer's commit-range defaults with this package. Report missing
-attribution evidence honestly. Repair in-scope findings and rerun affected checks.
+1. Record in `Progress` HEAD and the authorized files that are already changed or
+   untracked. Do this first, before you create the copy.
+2. Copy only the files with existing user edits to `tmp/`, and add the path of the
+   copy to `Progress`.
 
-## Simple chat status
+- On resume, use the recorded state and copy. Do not replace them with the current
+  state. Delete the copy when the plan is `CONCLUSO`.
+- Do not copy secrets or follow symlinks outside write authority.
 
-At meaningful changes, show the plan name, emoji, verified completed/total tasks,
-current task, and a short localized state. In Italian use `IN CORSO`,
-`IN VERIFICA`, `NON CONCLUSO`, `BLOCCATO`, or `CONCLUSO`. While final checks or
-review are pending, use `IN VERIFICA`. When blocked or unfinished, name the
-reason, remaining work, and next action. Use `CONCLUSO` only after all required
-tasks, checks, and final review finish. Keep material warnings and evidence gaps
-visible without a separate status store.
+### 4. Hand off to the implementer
+
+Pass the identified plan and the full authorized task set to
+`/mattpocock-implement`. Do not replace it with a parallel executor or widen
+scope. Keep the `/internal-tdd` posture and native checks authoritative.
+
+- If it is not loaded, locate and read its `SKILL.md` in the declared skill roots
+  without asking for another mention.
+- A readable file does not prove execution capability. If the file is missing or
+  the host cannot run it, report that before affected writes. Do not substitute
+  another executor.
+
+Its commit and review instructions are subordinate to this gateway:
+
+| `/mattpocock-implement` asks for | Do this |
+| --- | --- |
+| A commit | No Git mutation |
+| A review per invocation | No routine full review per task; one whole-plan review in step 6 |
+
+### 5. Execute the tasks
+
+- Execute in dependency order. Run each task's required checks and record their
+  actual results in `Progress`. Count a task as complete only after they pass.
+- Continue through automatic checkpoints and repair safe in-scope failures without
+  routine permission prompts. Stop at each human gate the user selected.
+- A blocker stops the affected tasks and their dependents. Independent authorized
+  tasks may continue.
+- If you discover a scope-changing decision, record the pending decision or
+  blocker in `Progress` before the next task starts. If writable paths, acceptance
+  criteria, dependencies, or checks change, stop the affected tasks until
+  reapproval.
+- A failed or unavailable required check blocks whole-plan completion.
+- Do not add skill evaluation runs or baselines to an approved plan. Report
+  optional unavailable evaluations as `not-run`. Structural validation does not
+  prove skill behavior.
+- Paid runs require an explicit initial spending limit.
+
+**Complete when:** every authorized task passed its checks. If a blocker remains,
+do not start step 6. Report the state and say that the completed work is not yet
+reviewed.
+
+### 6. Review the whole plan once
+
+Give `/internal-review-code` one final review package: the plan requirements and
+the actual changes from execution start to end, including untracked files,
+deletions, and both rename endpoints.
+
+- Override the reviewer's commit-range defaults with this package.
+- Use HEAD and the initial state from step 3 to separate user edits from execution
+  changes. Inspect untracked files without staging.
+- Report missing attribution evidence honestly.
+- Repair in-scope findings and rerun the affected checks. After each repair round,
+  recheck only the corrected points; do not repeat the full review.
+- After two repair rounds, stop and report the remaining findings.
+- If the review returns `REVIEW BLOCKED`, stop and report the missing evidence.
+
+## Chat status
+
+At meaningful changes, show an emoji, the plan name, verified completed/total
+tasks, the current task, and a short localized state. For example:
+
+`🔄 <plan name>: <verified>/<total> task, <current task>, IN CORSO`
+
+In Italian use `IN CORSO`, `IN VERIFICA`, `NON CONCLUSO`, `BLOCCATO`, or
+`CONCLUSO`.
+
+- While final checks or review are pending, use `IN VERIFICA`.
+- Use `BLOCCATO` when the plan needs a user decision or an external resource.
+- Use `NON CONCLUSO` when work remains but needs nothing from the user, such as
+  after an interruption or two repair rounds.
+- When blocked or unfinished, name the reason, remaining work, and next action.
+- Use `CONCLUSO` only after all required tasks, checks, and the final review
+  finish.
+- Keep material warnings and evidence gaps visible without a separate status
+  store.

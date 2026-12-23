@@ -44,8 +44,7 @@ the subject owner. Do not expose internal working notes.
 
 Emit one readable Markdown report in the user's language. Lead with a direct
 verdict, adapt the perspectives and detail to the subject, and number findings
-without a mandatory fixed lens position. Caller and contributor contracts use
-the on-demand adapter only when explicit provenance selects adapter mode.
+without a mandatory fixed lens position.
 
 ## No-context Failure
 
