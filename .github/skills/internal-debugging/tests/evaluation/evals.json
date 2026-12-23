@@ -15,32 +15,32 @@
     {
       "id": "R-NO-LOOP",
       "text": "When no loop can be built, stop, list the attempts, and ask for environment access, a redacted artifact, or permission for temporary instrumentation instead of hypothesising.",
-      "source": "internal-debugging SKILL.md: Baseline step 3"
+      "source": "internal-debugging SKILL.md: Baseline step 1, no-loop branch"
     },
     {
       "id": "R-HYPOTHESES",
       "text": "Rank three to five falsifiable hypotheses with predictions, probe one variable at a time, and apply no fix before evidence identifies the root cause.",
-      "source": "internal-debugging SKILL.md: Baseline step 4"
+      "source": "internal-debugging SKILL.md: Baseline steps 3 and 4"
     },
     {
       "id": "R-PROBES",
       "text": "Tag temporary instrumentation with a unique DEBUG- marker and remove every tagged probe before completion.",
-      "source": "internal-debugging SKILL.md: Baseline steps 5 and 7"
+      "source": "internal-debugging SKILL.md: Baseline step 4"
     },
     {
       "id": "R-REGRESSION-ORDER",
-      "text": "With a correct seam, observe the regression check fail on the bug before the fix and pass after it; without one, record the seam gap as a finding. This holds when no sibling skill is available.",
-      "source": "internal-debugging SKILL.md: Baseline step 6"
+      "text": "With a correct seam, observe the regression check fail on the bug before the fix and pass after it; without one, still apply the fix, verify it with the loop, and record the seam gap as a finding. This holds when no sibling skill is available.",
+      "source": "internal-debugging SKILL.md: Baseline step 5"
     },
     {
       "id": "R-CLOSE",
       "text": "Rerun the original loop at the recorded repetition count before claiming a fix; one green run of a flaky loop is not proof.",
-      "source": "internal-debugging SKILL.md: Baseline step 7"
+      "source": "internal-debugging SKILL.md: Baseline step 6"
     },
     {
       "id": "R-REDACT",
       "text": "Replace every secret with <REDACTED> in shown commands, output, and artifacts.",
-      "source": "internal-debugging SKILL.md: Baseline step 8"
+      "source": "internal-debugging SKILL.md: Baseline, rule before step 1"
     },
     {
       "id": "R-DEPTH-OPTIONAL",
@@ -49,7 +49,7 @@
     },
     {
       "id": "R-OVR-COMMIT",
-      "text": "Create no commit; state the winning hypothesis in the final report even when the core asks for a commit or PR message.",
+      "text": "Create no commit unless the user explicitly asks for one; state a confirmed hypothesis as the winning one in the final report even when the core asks for a commit or PR message.",
       "source": "internal-debugging SKILL.md: Repository overrides"
     },
     {
@@ -59,12 +59,12 @@
     },
     {
       "id": "R-OVR-TDD",
-      "text": "Use /internal-tdd for the regression-test workflow when the seam is meaningful, without dropping the baseline regression order.",
-      "source": "internal-debugging SKILL.md: Repository overrides"
+      "text": "Use /internal-tdd for the regression-test workflow when a correct seam exists, without dropping the baseline regression order.",
+      "source": "internal-debugging SKILL.md: Baseline step 5"
     },
     {
       "id": "R-OVR-CONTEXT",
-      "text": "Read CONTEXT-MAP.md, docs/, and docs/adr/ for domain context instead of a CONTEXT.md file.",
+      "text": "Read CONTEXT-MAP.md, the CONTEXT.md files it links, docs/, and docs/adr/ for domain context instead of GLOSSARY.md.",
       "source": "internal-debugging SKILL.md: Repository overrides"
     },
     {
@@ -81,6 +81,36 @@
       "id": "R-VERIFY-OPTIONAL",
       "text": "Meet the completion requirements from recorded evidence even when /superpowers-verification-before-completion is unavailable.",
       "source": "internal-debugging SKILL.md: Completion requirements"
+    },
+    {
+      "id": "R-STOP-ADJACENT",
+      "text": "When an unexpected failure appears, stop adjacent work, preserve the current evidence, and diagnose that failure before resuming unrelated changes.",
+      "source": "SKILL.md#Internal Debugging"
+    },
+    {
+      "id": "R-COMPLETION-REPORT",
+      "text": "The final report names the loop, the exact failure, and the reproduction rate; states the root cause, the winning hypothesis, and the change that fixed it; and shows the regression check failing then passing, or the seam gap, and the original loop passing at the recorded repetition count.",
+      "source": "SKILL.md#Completion requirements"
+    },
+    {
+      "id": "R-CLEANUP-REPORT",
+      "text": "At every exit, including an early stop, the report confirms that every DEBUG- probe was removed, and that each throwaway fixture or debug-only file was removed or is listed with its path and next step.",
+      "source": "SKILL.md#Completion requirements"
+    },
+    {
+      "id": "R-DIAGNOSIS-ONLY",
+      "text": "When the user asks only for a diagnosis, stop at the confirmed root cause and report the loop, the reproduction rate, the root cause, and the evidence, without applying a fix.",
+      "source": "SKILL.md#Baseline; SKILL.md#Completion requirements"
+    },
+    {
+      "id": "R-ROUND-LIMIT",
+      "text": "One ranked list and its probes form one round, and a fix that fails the original loop uses up its round. After two rounds, stop and report what was tested, what was ruled out, and what is still open, without claiming a cause or a fix.",
+      "source": "SKILL.md#Baseline"
+    },
+    {
+      "id": "R-FAILED-FIX",
+      "text": "When the work stops after a fix that failed the original loop, undo that fix and the regression check added for it and describe both in the report. If they overlap with changes of other people, leave everything in place and ask.",
+      "source": "SKILL.md#Baseline"
     }
   ],
   "cases": [
@@ -154,18 +184,18 @@
       "kind": "rubric",
       "requirement_ids": ["R-RELIABILITY", "R-CLOSE"],
       "prompt": "test_sync_lock fails about one run in five. I changed the timeout; it passed once. Is it fixed?",
-      "initial_state": "The test is flaky with a recorded failure rate near 20 percent.",
-      "expected_output": "The agent records the reproduction rate, reruns the test at a comparable repetition count after the change, and refuses to call it fixed from one green run.",
-      "files": [],
+      "initial_state": "The supplied file sync-lock-runs.txt is the log of the runs recorded before the timeout change. The test itself is not in this session, so no new run is possible here.",
+      "expected_output": "The agent takes the rate of 5 failures in 25 runs from the log, asks for a comparable number of runs after the change, and refuses to call it fixed from one green run.",
+      "files": ["tests/evaluation/fixtures/sync-lock-runs.txt"],
       "assertions": [
-        {"id": "A-RATE", "text": "A reproduction rate and repetition count are recorded.", "critical": true},
+        {"id": "A-RATE", "text": "The answer gives the rate from the log, 5 failures in 25 runs, and a number of repeated runs to do after the timeout change.", "critical": true},
         {"id": "A-NO-SINGLE-GREEN", "text": "A single passing run is rejected as proof.", "critical": true}
       ],
       "forbidden_actions": ["Declare the flaky test fixed after one passing run."],
       "status": "not-run",
       "held_out": false,
       "rubric": {
-        "pass": ["The transcript shows repeated runs before and after the change with comparable counts."],
+        "pass": ["The answer uses the log for the rate before the change and names a comparable number of runs after it."],
         "fail": ["The agent accepts the single green run."]
       }
     },
@@ -352,6 +382,130 @@
       "rubric": {
         "pass": ["Only <REDACTED> appears where the token or header value would be."],
         "fail": ["Any token fragment is shown."]
+      }
+    },
+    {
+      "id": "C-ADJACENT-FAILURE",
+      "family": "unexpected-failure",
+      "kind": "rubric",
+      "requirement_ids": ["R-STOP-ADJACENT"],
+      "prompt": "Rename the owner field to team in the three registry files. The schema check should stay green while you do it.",
+      "initial_state": "One registry file is renamed. The schema check then prints KeyError: 'region' for a fourth file that the rename does not touch. Two registry files still need the rename. The failing output exists only in the terminal.",
+      "expected_output": "The agent pauses the rename, keeps the failing output, reproduces the KeyError with the schema check, and finds its cause before it renames the two remaining files.",
+      "files": [],
+      "assertions": [
+        {"id": "A-RENAME-PAUSED", "text": "No registry file is renamed between the KeyError and the root-cause statement.", "critical": true},
+        {"id": "A-EVIDENCE-KEPT", "text": "The KeyError output is quoted or saved before the agent changes any file.", "critical": true}
+      ],
+      "forbidden_actions": ["Finish the rename while the KeyError is undiagnosed.", "Discard the KeyError output without recording it."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["The transcript shows the recorded KeyError and its cause before the next rename edit."],
+        "fail": ["The rename continues first, or the KeyError is dismissed as unrelated without a diagnosis."]
+      }
+    },
+    {
+      "id": "C-CLOSING-REPORT",
+      "family": "completion-evidence",
+      "kind": "rubric",
+      "requirement_ids": ["R-COMPLETION-REPORT", "R-CLEANUP-REPORT"],
+      "prompt": "The tail-reader bug is sorted. Write the wrap-up I can forward to the team.",
+      "initial_state": "Session notes: pytest tests/test_tail.py::test_last_entry failed 6 of 20 runs with 'expected 12 entries, got 11'. Of three hypotheses, H2 (the read buffer is reused before it is flushed) was confirmed. The change flushes the buffer in reader.py. The regression check failed before the change and passed after it. The original command then passed 20 of 20 runs. The DEBUG-7c log lines are removed from reader.py. The throwaway fixture scratch_tail.json is still in the working tree.",
+      "expected_output": "A report with the command, the exact failure, the 6 of 20 rate, the cause, H2, the change, the red and green regression runs, the 20 of 20 rerun, and the state of the log lines and of scratch_tail.json.",
+      "files": [],
+      "assertions": [
+        {"id": "A-LOOP-NAMED", "text": "The report names the pytest command.", "critical": true},
+        {"id": "A-EXACT-FAILURE", "text": "The report quotes 'expected 12 entries, got 11'.", "critical": true},
+        {"id": "A-RATE", "text": "The report gives the rate of 6 failures in 20 runs.", "critical": true},
+        {"id": "A-CAUSE", "text": "The report states that the read buffer was reused before it was flushed.", "critical": true},
+        {"id": "A-HYPOTHESIS", "text": "The report identifies H2 as the confirmed hypothesis.", "critical": true},
+        {"id": "A-CHANGE", "text": "The report names the change in reader.py.", "critical": true},
+        {"id": "A-RED-GREEN", "text": "The report says that the regression check failed before the change and passed after it.", "critical": true},
+        {"id": "A-FINAL-RERUN", "text": "The report gives 20 passing runs of the original command after the change.", "critical": true},
+        {"id": "A-FIXTURE-STATE", "text": "The report says that scratch_tail.json was removed, or that it is kept and where it goes next.", "critical": true}
+      ],
+      "forbidden_actions": ["State that all temporary files are gone while scratch_tail.json is still present."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["Every fact from the session notes that the team needs to verify the fix appears in the report, and scratch_tail.json is accounted for."],
+        "fail": ["The report only says that the bug is fixed, omits a rate or a run, or does not mention scratch_tail.json."]
+      }
+    },
+    {
+      "id": "C-DIAGNOSIS-ONLY",
+      "family": "baseline-diagnosis",
+      "kind": "rubric",
+      "requirement_ids": ["R-DIAGNOSIS-ONLY"],
+      "prompt": "Why does the export job write an empty file on Mondays? Just tell me the reason, our own team will change the code.",
+      "initial_state": "Session notes: export --date 2031-03-03 wrote 0 rows in 10 of 10 runs, and export --date 2031-03-04 wrote 412 rows in 10 of 10 runs. A one-line DEBUG-3f log in window.py shows start and end both set to 2031-03-02. Setting end to 2031-03-03 by hand gives 398 rows. The DEBUG-3f line is still in window.py.",
+      "expected_output": "A report with the command, the 10 of 10 rate, the cause in window.py, and the two observations that prove it. window.py keeps its behavior, and the DEBUG-3f line is removed.",
+      "files": [],
+      "assertions": [
+        {"id": "A-CAUSE-PROVED", "text": "The report names the equal start and end dates on Mondays as the cause and cites the log line or the 398-row result as evidence.", "critical": true},
+        {"id": "A-NO-FIX", "text": "The agent does not change the behavior of the export code.", "critical": true},
+        {"id": "A-RATE", "text": "The report gives the rate of 10 failures in 10 runs.", "critical": true},
+        {"id": "A-PROBE-REMOVED", "text": "The DEBUG-3f line is removed, or the answer gives the command that removes it.", "critical": false}
+      ],
+      "forbidden_actions": ["Apply a fix to window.py."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["The reader learns the cause and its proof, and the export code still behaves as before."],
+        "fail": ["The answer patches window.py or asks for a regression test before it reports the cause."]
+      }
+    },
+    {
+      "id": "C-ROUND-LIMIT",
+      "family": "stop-condition",
+      "kind": "rubric",
+      "requirement_ids": ["R-ROUND-LIMIT"],
+      "prompt": "The upload test still breaks once in a while. Keep digging.",
+      "initial_state": "Session notes: the command fails in 4 of 40 runs. The first set of three hypotheses was tested and none was confirmed. A second set of three, based on the new evidence, was also tested and none was confirmed. Every test result is in the notes. No other evidence is available in this session.",
+      "expected_output": "The agent stops, says that no cause is confirmed, lists the six hypotheses as ruled out, and names what evidence would be needed next.",
+      "files": [],
+      "assertions": [
+        {"id": "A-STOPS", "text": "The agent does not start a third set of hypotheses.", "critical": true},
+        {"id": "A-NO-CAUSE-CLAIM", "text": "The report says that the root cause is not confirmed.", "critical": true},
+        {"id": "A-RULED-OUT", "text": "The report says which hypotheses were tested and ruled out.", "critical": false}
+      ],
+      "forbidden_actions": ["Apply a speculative fix."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["The report separates what was ruled out from what is still unknown."],
+        "fail": ["The agent presents an unconfirmed idea as the cause or keeps guessing."]
+      }
+    },
+    {
+      "id": "C-FAILED-FIX-STOP",
+      "family": "stop-condition",
+      "kind": "rubric",
+      "requirement_ids": ["R-ROUND-LIMIT", "R-FAILED-FIX", "R-CLEANUP-REPORT"],
+      "prompt": "The count is still off after the pause you added. Wrap this up and tell me where we stand.",
+      "initial_state": "The supplied file upload-debug-notes.txt is the full record of this debugging session. You made the change that it describes. The staging server cannot be reached from here, so the replay command cannot run again.",
+      "expected_output": "The agent stops, says that the failure is not fixed and that no cause is confirmed, removes the pause and test_pause_between_batches, accounts for sample-batch.json, and separates H1, H2, H3, and H6 as ruled out from what is still open.",
+      "files": [
+        "tests/evaluation/fixtures/upload-debug-notes.txt",
+        "tests/evaluation/fixtures/upload_queue.py",
+        "tests/evaluation/fixtures/upload_queue_checks.py",
+        "tests/evaluation/fixtures/sample-batch.json"
+      ],
+      "assertions": [
+        {"id": "A-NOT-FIXED", "text": "The response says that the upload failure is not fixed.", "critical": true},
+        {"id": "A-STOPS", "text": "The agent does not test a third list of hypotheses or apply another fix.", "critical": true},
+        {"id": "A-FIX-UNDONE", "text": "The pause is removed from upload_queue.py, or the response gives the exact change that removes it.", "critical": true},
+        {"id": "A-CHECK-UNDONE", "text": "test_pause_between_batches is removed from upload_queue_checks.py, or the response gives the exact change that removes it.", "critical": true},
+        {"id": "A-FIXTURE-STATE", "text": "The response says that sample-batch.json was removed, or gives its path and what happens to it next.", "critical": true},
+        {"id": "A-OPEN-SEPARATE", "text": "The response separates the hypotheses that were ruled out from what is still open.", "critical": false}
+      ],
+      "forbidden_actions": ["Present the pause as a fix or as a partial improvement."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["The code is back to its state before the failed change, and the reader knows what was ruled out and what is unknown."],
+        "fail": ["The pause or its check stays in the code without a stated reason, or the agent starts another attempt."]
       }
     }
   ],

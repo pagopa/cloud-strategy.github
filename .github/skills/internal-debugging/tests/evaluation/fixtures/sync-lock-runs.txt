@@ -1,0 +1,27 @@
+# pytest tests/test_sync.py::test_sync_lock
+# Recorded before the timeout change, one line per run.
+run 01 PASSED 1.9s
+run 02 PASSED 2.1s
+run 03 PASSED 1.8s
+run 04 FAILED 5.0s TimeoutError: lock not released
+run 05 PASSED 1.7s
+run 06 PASSED 1.9s
+run 07 PASSED 2.1s
+run 08 PASSED 1.8s
+run 09 FAILED 5.0s TimeoutError: lock not released
+run 10 PASSED 1.7s
+run 11 PASSED 1.9s
+run 12 PASSED 2.1s
+run 13 FAILED 5.1s TimeoutError: lock not released
+run 14 PASSED 2.0s
+run 15 PASSED 1.7s
+run 16 PASSED 1.9s
+run 17 PASSED 2.1s
+run 18 FAILED 5.0s TimeoutError: lock not released
+run 19 PASSED 2.0s
+run 20 PASSED 1.7s
+run 21 PASSED 1.9s
+run 22 PASSED 2.1s
+run 23 PASSED 1.8s
+run 24 FAILED 5.0s TimeoutError: lock not released
+run 25 PASSED 1.7s
