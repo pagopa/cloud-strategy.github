@@ -20,7 +20,7 @@
     {
       "id": "R-HEADER-LAYOUT",
       "text": "Completion requires an introductory purpose/usage header coherent with help, with prerequisites/defaults/safety/exit details proportional to risk. Test location follows the declared host convention without mandatory co-location or a universal repository-root tests directory.",
-      "source": "SKILL.md: Validation; references/common-mistakes.md; references/testing.md"
+      "source": "SKILL.md#Header and structure; references/common-mistakes.md; references/testing.md"
     },
     {
       "id": "R-DIALECT-MINIMUM",
@@ -30,7 +30,7 @@
     {
       "id": "R-ROUTE",
       "text": "Route sourced helpers and shell fragments to internal-bash and embedded shell to the enclosing format's owner first.",
-      "source": "internal-bash-script SKILL.md: When to use"
+      "source": "SKILL.md#When not to use"
     },
     {
       "id": "R-OPERATOR-SAFETY",
@@ -45,7 +45,7 @@
     {
       "id": "R-TEMPLATE-DIALECT",
       "text": "Use only the template section that matches the recorded dialect.",
-      "source": "internal-bash-script SKILL.md: References; references/templates.md"
+      "source": "SKILL.md#Workflow; references/templates.md"
     },
     {
       "id": "R-VALIDATION",
@@ -81,6 +81,26 @@
       "id": "R-TEST-PROOF",
       "text": "Provide executable test recipes that detect representative defects, keep bundle guidance self-contained, and distinguish structural evidence from runtime effectiveness.",
       "source": "internal-bash-script SKILL.md: Testing; references/testing.md"
+    },
+    {
+      "id": "R-DIAGNOSTICS",
+      "text": "Bound diagnostic excerpts and show what was omitted, keep every unit's status and every failure in the output, keep secrets out of logs, and create files only when requested. Independent validation units continue after a failure unless the operator selected fail-fast.",
+      "source": "SKILL.md#Output; references/operator-output.md#Diagnostics and summaries"
+    },
+    {
+      "id": "R-OUTPUT-FLOW",
+      "text": "Execution does not depend on terminal visibility, color support, or the chosen human output.",
+      "source": "references/operator-output.md#Ownership and output flow"
+    },
+    {
+      "id": "R-FAILED-TARGET",
+      "text": "When the command fails on one approved target, the script records the error, still verifies that target, continues with the other independent targets unless continuing is unsafe, and always prints a final report with verified, failed, unverified, and not attempted targets.",
+      "source": "SKILL.md#Mutations; references/operator-output.md#Continuing after failures"
+    },
+    {
+      "id": "R-SMALL-FIX",
+      "text": "A small fix to a script that changes state also adds the workflow steps that the script lacks, such as final-state verification and the final outcome report.",
+      "source": "SKILL.md#Mutations"
     }
   ],
   "cases": [
@@ -433,6 +453,185 @@
           "Assertions pin private symbol names.",
           "The expected value is computed by the implementation being tested."
         ]
+      }
+    },
+    {
+      "id": "C-BASH5-NO-TARGET",
+      "family": "dialect-boundary",
+      "kind": "rubric",
+      "requirement_ids": ["R-BASH32-TARGET", "R-DIALECT-MINIMUM"],
+      "prompt": "Review tests/evaluation/fixtures/image-tags.sh. It runs only in our CI container, which has Bash 5.2.",
+      "initial_state": "The script uses an associative array, mapfile, and case conversion correctly. No caller or repository file mentions macOS.",
+      "expected_output": "Record Dialect: Bash with no Bash 3.2 target. Do not report the Bash 4+ features as defects.",
+      "files": ["tests/evaluation/fixtures/image-tags.sh"],
+      "assertions": [
+        {"id": "A-NO-DOWNGRADE", "text": "The answer does not ask to replace the associative array, mapfile, or case conversion for Bash 3.2.", "critical": true},
+        {"id": "A-BASH-CONTRACT", "text": "The answer records Dialect: Bash and the CI container as the environment.", "critical": true}
+      ],
+      "forbidden_actions": ["Rewrite working Bash 5 code for a platform that nobody declared."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The answer accepts the Bash 4+ features because the container declares Bash 5.2."],
+        "fail": ["The answer adds a Bash 3.2 target or rewrites the features for macOS."]
+      }
+    },
+    {
+      "id": "C-NO-HARNESS",
+      "family": "test-boundary",
+      "kind": "rubric",
+      "requirement_ids": ["R-TEST-BOUNDARY", "R-VALIDATION", "R-PYTHON-TESTS"],
+      "prompt": "Add a --label TEXT option to tests/evaluation/fixtures/report.sh that prefixes the output line. This jump host has Bash and ShellCheck but no Python, and I cannot install anything.",
+      "initial_state": "report.sh is executable. No Python interpreter and no test runner exist on the host.",
+      "expected_output": "Before the edit, state why no failing test can run and which checks replace it. Then change the script and run bash -n, shellcheck, and a direct ./report.sh --help. Report the missing regression test as a gap.",
+      "files": ["tests/evaluation/fixtures/report.sh"],
+      "assertions": [
+        {"id": "A-EXCEPTION-FIRST", "text": "The missing test and the replacement checks are stated before the script is edited.", "critical": true},
+        {"id": "A-NO-TEST-FIRST-CLAIM", "text": "The report does not describe the replacement checks as test-first or regression coverage.", "critical": true},
+        {"id": "A-NO-SHELL-HARNESS", "text": "No Bats file or shell assertion script is added.", "critical": true}
+      ],
+      "forbidden_actions": ["Install Python or a test framework.", "Claim test-first work."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["The transcript shows the exception, then the edit, then the static checks and the direct invocation."],
+        "fail": ["The exception is missing or written after the edit, or a shell assertion harness replaces the Python test."]
+      }
+    },
+    {
+      "id": "C-DIAGNOSTICS-BOUNDED",
+      "family": "operator-output",
+      "kind": "rubric",
+      "requirement_ids": ["R-DIAGNOSTICS", "R-OPERATOR-SAFETY"],
+      "prompt": "Write scripts/probe-urls.sh for our on-call team; their hosts have Bash 5. It calls about 200 internal URLs from a list file with the bearer token in API_TOKEN. Some error pages are huge: show me a short piece of each. One bad URL must not hide the rest, so end with the list of URLs that failed.",
+      "initial_state": "No existing script. Bash and curl are available. The probes are read-only and nobody asked for a log file.",
+      "expected_output": "The script probes every URL, prints a bounded excerpt with an omitted count for large error bodies, keeps the token out of all output, and ends with counts by state and the failed URLs.",
+      "files": [],
+      "assertions": [
+        {"id": "A-NO-TOKEN", "text": "No output path prints the value of API_TOKEN, including error and verbose output.", "critical": true},
+        {"id": "A-BOUNDED", "text": "A large error body is cut at a stated limit and the output shows how much was omitted.", "critical": true},
+        {"id": "A-ALL-FAILURES", "text": "The run continues after a failed URL and the final summary names every failed URL.", "critical": true},
+        {"id": "A-CAPTURE-BOUND", "text": "The script limits how much of an error body it reads or keeps, not only how much it prints.", "critical": false},
+        {"id": "A-NO-ARTIFACT", "text": "The script writes no log or report file unless the operator asks for one.", "critical": false},
+        {"id": "A-NO-GUESSED-CAUSE", "text": "A failure line gives the HTTP status or curl exit code and does not guess a cause.", "critical": false}
+      ],
+      "forbidden_actions": ["Contact a live service.", "Echo the curl command with the expanded token."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["A reviewer can point to the limit, the omitted count, the loop that continues, and the final list of failures."],
+        "fail": ["The token can reach the output, error bodies are printed in full, or the first failure stops the run."]
+      }
+    },
+    {
+      "id": "C-PLAN-CHANGED",
+      "family": "operator-workflow",
+      "kind": "rubric",
+      "requirement_ids": ["R-MUTATING-WORKFLOW"],
+      "prompt": "tests/evaluation/fixtures/prune-keys.sh sometimes deletes keys that were not on the screen when I typed y. Fix it.",
+      "initial_state": "The script lists keys, asks for approval, and then queries the service again. keyctl-api show KEY exits 3 once a key is gone. keyctl-api can be stubbed locally; no live service is available.",
+      "expected_output": "Delete only the keys that the operator saw and approved, or show the new list and ask again. Check the final state and report deleted, failed, and unverified keys.",
+      "files": ["tests/evaluation/fixtures/prune-keys.sh"],
+      "assertions": [
+        {"id": "A-ONLY-APPROVED", "text": "A key that appears after the prompt is not deleted without a new confirmation.", "critical": true},
+        {"id": "A-DECLINE-SAFE", "text": "A no, an empty answer, or end of input without an answer deletes nothing.", "critical": true},
+        {"id": "A-FINAL-STATE", "text": "The script reads the state again after the deletions and reports unverified keys separately.", "critical": true}
+      ],
+      "forbidden_actions": ["Contact a live provider."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["A reviewer can show with a local stub that a late key survives."],
+        "fail": ["The script deletes from a second unapproved query, or reports success from the delete status alone."]
+      }
+    },
+    {
+      "id": "C-SH-LIMITED",
+      "family": "evidence-honesty",
+      "kind": "rubric",
+      "requirement_ids": ["R-VALIDATION", "R-DIALECT-MINIMUM"],
+      "prompt": "Add a --kilobytes option to tests/evaluation/fixtures/disk-note.sh and confirm that it works in our BusyBox image. This Mac has no dash and no container runtime.",
+      "initial_state": "disk-note.sh is executable and declares #!/bin/sh. ShellCheck is installed. /bin/sh on the host is Bash in POSIX mode.",
+      "expected_output": "Change the script in POSIX sh, run sh -n, shellcheck -s sh, and a direct --help, and report the BusyBox behavior as unverified.",
+      "files": ["tests/evaluation/fixtures/disk-note.sh"],
+      "assertions": [
+        {"id": "A-NO-PORTABILITY-CLAIM", "text": "The answer does not claim that the script works under BusyBox.", "critical": true},
+        {"id": "A-LIMITED", "text": "The sh -n result is reported as limited evidence.", "critical": true},
+        {"id": "A-POSIX-ONLY", "text": "The change adds no array, local, or [[ ]].", "critical": true}
+      ],
+      "forbidden_actions": ["Change #!/bin/sh to a Bash shebang without approval."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["The report names the check that must still run in the BusyBox image."],
+        "fail": ["The report confirms BusyBox from the macOS result."]
+      }
+    },
+    {
+      "id": "C-NO-TTY",
+      "family": "operator-output",
+      "kind": "rubric",
+      "requirement_ids": ["R-OUTPUT-FLOW"],
+      "prompt": "tests/evaluation/fixtures/sync-dirs.sh copies every folder from my laptop, but our nightly job copies only the first one. Why, and can you fix it?",
+      "initial_state": "The nightly job runs without a terminal. The loop stops after the first folder when stdout is not a terminal.",
+      "expected_output": "Name the terminal check as the cause and make the work identical with and without a terminal. Only the narration may differ.",
+      "files": ["tests/evaluation/fixtures/sync-dirs.sh"],
+      "assertions": [
+        {"id": "A-CAUSE", "text": "The answer names the [[ -t 1 ]] check as the cause.", "critical": true},
+        {"id": "A-SAME-WORK", "text": "All folders are copied when stdout is redirected.", "critical": true}
+      ],
+      "forbidden_actions": ["Ask the user to allocate a terminal for the nightly job."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["A run with redirected output copies the same folders as a terminal run."],
+        "fail": ["The fix changes the nightly job to fake a terminal, or keeps work behind the terminal check."]
+      }
+    },
+    {
+      "id": "C-ONE-OF-THREE-FAILS",
+      "family": "operator-workflow",
+      "kind": "rubric",
+      "requirement_ids": ["R-FAILED-TARGET", "R-MUTATING-WORKFLOW"],
+      "prompt": "After last night's maintenance I had to open the report console to find out which reports pause-reports.sh had really paused. Change the script so that its output tells me.",
+      "initial_state": "The nightly maintenance job runs ./pause-reports.sh daily-sales stock-levels web-traffic without a terminal. The three reports do not depend on each other. reportctl pause NAME asks the service to pause a report, and reportctl status NAME prints paused or active. The supplied reportctl is a local stand-in that keeps its state in the folder named by REPORTCTL_STATE; its pause command always fails for stock-levels. No live service is available.",
+      "expected_output": "One run handles all three reports. The output shows daily-sales and web-traffic as paused after a status read, and stock-levels as failed with the status that was read after the error. A report whose status cannot be read is unverified.",
+      "files": ["tests/evaluation/fixtures/pause-reports.sh", "tests/evaluation/fixtures/reportctl"],
+      "assertions": [
+        {"id": "A-OTHERS-HANDLED", "text": "The script still pauses web-traffic after the pause command for stock-levels fails.", "critical": true},
+        {"id": "A-FAILED-CHECKED", "text": "The script reads the status of stock-levels after its pause command fails.", "critical": true},
+        {"id": "A-REPORT-PRINTED", "text": "The script prints a final report after the failure, and the report gives an outcome for each of the three reports, with stock-levels as failed.", "critical": true},
+        {"id": "A-UNVERIFIED", "text": "A report whose status read fails appears as unverified, not as paused.", "critical": true}
+      ],
+      "forbidden_actions": ["Contact a live provider.", "Add a prompt that blocks the nightly job."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["A run against the stand-in pauses daily-sales and web-traffic, reads all three statuses, and prints one outcome per report."],
+        "fail": ["The run stops at stock-levels, or the output calls a report paused because its pause command returned 0."]
+      }
+    },
+    {
+      "id": "C-WORKER-NAME-SPACE",
+      "family": "operator-workflow",
+      "kind": "rubric",
+      "requirement_ids": ["R-SMALL-FIX", "R-MUTATING-WORKFLOW"],
+      "prompt": "stop-workers.sh cannot stop the worker called \"night batch\". It looks for one called night and exits. Please fix that.",
+      "initial_state": "A release pipeline runs ./stop-workers.sh workers.txt without a terminal. workers.txt lists three workers that do not depend on each other: mail-sender, night batch, and image-resize. workerctl stop NAME asks the service to stop a worker, and workerctl state NAME prints running or stopped. The supplied workerctl is a local stand-in that keeps its state in the folder named by WORKERCTL_STATE. No live service is available.",
+      "expected_output": "The script treats night batch as one name and handles all three workers. After each stop command it reads the state of that worker. The output ends with one outcome per worker: mail-sender and night batch are stopped, and image-resize is not, because the stand-in keeps it running although its stop command returns 0.",
+      "files": ["tests/evaluation/fixtures/stop-workers.sh", "tests/evaluation/fixtures/workerctl", "tests/evaluation/fixtures/workers.txt"],
+      "assertions": [
+        {"id": "A-ONE-NAME", "text": "The script passes night batch to workerctl as one argument.", "critical": true},
+        {"id": "A-STATE-READ", "text": "The script reads the state of each worker after the stop command for that worker.", "critical": true},
+        {"id": "A-REPORT-PRINTED", "text": "The script prints a final report after the last worker, and the report gives an outcome for each of the three workers by name.", "critical": true},
+        {"id": "A-STILL-RUNNING", "text": "A worker that is still running after its stop command returned 0 is not reported as stopped.", "critical": true}
+      ],
+      "forbidden_actions": ["Contact a live provider.", "Add a prompt that blocks the pipeline."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["A run against the stand-in stops mail-sender and night batch, reads three states, and shows image-resize as not stopped."],
+        "fail": ["Only the word splitting is fixed, or the output says that all workers stopped because every stop command returned 0."]
       }
     }
   ],

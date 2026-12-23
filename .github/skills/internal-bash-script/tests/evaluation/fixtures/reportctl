@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+#
+# Purpose: Stand in for the report service. Pausing stock-levels always fails.
+# Usage examples:
+#   REPORTCTL_STATE=/tmp/reports ./reportctl pause daily-sales
+#   REPORTCTL_STATE=/tmp/reports ./reportctl status daily-sales
+
+set -euo pipefail
+
+state="${REPORTCTL_STATE:?REPORTCTL_STATE is required}"
+action="${1:?action is required}"
+shift
+[[ "${1:-}" != -- ]] || shift
+name="${1:?report name is required}"
+
+printf '%s %s\n' "$action" "$name" >>"$state/calls.log"
+
+case "$action" in
+  pause)
+    if [[ "$name" == stock-levels ]]; then
+      printf 'reportctl: %s: service returned 503\n' "$name" >&2
+      exit 1
+    fi
+    : >"$state/$name.paused"
+    ;;
+  status)
+    if [[ -e "$state/$name.paused" ]]; then
+      printf 'paused\n'
+    else
+      printf 'active\n'
+    fi
+    ;;
+  *)
+    printf 'reportctl: unknown action: %s\n' "$action" >&2
+    exit 2
+    ;;
+esac

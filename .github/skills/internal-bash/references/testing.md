@@ -59,6 +59,17 @@ class HelperContractTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "")
 
+    def test_sourcing_keeps_the_caller_options(self):
+        result = subprocess.run(
+            [BASH, "-c", 'set +o; printf "%s\\n" "--"; . "$1"; set +o',
+             "helper-test", str(HELPER)],
+            cwd=self.root, env=self.env, capture_output=True,
+            text=True, check=False, timeout=5,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        before, after = result.stdout.split("--\n")
+        self.assertEqual(before, after)
+
     def test_empty_directory_has_no_logs(self):
         result = self.count_logs(self.root)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -86,6 +97,7 @@ class HelperContractTests(unittest.TestCase):
 The quoted-path case rejects the bundled defective helper that loops over
 `$(ls ...)`. The empty case detects unintended processing of an unmatched glob.
 The source-only case checks the loading boundary without asserting source text.
+The options case detects a library that changes the shell options of its caller.
 
 ## External commands and compatibility
 

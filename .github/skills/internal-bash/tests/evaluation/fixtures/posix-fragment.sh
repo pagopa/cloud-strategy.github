@@ -1,4 +1,4 @@
-set -eu
+# Sourced by /bin/sh entrypoints, which own the shell options.
 
 prepare_workspace() {
   work_dir=$1

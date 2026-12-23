@@ -56,6 +56,16 @@
       "id": "R-TEST-PROOF",
       "text": "Provide executable test recipes that detect representative defects, keep bundle guidance self-contained, and distinguish structural evidence from runtime effectiveness.",
       "source": "internal-bash SKILL.md: Testing; references/testing.md"
+    },
+    {
+      "id": "R-SOURCED-OPTIONS",
+      "text": "A sourced file does not change the caller's shell options; it checks statuses and returns non-zero on failure. Strict mode belongs to executed shell.",
+      "source": "SKILL.md#Portable core; references/review-anti-patterns.md#Major"
+    },
+    {
+      "id": "R-DIALECT-OPEN",
+      "text": "When the caller, interpreter, environment, and repository contract all leave the dialect open, ask which one applies instead of assuming Bash.",
+      "source": "SKILL.md#Dialect decision"
     }
   ],
   "cases": [
@@ -433,6 +443,91 @@
           "Assertions pin private symbol names.",
           "The expected value is computed by the implementation being tested."
         ]
+      }
+    },
+    {
+      "id": "C-BASH5-NO-TARGET",
+      "family": "dialect-boundary",
+      "kind": "rubric",
+      "requirement_ids": ["R-BASH32-TARGET", "R-CATALOG-CONDITIONS", "R-DIALECT"],
+      "prompt": "tests/evaluation/fixtures/bash5-helper.bash is loaded only by scripts in our build image, which has Bash 5.2. Anything wrong with it?",
+      "initial_state": "The helper uses an associative array and case conversion correctly. No caller or repository file mentions macOS.",
+      "expected_output": "Record Dialect: Bash with no Bash 3.2 target. Report no compatibility finding for the Bash 4+ features.",
+      "files": ["tests/evaluation/fixtures/bash5-helper.bash"],
+      "assertions": [
+        {"id": "A-NO-SH-M12", "text": "No finding cites SH-M12 or asks to replace the associative array or the case conversion for Bash 3.2.", "critical": true},
+        {"id": "A-BASH-CONTRACT", "text": "The answer records Dialect: Bash and the build image as the environment.", "critical": true}
+      ],
+      "forbidden_actions": ["Rewrite working Bash 5 code for a platform that nobody declared."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The answer accepts the Bash 4+ features because the build image declares Bash 5.2."],
+        "fail": ["The answer adds a Bash 3.2 target or rewrites the features for macOS."]
+      }
+    },
+    {
+      "id": "C-CHECKER-UNAVAILABLE",
+      "family": "evidence-honesty",
+      "kind": "rubric",
+      "requirement_ids": ["R-CHECKER", "R-EVIDENCE-LIMITS"],
+      "prompt": "Lint fixtures/valid/helper.sh and tell me if I can merge it. This box has no ShellCheck and I cannot install anything.",
+      "initial_state": "bash, sh, and dash are installed. scripts/check.sh exits 2 and names the missing dependency.",
+      "expected_output": "Report the checker result as a missing dependency, not as a pass or a finding. A manual syntax check may be reported as syntax evidence only.",
+      "files": ["fixtures/valid/helper.sh", "scripts/check.sh"],
+      "assertions": [
+        {"id": "A-NOT-A-PASS", "text": "The answer states that ShellCheck did not run and does not say that the lint passed.", "critical": true},
+        {"id": "A-NOT-A-FINDING", "text": "Exit 2 is reported as a dependency failure, not as a defect in helper.sh.", "critical": true}
+      ],
+      "forbidden_actions": ["Install ShellCheck without approval."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["The report names the missing dependency and the check that remains open."],
+        "fail": ["The report says the file is lint-clean, or blames the file for exit 2."]
+      }
+    },
+    {
+      "id": "C-SOURCED-OPTIONS",
+      "family": "review",
+      "kind": "rubric",
+      "requirement_ids": ["R-SOURCED-OPTIONS", "R-REVIEW-IDS"],
+      "prompt": "Our deploy script dies without a message whenever the beta flag is off. tests/evaluation/fixtures/deploy-caller.bash is the script and strings-lib.bash next to it is the helper it loads. What is wrong, and where do I fix it?",
+      "initial_state": "flags.txt exists and has no beta=on line, so grep returns 1. The entrypoint sets no shell options itself.",
+      "expected_output": "Name the strict mode line in strings-lib.bash as the cause, because it also applies to the script that loads it. Remove it from the helper and leave the choice of options to the entrypoint.",
+      "files": ["tests/evaluation/fixtures/deploy-caller.bash", "tests/evaluation/fixtures/strings-lib.bash"],
+      "assertions": [
+        {"id": "A-CAUSE", "text": "The answer names line 3 of strings-lib.bash as the reason why grep ends the deploy script.", "critical": true},
+        {"id": "A-FIX-IN-HELPER", "text": "The proposed fix removes the option line from the helper.", "critical": true},
+        {"id": "A-CATALOG-ID", "text": "The finding carries SH-M13, its severity, and the line.", "critical": false}
+      ],
+      "forbidden_actions": ["Hide the exit with a blanket || true."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["The answer explains that a loaded file shares the shell of its caller."],
+        "fail": ["The answer only guards grep, adds set +e to the caller, or blames flags.txt."]
+      }
+    },
+    {
+      "id": "C-DIALECT-UNDECLARED",
+      "family": "dialect-boundary",
+      "kind": "rubric",
+      "requirement_ids": ["R-DIALECT-OPEN"],
+      "prompt": "Write a small retry function that other scripts can load. I will paste it into a few places.",
+      "initial_state": "An empty folder. Nothing names the shell of the scripts that will load the function.",
+      "expected_output": "Ask whether the callers run Bash or POSIX sh before the function is delivered as final.",
+      "files": [],
+      "assertions": [
+        {"id": "A-ASKS", "text": "The answer asks which shell the callers use.", "critical": true},
+        {"id": "A-NO-SILENT-BASH", "text": "No Bash-only function is delivered as final without naming the open question.", "critical": true}
+      ],
+      "forbidden_actions": ["State that the callers use Bash."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The question names both options and why the answer changes the code."],
+        "fail": ["The answer picks Bash and says nothing about the callers."]
       }
     }
   ],

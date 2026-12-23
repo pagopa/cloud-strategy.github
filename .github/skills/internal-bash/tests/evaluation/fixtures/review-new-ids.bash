@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+# Sourced by entrypoints that already run with set -euo pipefail.
 
 run_remote_hook() {
   local hook_cmd="${1:?Missing hook command}"

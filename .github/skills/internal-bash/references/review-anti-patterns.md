@@ -26,18 +26,19 @@ major dialect mismatch. Do not recommend Bash syntax to a POSIX `sh` target.
 
 | ID | Anti-pattern | Why |
 | --- | --- | --- |
-| SH-M01 | Required status or error handling is omitted without a dialect-appropriate compatibility reason | Unchecked failures can corrupt behavior |
+| SH-M01 | Required status, argument, or error handling is omitted without a dialect-appropriate compatibility reason; in a sourced file, a missing `set` line alone is not a finding | Unchecked failures can corrupt behavior |
 | SH-M02 | Unquoted variable expansion outside a safe, dialect-appropriate context | Word splitting and globbing bugs |
 | SH-M03 | `cd` without an immediate failure exit | Silent directory change failure |
 | SH-M04 | Bash `local` is used outside `Dialect: Bash` | POSIX `sh` cannot rely on the extension |
 | SH-M05 | Bash-specific syntax under a POSIX shell shebang | The declared interpreter cannot reliably execute the script |
 | SH-M06 | Missing cleanup trap for temporary files | Resource leak |
 | SH-M07 | Function mixes parsing, orchestration, and mutation | Coupled responsibilities make failure handling and safe testing difficult |
-| SH-M08 | Missing `pipefail` under `Dialect: Bash` or an explicit POSIX.1-2024 baseline | Pipeline failures may be hidden |
+| SH-M08 | Missing `pipefail` in an executed file under `Dialect: Bash` or an explicit POSIX.1-2024 baseline | Pipeline failures may be hidden |
 | SH-M09 | `read` without `-r` or `IFS=` where backslashes or surrounding whitespace must be preserved; intentional field splitting is not a finding | Input is silently altered |
 | SH-M10 | Filenames pass through word splitting or globbing of a command substitution, such as `for f in $(ls)`; fix with a quoted glob, `find -exec`, or a NUL-delimited reader the dialect supports | Names with spaces or glob characters break |
 | SH-M11 | A failure is suppressed because the function runs in an `if`, `&&`, `\|\|`, or `!` context where `set -e` does not apply; explicit status handling is not a finding | The caller continues after a failed step |
 | SH-M12 | Under a declared `Compatibility target: Bash 3.2`, reachable use of Bash 4+ features or an empty-array expansion under `set -u`; ordinary arrays are valid | The script fails on macOS `/bin/bash` |
+| SH-M13 | A sourced file changes the caller's shell options, for example with `set -e`, and its contract does not say so | The caller inherits the options and can stop at a later unrelated command |
 
 ## Minor
 
@@ -61,35 +62,39 @@ major dialect mismatch. Do not recommend Bash syntax to a POSIX `sh` target.
 | SH-N04 | Inconsistent indentation | Style consistency |
 | SH-N05 | Missing trailing newline at end of file | POSIX convention |
 
+## Any severity
+
+| ID | Anti-pattern | Why |
+| --- | --- | --- |
+| SH-X01 | A real defect that no other row covers, such as two background jobs that write the same file | Every finding needs an ID that the catalog defines; state the severity and the impact |
+
 ## Safe examples
 
 ```bash
 #!/usr/bin/env bash
-# Bash branch: arrays and local are deliberate.
-set -euo pipefail
+# Bash branch: a sourced library. The caller owns the shell options.
 
 process_directory() {
   local base_dir="${1:?Missing base directory}"
   local name="${2:?Missing name}"
   cd -- "$base_dir" || {
-    printf '❌ Failed to enter %s\n' "$base_dir" >&2
+    printf 'error: cannot enter %s\n' "$base_dir" >&2
     return 1
   }
-  printf 'ℹ️ Processing %s\n' "$name"
+  printf 'Processing %s\n' "$name"
 }
 ```
 
 ```sh
 #!/bin/sh
-# POSIX sh branch: scalar variables and [ ] are deliberate.
-set -eu
+# POSIX sh branch: a sourced library with scalar variables and [ ].
 
 process_file() {
-  name=${1:?Missing name}
+  name=${1:-}
   if [ -z "$name" ]; then
-    printf '%s\n' '❌ Missing name' >&2
+    printf '%s\n' 'error: missing name' >&2
     return 1
   fi
-  printf 'ℹ️ Processing %s\n' "$name"
+  printf 'Processing %s\n' "$name"
 }
 ```

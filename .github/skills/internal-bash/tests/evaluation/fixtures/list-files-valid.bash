@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+# Sourced library: the caller owns the shell options.
 
 count_logs() {
   local dir="${1:?Missing directory}"

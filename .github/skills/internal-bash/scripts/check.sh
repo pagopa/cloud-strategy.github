@@ -18,7 +18,7 @@ dialects=()
 usage() {
   printf '%s\n' \
     'usage: check.sh [--dialect bash|sh] FILE [FILE ...]' \
-    '       check.sh --self-test' >&2
+    '       check.sh --self-test'
 }
 
 log_error() {
@@ -202,14 +202,14 @@ while [[ $# -gt 0 ]]; do
     --dialect)
       if [[ $# -lt 2 ]]; then
         log_error '--dialect requires bash or sh'
-        usage
+        usage >&2
         exit 2
       fi
       case "$2" in
         bash | sh) dialect_override="$2" ;;
         *)
           log_error "unsupported dialect '$2'; use bash or sh"
-          usage
+          usage >&2
           exit 2
           ;;
       esac
@@ -226,7 +226,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     -*)
       log_error "unknown option: $1"
-      usage
+      usage >&2
       exit 2
       ;;
     *)
@@ -238,7 +238,7 @@ done
 
 if [[ "$self_test" == true ]]; then
   if [[ ${#files[@]} -gt 0 || -n "$dialect_override" ]]; then
-    usage
+    usage >&2
     exit 2
   fi
   require_shellcheck >/dev/null || exit 2
@@ -248,7 +248,7 @@ fi
 
 if [[ ${#files[@]} -eq 0 ]]; then
   log_error 'at least one input file is required'
-  usage
+  usage >&2
   exit 2
 fi
 

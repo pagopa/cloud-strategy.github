@@ -1,5 +1,5 @@
 #!/bin/sh
-set -eu
+# Sourced library: the caller owns the shell options.
 
 print_entries() {
   while IFS= read -r entry; do

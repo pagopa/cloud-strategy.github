@@ -82,6 +82,32 @@ def test_missing_input_is_a_usage_failure(bin_dir: Path) -> None:
     assert "usage" in result.stderr.lower()
 
 
+def test_help_is_readable_output(bin_dir: Path) -> None:
+    result = run_checker(bin_dir, "--help")
+
+    assert result.returncode == 0
+    assert "usage" in result.stdout.lower()
+    assert result.stderr == ""
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        [],
+        ["--dialect"],
+        ["--dialect", "zsh", "tool.sh"],
+        ["--unknown"],
+        ["--self-test", "tool.sh"],
+    ],
+)
+def test_usage_failures_keep_stdout_empty(bin_dir: Path, arguments: list[str]) -> None:
+    result = run_checker(bin_dir, *arguments)
+
+    assert result.returncode == 2
+    assert "usage" in result.stderr.lower()
+    assert result.stdout == ""
+
+
 def test_missing_file_is_a_file_failure(bin_dir: Path) -> None:
     _write_tool(bin_dir, "shellcheck", "#!/bin/sh\nexit 0\n")
 

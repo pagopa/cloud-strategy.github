@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+#
+# Purpose: Stand in for the worker service. image-resize ignores a stop request.
+# Usage examples:
+#   WORKERCTL_STATE=/tmp/workers ./workerctl stop mail-sender
+#   WORKERCTL_STATE=/tmp/workers ./workerctl state mail-sender
+
+set -euo pipefail
+
+state="${WORKERCTL_STATE:?WORKERCTL_STATE is required}"
+action="${1:?action is required}"
+shift
+[[ "${1:-}" != -- ]] || shift
+name="${1:?worker name is required}"
+
+printf '%s %s\n' "$action" "$name" >>"$state/calls.log"
+
+case "$name" in
+  mail-sender | 'night batch' | image-resize) ;;
+  *)
+    printf 'workerctl: no such worker: %s\n' "$name" >&2
+    exit 4
+    ;;
+esac
+
+case "$action" in
+  stop)
+    [[ "$name" == image-resize ]] || : >"$state/$name.stopped"
+    ;;
+  state)
+    if [[ -e "$state/$name.stopped" ]]; then
+      printf 'stopped\n'
+    else
+      printf 'running\n'
+    fi
+    ;;
+  *)
+    printf 'workerctl: unknown action: %s\n' "$action" >&2
+    exit 2
+    ;;
+esac
