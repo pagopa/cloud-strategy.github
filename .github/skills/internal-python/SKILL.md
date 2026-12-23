@@ -57,6 +57,11 @@ Classify the contract before you route the work or apply a rule.
 2. **Route or apply the baseline.**
    - If the contract is clear, load its owner from
      [When not to use](#when-not-to-use) and pass on the classification evidence.
+     For that work, the owner's rules replace step 3 and every section after it.
+   - If the owner skill is not available, say so. State its name and the deciding
+     evidence. If you still give a draft, base it on the request and the
+     repository's conventions, not on the sections after step 3. Say that the
+     owner's rules were not checked.
    - For the work that this skill owns, including an unresolved change, apply the
      [Cross-cutting baseline](#cross-cutting-baseline) to every changed file. If
      the work includes tests, follow [Testing workflow](#testing-workflow).
@@ -66,7 +71,8 @@ Classify the contract before you route the work or apply a rule.
      tooling.
 
    **Complete when:** each changed file satisfies every baseline rule, or the
-   owner skill is loaded and has the classification evidence.
+   owner skill is loaded and has the classification evidence, or the answer names
+   the unavailable owner and that evidence.
 3. **Validate.** Run the checks in [Validation](#validation). **Complete when:**
    each check has an observed result or a named evidence gap.
 

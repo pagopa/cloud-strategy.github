@@ -32,6 +32,11 @@ This skill applies the complete script baseline itself.
 For new files, decide from packaging metadata or the consumer named in the
 request.
 
+When you route work away, name the owner skill in the answer. State the deciding
+evidence: each known importer, and the packaging metadata if there is any. Do not
+apply the rules below to that work. If the owner skill is not available, say so.
+If you still give a draft, say that the owner's rules were not checked.
+
 ## Workflow
 
 Contract first, then code, then observed results.

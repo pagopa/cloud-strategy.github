@@ -21,6 +21,10 @@ Use this format for new updates:
   - `IMPORTANT` needs cited evidence that a required change can safely land after
     the merge. If `/internal-github-actions` is unavailable, the review records an
     evidence gap and continues.
+  - Optional and Nit findings never become `IMPORTANT`. One more test for code
+    that meets its spec and has tests is Optional, but a spec requirement with no
+    test keeps the engine's category. Evidence that the review could not check is
+    a gap, not a finding.
   - `MERGE READY` without `IMPORTANT` findings needs no user action; with them,
     the next action names the finding IDs to correct after the merge. Only an
     unconfirmed target or review engine gives `REVIEW BLOCKED`; the review records
@@ -42,6 +46,11 @@ Use this format for new updates:
     dependency changes. Its references now agree with `SKILL.md`: the dependency
     decision note goes in the pull request or commit description. Ordering tests
     cover tied items in two input orders.
+  - Both skills no longer apply their own rules to work that they route away. If
+    the owner skill is unavailable, the answer says so, and a draft states that the
+    owner's rules were not checked. In `internal-python`, that draft follows the
+    request and the repository's conventions. `internal-python-script` also names
+    the deciding evidence: each known importer and any packaging metadata.
   - Added two eval cases to each skill. Three routing criteria now check what an
     answer can show: the named owner, the deciding evidence, and no statement that
     the skill applied its own rules instead.

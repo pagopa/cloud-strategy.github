@@ -174,6 +174,11 @@ Use `IMPORTANT` instead of `BLOCKER` only for a required change when cited
 evidence shows that it can safely land after the merge. It does not
 independently block merge.
 
+Never raise an Optional or Nit finding to `IMPORTANT`. If the code meets its
+spec and the change has tests, a request for one more test is Optional. A spec
+requirement with no test at all keeps the engine's category. Evidence that you
+could not check is a gap for `🧪`, not a finding.
+
 ### Findings
 
 For each material finding:
