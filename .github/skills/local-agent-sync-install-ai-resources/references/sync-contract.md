@@ -2,6 +2,16 @@
 
 Use this reference for the exact repository-to-home contract.
 
+## Contents
+
+- [Scope And Ownership](#scope-and-ownership)
+- [State And Manifest](#state-and-manifest)
+- [Planning](#planning)
+- [Path Safety And Apply](#path-safety-and-apply)
+- [Modes](#modes)
+- [Reporting](#reporting)
+- [Entry Points](#entry-points)
+
 ## Scope And Ownership
 
 - `.github/skills/` is the sole source of truth for managed skill bundles.
@@ -91,8 +101,9 @@ The global `AGENTS.md` copy is verified against its rendered portable hash.
 Unsupported link capability is
 `symlink-unsupported`; do not fall back to copied skills.
 
-Moving the repository checkout invalidates canonical link targets. Rerun sync
-from the new checkout to recreate managed links.
+Moving the repository checkout invalidates canonical link targets, and the old
+links then block `sync`. After the user approves, remove only those links and
+rerun sync from the new checkout to recreate managed links.
 
 ## Modes
 

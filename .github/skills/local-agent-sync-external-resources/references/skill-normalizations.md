@@ -6,6 +6,22 @@ the operator contract: modes, commands, workspace flow, TSV output, safety,
 and validation. Content here describes what the candidate builder enforces per
 declared source.
 
+## Contents
+
+- [Managed Skill Reference Normalization](#managed-skill-reference-normalization)
+- [Managed Skill Frontmatter](#managed-skill-frontmatter)
+- [Executable Python Normalization](#executable-python-normalization)
+- [Guided Question Contract](#guided-question-contract)
+- [Superpowers No-Commit Contract](#superpowers-no-commit-contract)
+- [Superpowers Sibling Paths](#superpowers-sibling-paths)
+- [Repository-Owned Skill Contracts](#repository-owned-skill-contracts)
+- [Matt Pocock Local Issue Tracker Paths](#matt-pocock-local-issue-tracker-paths)
+- [To Spec Testing Decisions Override](#to-spec-testing-decisions-override)
+- [Matt Pocock Domain Knowledge Compatibility](#matt-pocock-domain-knowledge-compatibility)
+- [Idea Refine Output Override](#idea-refine-output-override)
+- [Single Implementation Plan](#single-implementation-plan)
+- [Retired Plan Skills And Gateway Routing](#retired-plan-skills-and-gateway-routing)
+
 ## Managed Skill Reference Normalization
 
 - A source may set `rewrite_skill_references: true` to rewrite slash commands
@@ -222,8 +238,8 @@ declared source.
   policy, the source pin, neighboring bundles, and other bundle resources.
 - In `mattpocock-grill-with-docs/SKILL.md`, preserve normalized frontmatter and
   replace the upstream dispatch body with the local workflow: use `/grill-me`
-  for the interview, then use `/mattpocock-to-spec`,
-  `/mattpocock-to-tickets`, or `/mattpocock-domain-modeling` directly for
+  for the interview, then use the `mattpocock-to-spec`,
+  `mattpocock-to-tickets`, or `mattpocock-domain-modeling` skill directly for
   specifications, implementation tickets, glossaries and decisions. When a
   callable skill interface is unavailable, read the named skill file directly.
   Require approval for the proposed batch and omit a separate checkpoint.
