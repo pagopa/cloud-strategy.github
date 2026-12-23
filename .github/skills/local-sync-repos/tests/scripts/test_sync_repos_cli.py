@@ -56,6 +56,19 @@ def test_apply_blocks_dirty_managed_overlap(
     assert "dirty-managed-overlap" in result.stderr
 
 
+def test_apply_keeps_uncommitted_file_in_untracked_directory(
+    source_repo: Path, target_repo: Path
+) -> None:
+    local_edit = target_repo / ".github/copilot-instructions.md"
+    local_edit.parent.mkdir()
+    local_edit.write_text("uncommitted\n", encoding="utf-8")
+    _run_cli("plan", source_repo, target_repo)
+    result = _run_cli("apply", source_repo, target_repo)
+    assert result.returncode == 1
+    assert "dirty-managed-overlap — .github/copilot-instructions.md" in result.stderr
+    assert local_edit.read_text(encoding="utf-8") == "uncommitted\n"
+
+
 def test_apply_converges_and_preserves_consumer_owned_files(
     source_repo: Path, target_repo: Path
 ) -> None:
@@ -103,6 +116,10 @@ def test_apply_deletes_target_only_non_local_instruction(
     stale = target_repo / ".github/instructions/stale.instructions.md"
     stale.parent.mkdir(parents=True, exist_ok=True)
     stale.write_text("stale\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(target_repo), "add", "-A"], check=True)
+    subprocess.run(
+        ["git", "-C", str(target_repo), "commit", "-q", "-m", "stale"], check=True
+    )
     _run_cli("plan", source_repo, target_repo)
     assert _run_cli("apply", source_repo, target_repo).returncode == 0
     assert not stale.exists()
