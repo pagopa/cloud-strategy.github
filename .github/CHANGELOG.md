@@ -28,7 +28,8 @@ Use this format for new updates:
   - Separate GitHub follow-ups are no longer limited to a report, and the answer
     names the owner when it cannot invoke it. Removed two undefined escalation
     terms and corrected the evaluation README.
-  - Added eleven eval cases with their fixtures.
+  - Added eleven eval cases with their fixtures. `C-ACTIONS-TARGET` now supplies a
+    real pull request diff and the contributor's answer.
 - Changed rules in `internal-python` and `internal-python-script`:
   - `internal-python` labels a change `unresolved` when nothing shows how the code
     is used, and names the missing evidence instead of guessing. The answer always
