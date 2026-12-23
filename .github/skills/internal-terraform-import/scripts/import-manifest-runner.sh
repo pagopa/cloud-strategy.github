@@ -501,6 +501,8 @@ run_hcl_mode() {
                     state_rc=$?
                 fi
                 [[ "$state_rc" -eq 3 && -z "$destination_state_id" ]] || fail "HCL move destination state inspection failed for $move_to"
+            else
+                emit_status "excluded_by_disposition" "$scope" "$address" "moved candidate requires live state migration"
             fi
             printf '%s\n' "$record" >> "$records_file"
             continue
@@ -529,6 +531,8 @@ run_hcl_mode() {
         state_id=""
         if state_id="$(runner_state_identity "$scope" "$address")"; then
             [[ "$state_id" == "$canonical_id" ]] || fail "HCL canonical identity mismatch for $address: state=$state_id expected=$canonical_id"
+            emit_status "skipped_already_managed" "$scope" "$address" "state identity matches"
+            SKIPPED_ALREADY_MANAGED=$((SKIPPED_ALREADY_MANAGED + 1))
             jq -cn --arg scope "$scope" --arg address "$address" --arg disposition "$disposition" --arg canonical_id "$canonical_id" --argjson observed_identity "$resolved" '{scope:$scope,address:$address,disposition:$disposition,canonical_id:$canonical_id,observed_status:"already_managed",observed_identity:$observed_identity}' >> "$reconciliation_file"
             jq -cn --arg scope "$scope" --arg address "$address" --arg canonical_id "$canonical_id" --argjson observed_identity "$resolved" '{scope:$scope,address:$address,status:"verified",canonical_id:$canonical_id,observed_identity:$observed_identity}' >> "$live_verifications_file"
             continue
@@ -537,6 +541,10 @@ run_hcl_mode() {
         fi
         [[ "$state_rc" -eq 3 && -z "$state_id" ]] || fail "HCL state inspection failed for $address"
         jq -c --arg scope "$scope" --arg address "$address" --arg resource_kind "$resource_kind" --argjson resolved "$resolved" '. + {scope:$scope,address:$address,resource_kind:$resource_kind} + $resolved' <<< "$record" >> "$records_file"
+        if [[ "$LIVE_ALLOWED" -eq 0 ]]; then
+            emit_status "not_found" "$scope" "$address" "Dry-run candidate; no import performed"
+            NOT_FOUND=$((NOT_FOUND + 1))
+        fi
     done < "$MANIFEST"
 
     if [[ "$selected_count" -eq 0 ]]; then
@@ -683,6 +691,7 @@ run_hcl_mode() {
         rm -f -- "$generated_hcl"
         printf 'Verified: state identity and post-import plan; removed generated file\n'
     fi
+    summary
 }
     run_script_live_mode() {
         local records_file line record scope address disposition resolved resolution_status
@@ -724,7 +733,6 @@ run_hcl_mode() {
                 fail "record disposition is not adoption-eligible for $address"
             fi
             if [[ "$disposition" == "moved_candidate" ]]; then
-                declare -F runner_move >/dev/null 2>&1 || fail "adapter capability is missing: runner_move"
                 jq -e 'any(.required_capabilities[]; . == "state-move")' <<< "$HANDOFF_JSON" >/dev/null 2>&1 || fail "moved adoption requires state-move capability"
                 move_from="$(jq -r '.move.from' <<< "$record")"
                 move_to="$(jq -r '.move.to' <<< "$record")"
@@ -1010,50 +1018,13 @@ while IFS= read -r MANIFEST_LINE || [[ -n "$MANIFEST_LINE" ]]; do
         continue
     fi
     if [[ "$DISPOSITION" == "moved_candidate" ]]; then
-        if [[ "$LIVE_ALLOWED" -eq 0 ]]; then
-            emit_status "excluded_by_disposition" "$SCOPE" "$ADDRESS" "moved candidate requires live state migration"
-            continue
-        fi
-        declare -F runner_move >/dev/null 2>&1 || fail "runner adapter capability is missing: runner_move"
-        jq -e 'any(.required_capabilities[]; . == "state-move")' <<< "$HANDOFF_JSON" >/dev/null 2>&1 || fail "moved adoption requires state-move capability"
-        MOVE_FROM="$(jq -r '.move.from' <<< "$RECORD")"
-        MOVE_TO="$(jq -r '.move.to' <<< "$RECORD")"
-        MOVE_CANONICAL_ID="$(jq -r '.move.canonical_id' <<< "$RECORD")"
-        MOVE_LINEAGE="$(jq -r '.move.state_lineage' <<< "$RECORD")"
-        STATE_LINEAGE="$(jq -r '.state_boundary.lineage' <<< "$HANDOFF_JSON")"
-        [[ "$MOVE_TO" == "$ADDRESS" ]] || fail "move destination must match manifest address: $ADDRESS"
-        [[ "$MOVE_LINEAGE" == "$STATE_LINEAGE" ]] || fail "move state lineage does not match handoff boundary"
-        jq -e --arg from "$MOVE_FROM" --arg to "$MOVE_TO" 'any(.actions[]; .action == "moved" and .from == $from and .to == $to)' <<< "$PLAN_CLASSIFICATION" >/dev/null 2>&1 || fail "saved adoption plan does not prove the requested state move"
-        if ! runner_move "$SCOPE" "$MOVE_FROM" "$MOVE_TO"; then
-            emit_status "terraform_error" "$SCOPE" "$ADDRESS" "state move failed"
-            TERRAFORM_ERROR=$((TERRAFORM_ERROR + 1))
-            record_failure
-            [[ "$STOP_REQUESTED" -eq 1 ]] && break
-            continue
-        fi
-        if ! MOVE_STATE_ID="$(runner_state_identity "$SCOPE" "$MOVE_TO")"; then
-            fail "state move destination verification failed for $ADDRESS"
-        fi
-        [[ "$MOVE_STATE_ID" == "$MOVE_CANONICAL_ID" ]] || fail "state move identity mismatch for $ADDRESS"
-        emit_status "moved" "$SCOPE" "$ADDRESS" "state-only move verified"
+        emit_status "excluded_by_disposition" "$SCOPE" "$ADDRESS" "moved candidate requires live state migration"
         continue
     fi
-    if [[ "$LIVE_ALLOWED" -eq 1 && "$DISPOSITION" == "absent_create" ]]; then
-        emit_status "excluded_by_disposition" "$SCOPE" "$ADDRESS" "absent_create deferred to convergence"
-        continue
-    fi
-    if [[ "$LIVE_ALLOWED" -eq 0 && "$DISPOSITION" != "import_candidate" ]]; then
+    if [[ "$DISPOSITION" != "import_candidate" ]]; then
         emit_status "excluded_by_disposition" "$SCOPE" "$ADDRESS" "record is outside the assessment import path"
         continue
     fi
-    [[ "$LIVE_ALLOWED" -eq 0 || "$DISPOSITION" == "import_candidate" ]] || {
-        emit_status "terraform_error" "$SCOPE" "$ADDRESS" "record disposition is not adoption-eligible"
-        TERRAFORM_ERROR=$((TERRAFORM_ERROR + 1))
-        printf 'ERROR: record disposition is not adoption-eligible for %s\n' "$ADDRESS" >&2
-        record_failure
-        [[ "$STOP_REQUESTED" -eq 1 ]] && break
-        continue
-    }
 
     RESOLVED=""
     if ! RESOLVED="$(resolve_import_record "$RECORD")"; then
@@ -1096,7 +1067,6 @@ while IFS= read -r MANIFEST_LINE || [[ -n "$MANIFEST_LINE" ]]; do
                 continue
             fi
             CANONICAL_ID="$(jq -r '.canonical_id' <<< "$RESOLVED")"
-            IMPORT_ID="$(jq -r '.import_id' <<< "$RESOLVED")"
             STATE_ID=""
             STATE_RC=0
             if STATE_ID="$(runner_state_identity "$SCOPE" "$ADDRESS")"; then
@@ -1122,21 +1092,8 @@ while IFS= read -r MANIFEST_LINE || [[ -n "$MANIFEST_LINE" ]]; do
                 [[ "$STOP_REQUESTED" -eq 1 ]] && break
                 continue
             fi
-            if [[ "$LIVE_ALLOWED" -eq 0 ]]; then
-                emit_status "not_found" "$SCOPE" "$ADDRESS" "Dry-run candidate; no import performed"
-                NOT_FOUND=$((NOT_FOUND + 1))
-                continue
-            fi
-            if ! runner_import "$SCOPE" "$ADDRESS" "$IMPORT_ID"; then
-                emit_status "terraform_error" "$SCOPE" "$ADDRESS" "runner import failed"
-                TERRAFORM_ERROR=$((TERRAFORM_ERROR + 1))
-                printf 'ERROR: runner import failed for %s\n' "$ADDRESS" >&2
-                record_failure
-                [[ "$STOP_REQUESTED" -eq 1 ]] && break
-                continue
-            fi
-            emit_status "imported" "$SCOPE" "$ADDRESS" "runner import succeeded"
-            IMPORTED=$((IMPORTED + 1))
+            emit_status "not_found" "$SCOPE" "$ADDRESS" "Dry-run candidate; no import performed"
+            NOT_FOUND=$((NOT_FOUND + 1))
             ;;
     esac
     [[ "$STOP_REQUESTED" -eq 1 ]] && break

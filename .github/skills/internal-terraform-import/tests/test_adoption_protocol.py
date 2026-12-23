@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+BUNDLE_ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = BUNDLE_ROOT / "scripts"
 _SPEC = importlib.util.spec_from_file_location(
     "internal_terraform_import_adoption_protocol", SCRIPTS / "adoption_protocol.py"
 )
@@ -164,6 +167,64 @@ def test_validate_handoff_requires_wrapper_projection(
 
     with pytest.raises(ProtocolError, match="execution_owner"):
         validate_handoff(handoff)
+
+
+def _template(name: str) -> dict[str, Any]:
+    return json.loads((BUNDLE_ROOT / "assets" / name).read_text(encoding="utf-8"))
+
+
+def _with_live_evidence(handoff: dict[str, Any]) -> dict[str, Any]:
+    handoff["mutation_authority"]["status"] = "approved"
+    handoff["identity_confirmation"]["status"] = "confirmed"
+    return handoff | {
+        "canonical_identity_status": "verified",
+        "identity_status": "verified",
+        "runner_status": "verified",
+        "reconciliation_status": "complete",
+        "ownership_disposition": "unmanaged",
+        "adoption_decision": "adopt",
+        "live_authorized": True,
+        "recovery_status": "ready",
+    }
+
+
+def test_handoff_templates_match_the_protocol_and_start_closed() -> None:
+    live = _template("handoff-live-v2.json")
+
+    validate_handoff(_template("handoff-assessment-v1.json"))
+    validate_handoff(live)
+    with pytest.raises(ProtocolError):
+        validate_handoff(live, live=True)
+    validate_handoff(_with_live_evidence(live), live=True)
+
+
+def test_live_handoff_template_converts_to_script_mode_as_documented() -> None:
+    handoff = _with_live_evidence(_template("handoff-live-v2.json"))
+    handoff["mode"] = handoff["context"]["mode"] = "script"
+    handoff["import_mode"] = handoff["mutation_authority"]["mode"] = "script"
+    handoff["live_authorization"]["import_mode"] = "script"
+    handoff["identity_confirmation"]["import_mode"] = "script"
+    hcl_only = {"hcl-import", "configuration-address"}
+    for owner, field in (
+        (handoff, "runner_capabilities"),
+        (handoff, "required_capabilities"),
+        (handoff["runner"], "capabilities"),
+    ):
+        owner[field] = [
+            "script-import",
+            *(c for c in owner[field] if c not in hcl_only),
+        ]
+
+    validate_handoff(handoff, live=True)
+
+
+def test_defective_handoff_fixture_is_rejected() -> None:
+    fixture = (
+        BUNDLE_ROOT / "tests/evaluation/fixtures/handoff-missing-safety-evidence.json"
+    )
+
+    with pytest.raises(ProtocolError, match="safety_evidence"):
+        validate_handoff(json.loads(fixture.read_text(encoding="utf-8")))
 
 
 def test_classify_plan_blocks_every_mutating_action() -> None:

@@ -162,6 +162,115 @@ def _group_record(
     }
 
 
+def _moved_record() -> dict[str, object]:
+    return {
+        **_group_record("resource.new", "moved", "store-1/group-moved"),
+        "disposition": "moved_candidate",
+        "move": {
+            "from": "resource.old",
+            "to": "resource.new",
+            "canonical_id": "store-1/group-moved",
+            "state_lineage": "lineage-1",
+            "collision_free": True,
+            "remote_mutation": False,
+        },
+    }
+
+
+def _statuses(result: subprocess.CompletedProcess[str]) -> list[tuple[str, str, str]]:
+    records = [
+        json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")
+    ]
+    return [(item["address"], item["status"], item["reason"]) for item in records]
+
+
+def _summary(*, imported: int, skipped: int, not_found: int) -> list[str]:
+    return [
+        f"Imported: {imported}",
+        f"Skipped already managed: {skipped}",
+        f"Not found: {not_found}",
+        "Ambiguous: 0",
+        "AWS errors: 0",
+        "Terraform errors: 0",
+    ]
+
+
+def test_hcl_assessment_reports_every_record_and_ends_with_counts(
+    tmp_path: Path,
+    make_hcl_consumer: MakeHclConsumer,
+    run_hcl: RunHcl,
+    write_manifest: WriteManifest,
+) -> None:
+    root, runner_adapter, resource_adapter, _ = make_hcl_consumer(tmp_path)
+    existing = 'aws_identitystore_group.groups["existing"]'
+    new = 'aws_identitystore_group.groups["new"]'
+    manifest = write_manifest(
+        tmp_path / "imports.jsonl",
+        [
+            _group_record(existing, "existing", "store-1/group-existing"),
+            _group_record(new, "new", "store-1/group-new"),
+            _moved_record(),
+        ],
+    )
+
+    result = run_hcl(
+        manifest,
+        root=root,
+        runner_adapter=runner_adapter,
+        resource_adapter=resource_adapter,
+    )
+
+    assert result.returncode == 0
+    assert _statuses(result) == [
+        (existing, "skipped_already_managed", "state identity matches"),
+        (new, "not_found", "Dry-run candidate; no import performed"),
+        (
+            "resource.new",
+            "excluded_by_disposition",
+            "moved candidate requires live state migration",
+        ),
+    ]
+    assert result.stdout.splitlines()[-6:] == _summary(
+        imported=0, skipped=1, not_found=1
+    )
+
+
+def test_hcl_live_reports_managed_records_and_ends_with_counts(
+    tmp_path: Path,
+    make_hcl_consumer: MakeHclConsumer,
+    run_hcl: RunHcl,
+    write_manifest: WriteManifest,
+) -> None:
+    root, runner_adapter, resource_adapter, _ = make_hcl_consumer(tmp_path)
+    existing = 'aws_identitystore_group.groups["existing"]'
+    new = 'aws_identitystore_group.groups["new"]'
+    manifest = write_manifest(
+        tmp_path / "imports.jsonl",
+        [
+            _group_record(existing, "existing", "store-1/group-existing"),
+            _group_record(new, "new", "store-1/group-new"),
+        ],
+    )
+
+    result = run_hcl(
+        manifest,
+        root=root,
+        runner_adapter=runner_adapter,
+        resource_adapter=resource_adapter,
+        decision="execute",
+        extra=("--live",),
+    )
+
+    assert result.returncode == 0
+    assert _statuses(result) == [
+        (existing, "skipped_already_managed", "state identity matches"),
+        (new, "imported", "exact saved-plan apply verified"),
+    ]
+    assert result.stdout.splitlines()[-6:] == _summary(
+        imported=1, skipped=1, not_found=0
+    )
+
+
 def test_hcl_generates_one_scoped_adapter_owned_for_each_import(
     tmp_path: Path,
     make_hcl_consumer: MakeHclConsumer,

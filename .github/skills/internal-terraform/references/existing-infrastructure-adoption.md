@@ -91,6 +91,9 @@ The wrapper handoff retains these fields:
 - `Context`
 - `Validation`
 
+An approved import also needs the fields and the JSON file from step 4 of
+`SKILL.md`.
+
 Include the following adoption context when known, and mark unknown values
 explicitly:
 

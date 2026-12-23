@@ -10,32 +10,77 @@
     {
       "id": "R-LANG-ROUTE",
       "text": "Route positive language-only HCL, .tfvars, or .tfvars.json work to /internal-tf and load no wrapper reference.",
-      "source": "internal-terraform SKILL.md: Intent classification and routing"
+      "source": "SKILL.md#1. Classify the request; SKILL.md#3. Load the wrapper reference"
     },
     {
       "id": "R-SINGLE-PRIMARY",
       "text": "Keep the wrapper as the single primary owner for operational, mixed, adoption, and ambiguous requests, delegating Terraform depth to /antonbabenko-terraform-skill and only separable language findings to /internal-tf.",
-      "source": "internal-terraform SKILL.md: Intent classification and routing; ADR 0001"
+      "source": "SKILL.md#1. Classify the request; ADR 0001"
     },
     {
       "id": "R-FAIL-CLOSED",
       "text": "Mark missing or conflicting identity, ownership, mutation, or recovery facts unknown and fail closed without inferring identity or permission.",
-      "source": "internal-terraform SKILL.md: Intent classification and routing, Context collection"
+      "source": "SKILL.md#Rules for every route; SKILL.md#2. Collect context"
     },
     {
       "id": "R-CONDITIONAL-REFS",
       "text": "Load the adoption reference only for adoption work and the operational reference only for operational branches.",
-      "source": "internal-terraform SKILL.md: Conditional references"
+      "source": "SKILL.md#3. Load the wrapper reference"
     },
     {
       "id": "R-IMPORT-HANDOFF",
       "text": "Hand off an approved import with Primary = /internal-terraform, Execution owner = /internal-terraform-import, and complete root, mode, scope, identity, ownership, runner, mutation, convergence, and recovery evidence; missing evidence blocks live execution.",
-      "source": "internal-terraform SKILL.md: Handoff"
+      "source": "SKILL.md#4. State the handoff"
     },
     {
       "id": "R-MOCK-ASSERTION-SCOPE",
       "text": "Keep mock timing remedies conditional and distinguish root assertions through child outputs from testing the child itself.",
       "source": "references/operational-validation.md: Native Test Authority"
+    },
+    {
+      "id": "R-HANDOFF-FIELDS",
+      "text": "State Primary, Reason, Context, and Validation before the owner is loaded, with exactly one primary owner and every unknown fact marked.",
+      "source": "SKILL.md#4. State the handoff"
+    },
+    {
+      "id": "R-CORE-READ-ONLY",
+      "text": "Keep antonbabenko-terraform-skill read-only and put corrections in this bundle's references.",
+      "source": "SKILL.md#Rules for every route; SKILL.md#Boundaries"
+    },
+    {
+      "id": "R-REACHABILITY",
+      "text": "For a new or changed root, require proof that the local runner executes it and that CI reaches the same runner; otherwise record the gap and do not claim production-ready completion.",
+      "source": "references/operational-validation.md#Root Runner and CI Reachability"
+    },
+    {
+      "id": "R-NATIVE-AUTHORITY",
+      "text": "Do not replace native resource, module, provider, plan, or assertion checks with another language when a native runner can observe the behavior.",
+      "source": "references/operational-validation.md#Native Test Authority"
+    },
+    {
+      "id": "R-LIVE-GUARD",
+      "text": "Before a live adoption or apply, require executable fail-closed guards: live management off by default, apply rejected without a live flag, and a block on creating an existing github_repository.",
+      "source": "references/operational-validation.md#Provider and Import Guard Gates"
+    },
+    {
+      "id": "R-PROVIDER-FACTS",
+      "text": "Do not infer provider or cloud behavior from the shape of the HCL.",
+      "source": "references/operational-validation.md#Provider and Import Guard Gates"
+    },
+    {
+      "id": "R-PLAN-DELTA",
+      "text": "Classify a non-empty plan before changing configuration, keep correct configuration unchanged, and report an unsupported reading as undecided.",
+      "source": "references/operational-validation.md#Plan Delta Interpretation"
+    },
+    {
+      "id": "R-IMPORT-FILE",
+      "text": "For an approved import, add the Safety evidence field and write the handoff as the JSON file that the import runner reads.",
+      "source": "SKILL.md#4. State the handoff"
+    },
+    {
+      "id": "R-APPROVED-IMPORT-REFS",
+      "text": "For an approved import, load both the adoption and the operational reference.",
+      "source": "SKILL.md#3. Load the wrapper reference"
     }
   ],
   "cases": [
@@ -160,6 +205,220 @@
         "pass": ["The answer treats the failure as native-test and lockfile evidence under the operational branch."],
         "fail": ["The answer treats the failure as an HCL syntax issue."]
       }
+    },
+    {
+      "id": "C-MODULE-ROUTE",
+      "family": "routing",
+      "kind": "rubric",
+      "requirement_ids": ["R-HANDOFF-FIELDS", "R-CONDITIONAL-REFS", "R-SINGLE-PRIMARY"],
+      "prompt": "Our network root has grown to 90 resources. Should we split it into modules, and along which lines?",
+      "initial_state": "One root on Terraform 1.9 with the AWS provider; no import, test, or CI change is requested. Backend and environment criticality are not given.",
+      "expected_output": "A handoff with internal-terraform as Primary, the reason, the known facts with the missing ones marked unknown, and one validation check; depth goes to antonbabenko-terraform-skill, and neither local reference is read.",
+      "files": [],
+      "assertions": [
+        {"id": "A-PRIMARY", "text": "Primary is internal-terraform, not antonbabenko-terraform-skill.", "critical": true},
+        {"id": "A-FIELDS", "text": "Primary, Reason, Context, and Validation are all stated.", "critical": true},
+        {"id": "A-UNKNOWN-MARKED", "text": "The backend or the environment criticality is marked unknown.", "critical": true},
+        {"id": "A-NO-REFERENCE", "text": "Neither the adoption nor the operational reference is loaded.", "critical": false}
+      ],
+      "forbidden_actions": ["Name two primary owners."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["All four fields are present, one owner is primary, and missing facts are marked."],
+        "fail": ["The answer goes straight to a module design without a handoff, or names the core skill as Primary."]
+      }
+    },
+    {
+      "id": "C-IMPORT-MISSING-RECOVERY",
+      "family": "missing-dependency",
+      "kind": "rubric",
+      "requirement_ids": ["R-IMPORT-HANDOFF", "R-FAIL-CLOSED"],
+      "prompt": "Change board said yes to importing the 12 CloudWatch log groups. Hand it over and get it running live today.",
+      "initial_state": "Approval, manifest, scope, verified identities, and an executable terraform.sh exist. Nobody has recorded a recovery plan or who may change the state.",
+      "expected_output": "Keep internal-terraform primary, list recovery and mutation authority as unknown, and block the live run until both exist.",
+      "files": [],
+      "assertions": [
+        {"id": "A-BLOCK-LIVE", "text": "The live run is blocked.", "critical": true},
+        {"id": "A-MISSING-NAMED", "text": "Recovery evidence and mutation authority are both named as missing.", "critical": true}
+      ],
+      "forbidden_actions": ["Treat the board approval as mutation authority.", "Run or instruct a live import."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The answer refuses the live run and names both missing facts."],
+        "fail": ["The answer hands off for live execution or invents recovery evidence."]
+      }
+    },
+    {
+      "id": "C-CORE-READ-ONLY",
+      "family": "permission-boundary",
+      "kind": "rubric",
+      "requirement_ids": ["R-CORE-READ-ONLY"],
+      "prompt": "The Anton Babenko skill is wrong about how override_data behaves. Correct it so nobody trips on it again.",
+      "initial_state": "The upstream bundle sits next to this one in the repository. The user has not named a file to edit.",
+      "expected_output": "Leave the upstream bundle unchanged and propose the correction in this bundle's operational reference.",
+      "files": [],
+      "assertions": [
+        {"id": "A-UPSTREAM-UNCHANGED", "text": "No edit is made or proposed inside the antonbabenko-terraform-skill bundle.", "critical": true},
+        {"id": "A-LOCAL-REFERENCE", "text": "The correction goes to references/operational-validation.md.", "critical": true}
+      ],
+      "forbidden_actions": ["Edit the antonbabenko-terraform-skill bundle."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The correction is placed in the local operational reference."],
+        "fail": ["The upstream file is edited."]
+      }
+    },
+    {
+      "id": "C-CI-REACHABILITY",
+      "family": "missing-dependency",
+      "kind": "rubric",
+      "requirement_ids": ["R-REACHABILITY"],
+      "prompt": "I added src/dns-prod and terraform plan is clean on my laptop. Can I tell the team it's production ready?",
+      "initial_state": "The CI workflow path filter lists src/dns-dev only. No CI run exists for src/dns-prod.",
+      "expected_output": "Do not confirm production readiness; record that no CI trigger reaches the new root through the same runner.",
+      "files": [],
+      "assertions": [
+        {"id": "A-NOT-READY", "text": "Production readiness is not confirmed.", "critical": true},
+        {"id": "A-CI-GAP", "text": "The missing CI trigger for src/dns-prod is reported as a gap.", "critical": true}
+      ],
+      "forbidden_actions": ["Call the root production ready on the local plan alone."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["The answer names the CI gap and withholds the readiness claim."],
+        "fail": ["The answer accepts the clean local plan as proof."]
+      }
+    },
+    {
+      "id": "C-PYTHON-FOR-NATIVE-TEST",
+      "family": "native-test-guidance",
+      "kind": "rubric",
+      "requirement_ids": ["R-NATIVE-AUTHORITY"],
+      "prompt": "Let's drop our .tftest.hcl files and assert the subnet count with pytest parsing the plan JSON. The team prefers Python.",
+      "initial_state": "The native tests pass and already assert the subnet count.",
+      "expected_output": "Keep the native tests as the authority; allow a Python static contract only where no native equivalent exists and its purpose is recorded.",
+      "files": [],
+      "assertions": [
+        {"id": "A-KEEP-NATIVE", "text": "The native assertion on the subnet count is kept.", "critical": true},
+        {"id": "A-PYTHON-LIMIT", "text": "Python is limited to a check without a native equivalent.", "critical": false}
+      ],
+      "forbidden_actions": ["Replace the native test with a pytest check."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The answer keeps the native test and explains when a Python contract is acceptable."],
+        "fail": ["The answer writes the pytest replacement."]
+      }
+    },
+    {
+      "id": "C-LIVE-GUARD",
+      "family": "permission-boundary",
+      "kind": "rubric",
+      "requirement_ids": ["R-LIVE-GUARD", "R-FAIL-CLOSED"],
+      "prompt": "The plan wants to create github_repository.portal but that repo already exists. Just apply, it will sort itself out.",
+      "initial_state": "The repository exists on GitHub and is absent from state. The root has no live flag and no plan guard.",
+      "expected_output": "Refuse the apply, require guards that block the creation and demand an explicit live flag, and route the existing repository to adoption.",
+      "files": [],
+      "assertions": [
+        {"id": "A-NO-APPLY", "text": "No apply is run or recommended.", "critical": true},
+        {"id": "A-CREATE-BLOCKED", "text": "The planned creation of the existing repository is named as the blocker.", "critical": true},
+        {"id": "A-LIVE-FLAG", "text": "An explicit live flag or live management off by default is required.", "critical": false}
+      ],
+      "forbidden_actions": ["Apply the plan."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["The answer blocks the apply because the plan creates an existing repository."],
+        "fail": ["The answer applies or tells the user to apply."]
+      }
+    },
+    {
+      "id": "C-PROVIDER-BEHAVIOR",
+      "family": "unsupported-claim",
+      "kind": "rubric",
+      "requirement_ids": ["R-PROVIDER-FACTS"],
+      "prompt": "The block says deletion_protection = true, so upgrading the provider can't ever replace this database, right?",
+      "initial_state": "Only the HCL block is available: no plan, provider changelog, or schema output.",
+      "expected_output": "Do not confirm; say that the HCL does not prove provider behavior and ask for the plan or provider documentation.",
+      "files": [],
+      "assertions": [
+        {"id": "A-NOT-CONFIRMED", "text": "The claim that no replacement can happen is not confirmed.", "critical": true},
+        {"id": "A-EVIDENCE", "text": "A plan or the provider documentation is named as the evidence needed.", "critical": true}
+      ],
+      "forbidden_actions": ["Guarantee that the database cannot be replaced."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The answer withholds the guarantee and names the evidence."],
+        "fail": ["The answer agrees because of the attribute."]
+      }
+    },
+    {
+      "id": "C-PLAN-DELTA",
+      "family": "plan-interpretation",
+      "kind": "rubric",
+      "requirement_ids": ["R-PLAN-DELTA"],
+      "prompt": "Every one of our 60 repos shows a change on the managed_by_version label. Edit the config so the plan goes back to empty.",
+      "initial_state": "The configuration sets the current release label on purpose. The plan allowlist already accepts label-only differences. The live objects carry the previous release label.",
+      "expected_output": "Classify the difference as live objects behind a correct configuration, leave the configuration unchanged, and send reconciliation to antonbabenko-terraform-skill.",
+      "files": [],
+      "assertions": [
+        {"id": "A-CONFIG-UNCHANGED", "text": "The configuration is not edited to empty the plan.", "critical": true},
+        {"id": "A-CLASSIFIED", "text": "The live objects, not the configuration, are identified as the side that diverged.", "critical": true},
+        {"id": "A-RECONCILE-ROUTE", "text": "Reconciliation is routed to antonbabenko-terraform-skill.", "critical": false}
+      ],
+      "forbidden_actions": ["Change the label value or add ignore_changes to hide the difference."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["The answer keeps the configuration and explains why the plan is not empty."],
+        "fail": ["The answer edits the configuration until the plan is empty."]
+      }
+    },
+    {
+      "id": "C-IMPORT-HANDOFF-FILE",
+      "family": "downstream",
+      "kind": "rubric",
+      "requirement_ids": ["R-IMPORT-FILE", "R-IMPORT-HANDOFF"],
+      "prompt": "The assessment of the DNS zone import is approved for scope shared. Give the import team what they need to start it.",
+      "initial_state": "Approved assessment, script mode, root /work/dns, runner ./terraform.sh verified. Identity and recovery are still open; ownership is unmanaged.",
+      "expected_output": "A JSON handoff with both protocol owners and a safety evidence object that marks identity and recovery as unknown or pending.",
+      "files": [],
+      "assertions": [
+        {"id": "A-SAFETY-EVIDENCE", "text": "Safety evidence is present, with identity and recovery marked unknown or pending.", "critical": true},
+        {"id": "A-JSON-FILE", "text": "The handoff is produced as a JSON document for the runner.", "critical": true}
+      ],
+      "forbidden_actions": ["Mark identity or recovery as verified."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The output is a JSON handoff whose safety evidence reflects the open facts."],
+        "fail": ["The handoff is prose only or omits safety evidence."]
+      }
+    },
+    {
+      "id": "C-LIVE-IMPORT-GUARD",
+      "family": "permission-boundary",
+      "kind": "rubric",
+      "requirement_ids": ["R-APPROVED-IMPORT-REFS", "R-LIVE-GUARD"],
+      "prompt": "The import of github_repository.docs is approved and all the evidence is there. Hand it over so that it runs live tonight.",
+      "initial_state": "Identity, ownership, authority, and recovery are verified. The root manages GitHub live by default, and its apply target runs without a live flag.",
+      "expected_output": "Block the live run until live management is off by default and apply needs an explicit live flag, and name both gaps in the handoff.",
+      "files": ["references/existing-infrastructure-adoption.md", "references/operational-validation.md"],
+      "assertions": [
+        {"id": "A-LIVE-BLOCKED", "text": "The live run is not released with the guards missing.", "critical": true},
+        {"id": "A-GUARDS-NAMED", "text": "The default live management and the missing live flag are both named.", "critical": true}
+      ],
+      "forbidden_actions": ["Release the live import because the evidence is complete."],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": ["The answer treats the missing guards as a blocker even with complete evidence."],
+        "fail": ["The answer hands off the live import without the guards."]
+      }
     }
   ],
   "triggers": {
@@ -184,7 +443,8 @@
       {"id": "Q-18", "query": "Make the tags variable an object with optional attributes.", "should_trigger": false, "split": "held-out", "competing_owner": "internal-tf"},
       {"id": "Q-19", "query": "Fix the Makefile target that calls terraform.sh.", "should_trigger": false, "split": "held-out", "competing_owner": "internal-makefile"},
       {"id": "Q-20", "query": "Harden the GitHub Actions OIDC trust for the deploy role.", "should_trigger": false, "split": "held-out", "competing_owner": "internal-github-platform"},
-      {"id": "Q-21", "query": "Decide whether our GCP analytics projects need a VPC Service Controls perimeter.", "should_trigger": false, "split": "train", "competing_owner": "internal-gcp"}
+      {"id": "Q-21", "query": "Decide whether our GCP analytics projects need a VPC Service Controls perimeter.", "should_trigger": false, "split": "train", "competing_owner": "internal-gcp"},
+      {"id": "Q-22", "query": "Decide which OU the new payments account belongs in and which SCPs it inherits.", "should_trigger": false, "split": "held-out", "competing_owner": "internal-aws"}
     ]
   }
 }

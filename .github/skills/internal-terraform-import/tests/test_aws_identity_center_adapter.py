@@ -105,7 +105,7 @@ def test_group_resolution_verifies_identity_and_uses_current_cli_namespaces(
     assert any("sts get-caller-identity" in call for call in calls)
     assert any("sso-admin list-instances" in call for call in calls)
     group_call = next(call for call in calls if "get-group-id" in call)
-    assert '"AttributePath":"DisplayName"' in group_call
+    assert '"AttributePath":"displayName"' in group_call
     assert '"AttributeValue":"Platform"' in group_call
     assert all("ssoadmin" not in call for call in calls)
 
@@ -123,9 +123,8 @@ def test_membership_resolution_uses_user_id_tagged_union(tmp_path: Path) -> None
     assert result.returncode == 0
     assert _last_json(result)["canonical_id"] == "d-1/m-1"
     calls = log.read_text(encoding="utf-8").splitlines()
-    assert any(
-        "identitystore get-user-id" in call and "UserName" in call for call in calls
-    )
+    user_call = next(call for call in calls if "get-user-id" in call)
+    assert '"AttributePath":"userName"' in user_call
     membership_call = next(call for call in calls if "get-group-membership-id" in call)
     assert "--member-id UserId=u-1" in membership_call
     assert all("list-group-memberships" not in call for call in calls)

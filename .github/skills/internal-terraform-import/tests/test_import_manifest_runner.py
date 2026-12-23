@@ -455,7 +455,6 @@ def test_live_script_mode_rejects_move_with_wrong_source_identity(
     applied_marker = root / "move-applied"
     runner_adapter.write_text(
         runner_adapter.read_text(encoding="utf-8")
-        + "runner_move() { return 0; }\n"
         + 'runner_plan_saved() { printf \'%s\' \'moved-plan\' > "$4"; printf \'%s\\n\' \'{"actions":[{"address":"resource.new","action":"moved","from":"resource.old","to":"resource.new"}]}\'; }\n'
         + f"runner_apply_saved() {{ touch {applied_marker!s}; }}\n",
         encoding="utf-8",
@@ -492,7 +491,6 @@ def test_live_script_mode_rejects_move_destination_collision(
     applied_marker = root / "move-applied"
     runner_adapter.write_text(
         runner_adapter.read_text(encoding="utf-8")
-        + "runner_move() { return 0; }\n"
         + 'runner_plan_saved() { printf \'%s\' \'moved-plan\' > "$4"; printf \'%s\\n\' \'{"actions":[{"address":"resource.new","action":"moved","from":"resource.old","to":"resource.new"}]}\'; }\n'
         + f"runner_apply_saved() {{ touch {applied_marker!s}; }}\n",
         encoding="utf-8",
@@ -593,9 +591,8 @@ def test_live_script_mode_applies_only_proven_state_moves(
     runner_adapter.write_text(
         runner_adapter.read_text(encoding="utf-8")
         + 'runner_plan_json() { printf \'%s\\n\' \'{"actions":[{"address":"resource.new","action":"moved","from":"resource.old","to":"resource.new"}]}\'; }\n'
-        + "runner_move() { printf '%s\\n' 'interop\tresource.new\tstore-1/group-moved' > \"$STATE_FILE\"; }\n"
         + 'runner_plan_saved() { printf \'%s\' \'moved-plan\' > "$4"; printf \'%s\\n\' \'{"actions":[{"address":"resource.new","action":"moved","from":"resource.old","to":"resource.new"}]}\'; }\n'
-        + "runner_apply_saved() { runner_move; }\n",
+        + "runner_apply_saved() { printf '%s\\n' 'interop\tresource.new\tstore-1/group-moved' > \"$STATE_FILE\"; }\n",
     )
     manifest = tmp_path / "moved.jsonl"
     write_manifest(

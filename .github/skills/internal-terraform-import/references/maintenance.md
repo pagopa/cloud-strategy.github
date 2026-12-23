@@ -34,3 +34,9 @@ bundle-local portability contract.
 When the runner's usage text or adapter capability checks change, update the
 `## Run` section of `SKILL.md` in the same change; the bundle tests compare
 them.
+
+When the handoff validation in `scripts/adoption_protocol.py` changes, update the
+`## Handoff file` section of
+[`import-orchestration.md`](import-orchestration.md) and the templates in
+`assets/` in the same change. The bundle tests check the templates, not the table
+of required values.

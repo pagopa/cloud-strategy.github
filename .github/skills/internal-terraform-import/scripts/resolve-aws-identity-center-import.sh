@@ -52,7 +52,7 @@ IDENTITY_STORE_ID="$(jq -r '.Instances[0].IdentityStoreId // empty' <<< "$INSTAN
 DISPLAY_NAME="$(jq -r '.lookup.display_name // .lookup.displayName // empty' <<< "$RECORD")"
 GROUP_ALTERNATE_IDENTIFIER=""
 if [[ -n "$DISPLAY_NAME" ]]; then
-    GROUP_ALTERNATE_IDENTIFIER="$(jq -cn --arg value "$DISPLAY_NAME" '{UniqueAttribute:{AttributePath:"DisplayName",AttributeValue:$value}}')"
+    GROUP_ALTERNATE_IDENTIFIER="$(jq -cn --arg value "$DISPLAY_NAME" '{UniqueAttribute:{AttributePath:"displayName",AttributeValue:$value}}')"
 fi
 
 GROUP_ID=""
@@ -84,7 +84,7 @@ fi
 
 USER_NAME="$(jq -r '.lookup.user_name // .lookup.userName // empty' <<< "$RECORD")"
 [[ -n "$USER_NAME" ]] || fail_status "not_found" "user name is required for membership lookup"
-USER_ALTERNATE_IDENTIFIER="$(jq -cn --arg value "$USER_NAME" '{UniqueAttribute:{AttributePath:"UserName",AttributeValue:$value}}')"
+USER_ALTERNATE_IDENTIFIER="$(jq -cn --arg value "$USER_NAME" '{UniqueAttribute:{AttributePath:"userName",AttributeValue:$value}}')"
 USER_RESPONSE=""
 if ! USER_RESPONSE="$(aws --profile "$AWS_PROFILE" --region "$IDENTITY_CENTER_REGION" identitystore get-user-id --identity-store-id "$IDENTITY_STORE_ID" --alternate-identifier "$USER_ALTERNATE_IDENTIFIER" --output json 2>/dev/null)"; then
     fail_status "aws_error" "identitystore get-user-id failed"

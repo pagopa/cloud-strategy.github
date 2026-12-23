@@ -4,8 +4,8 @@
 
 ```hcl
 variable "project_id" {
-  description = "Project identifier"
   type        = string
+  description = "Project identifier"
 }
 
 resource "aws_s3_bucket" "logs" {
@@ -26,13 +26,13 @@ output "logs_bucket_id" {
 
 ```hcl
 variable "name" {
-  description = "Resource base name"
   type        = string
+  description = "Resource base name"
 }
 
 variable "environment" {
-  description = "Deployment environment"
   type        = string
+  description = "Deployment environment"
 
   validation {
     condition     = contains(["dev", "uat", "prod"], var.environment)

@@ -23,8 +23,9 @@ static contract is allowed only when no native equivalent exists and its
 cross-boundary purpose is recorded.
 
 Mock and override values accept partial objects; the runner fills omitted
-attributes with random values. Set every attribute the configuration parses,
-such as resource IDs, and omit the rest. An `override_data` whose target
+attributes with generated values: random strings, `0`, `false`, and empty
+collections. Set every attribute the configuration parses, such as resource IDs,
+and omit the rest. An `override_data` whose target
 instance is outside the run's scope is a silent no-op.
 
 If a plan-time filter depends on unknown values under a mock provider, the test
@@ -60,20 +61,26 @@ ambiguous. Stop rather than guessing or silently mutating live resources.
 
 ## Plan Delta Interpretation
 
-A non-empty plan is not evidence of a defect in the repository. The default
-reading, that the configuration is wrong, is the one worth distrusting, because
-the other case is common: the configuration is right and the live objects have
-diverged from it. Only the first case is closed by a repository change. An
-allowlist, plan checker, or migration script that already tolerates the
-difference is a prior judgment that the divergence was expected, and a field
-recording provenance, a timestamp, or a generated label tends to differ across
-every managed object at once.
+A non-empty plan is not evidence of a defect in the repository. Two readings
+compete:
 
-Editing correct configuration until the delta disappears converts an expected
-divergence into a real defect. Where neither reading is supported, report the
-delta as undecided rather than choosing the cheaper one. Route the
-reconciliation mechanics to `/antonbabenko-terraform-skill` once the delta is
-classified.
+- **The configuration is wrong.** Only this case is closed by a repository
+  change.
+- **The configuration is right and the live objects have diverged from it.** This
+  case is common. Editing correct configuration to make the delta disappear
+  converts an expected divergence into a real defect.
+
+The first reading is the usual assumption, and it is the one worth distrusting.
+Two observations can point to the second reading:
+
+- An allowlist, plan checker, or migration script that already tolerates the
+  difference is a prior judgment that the divergence was expected.
+- A field that records provenance, a timestamp, or a generated label tends to
+  differ across every managed object at once.
+
+If the evidence supports neither reading, report the delta as undecided rather
+than choosing the cheaper one. Once the evidence supports one reading, route the
+reconciliation mechanics to `/antonbabenko-terraform-skill`.
 
 ## Handoff
 

@@ -7,6 +7,31 @@ AWS account ID, Identity Center API region, scope, and ownership evidence.
 These values are independent of Terraform backend region, provider alias, and
 state scope; none may be inferred.
 
+## Bundled lookup script
+
+`scripts/resolve-aws-identity-center-import.sh` implements the lookup below. It
+is an executable, not a sourced adapter: the consumer's `resolve_import_record`
+function sends it one manifest record on standard input and returns its output.
+
+- **Environment:** `AWS_PROFILE`, `EXPECTED_AWS_ACCOUNT_ID`, and
+  `IDENTITY_CENTER_REGION`. All three are required.
+- **Supported `resource_kind`:** `identitystore_group` and
+  `identitystore_group_membership`. A user is only looked up to resolve a
+  membership; there is no user import.
+- **Required `lookup` fields:** `display_name` for the group, plus `user_name`
+  for a membership.
+- **Additional `lookup` fields for `hcl` mode:** `to`, `provider_alias`, and
+  `key`. `key` defaults to the group display name, so two memberships of one group
+  collide without an explicit `key`.
+- **Result:** exit code 0 prints `canonical_id` and `import_id`. Exit code 1
+  prints a `status` and a `reason`, and no ID. A failed AWS call prints
+  `aws_error`, even when the group, user, or membership does not exist.
+
+In `script` mode, the runner reads the printed `status` only if
+`resolve_import_record` returns 0; otherwise it reports `terraform_error`. In
+`hcl` mode, and in the identity checks around a live apply, a non-zero code or any
+`status` stops the run.
+
 ## Identity and lookup contract
 
 Before any lookup, verify the explicit profile and region are present and run:
