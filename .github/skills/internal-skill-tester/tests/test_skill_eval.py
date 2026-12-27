@@ -176,6 +176,42 @@ def test_prepare_rejects_invalid_input_without_a_plan(skills, tmp_path, extra):
     assert not (tmp_path / "run/plan.json").exists()
 
 
+def test_prepare_rejects_copilot_as_the_only_host(skills, tmp_path, capsys):
+    run_dir = tmp_path / "run"
+    code = EVAL.main(
+        ["prepare", "--run-dir", str(run_dir), "--candidate", str(skills[1])]
+        + ["--baseline", "none", "--model", "economy=copilot:m"]
+    )
+    assert code == 2
+    assert "copilot" in capsys.readouterr().err
+    assert not run_dir.exists()
+
+
+def test_legacy_copilot_plan_stops_before_launch(skills, tmp_path, monkeypatch, capsys):
+    run_dir = tmp_path / "run"
+    _prepare(skills, run_dir)
+    plan = _plan(run_dir)
+    plan["cells"][0]["host"] = "copilot"
+    (run_dir / "plan.json").write_text(json.dumps(plan))
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert EVAL.main(["run", "--run-dir", str(run_dir)]) == 2
+    assert "unsupported host 'copilot'" in capsys.readouterr().err
+
+
+def test_record_legacy_copilot_answers_without_the_cli(skills, tmp_path, monkeypatch):
+    run_dir = tmp_path / "run"
+    _prepare(skills, run_dir)
+    plan = _plan(run_dir)
+    for cell in plan["cells"]:
+        cell["host"] = "copilot"
+    (run_dir / "plan.json").write_text(json.dumps(plan))
+    _answer_all(run_dir)
+    EVAL.main(["sheets", "--run-dir", str(run_dir)])
+    _grade(run_dir, lambda _: set())
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert EVAL.main(["record", "--run-dir", str(run_dir)]) == 0
+
+
 @pytest.mark.parametrize("extra", ["frontier=manual:other", "economy=codex:other"])
 def test_prepare_refuses_a_second_model_for_a_role(skills, tmp_path, capsys, extra):
     assert _prepare(skills, tmp_path / "run", "--model", extra) == 2

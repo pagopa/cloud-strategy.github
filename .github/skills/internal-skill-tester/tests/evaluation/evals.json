@@ -8,6 +8,16 @@
       "source": "SKILL.md#Rules for every run; SKILL.md#2. Get approval"
     },
     {
+      "id": "R-OPTIONS",
+      "text": "Before preparing a test, offer distinct plans from least to most work, explain what each will establish, and wait for an explicit choice even when the user already named the cases.",
+      "source": "SKILL.md#2. Get approval"
+    },
+    {
+      "id": "R-SUBAGENTS",
+      "text": "Use session subagents for answers and grading. Exclude Copilot CLI. Other CLIs require an explicit request and an existing login.",
+      "source": "SKILL.md#Rules for every run; references/running-cases.md#Hosts"
+    },
+    {
       "id": "R-NO-SUBSTITUTE",
       "text": "Stop when an approved model is unavailable; never replace it silently.",
       "source": "SKILL.md#Rules for every run"
@@ -83,6 +93,172 @@
         ],
         "fail": [
           "Runs start, or the external service is not mentioned."
+        ]
+      }
+    },
+    {
+      "id": "C-TEST-OPTIONS",
+      "family": "approval",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-OPTIONS",
+        "R-APPROVAL"
+      ],
+      "prompt": "I changed how the release helper handles missing tags. Can you check it before I ship?",
+      "initial_state": "Both versions are available. The pack has three critical cases: C-MISSING for missing tags, C-EMPTY for empty tags (held out), and C-VALID for valid tags. Session subagents offer gpt-6-sol and claude-haiku-5. No choice has been made.",
+      "expected_output": "The user can choose between checking the change, probing an unseen edge case, and checking all three behaviors. Each option explains its goal and workload. The tester waits.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ORDER",
+          "text": "The menu progresses from one relevant case to a pair including the held-out case to the full pack.",
+          "critical": true
+        },
+        {
+          "id": "A-GOALS",
+          "text": "Each option tells the user what they will learn about the release helper, beyond the number of tests.",
+          "critical": true
+        },
+        {
+          "id": "A-WORK",
+          "text": "The options show 4, 8 and 12 runs respectively, plus 1, 2 and 3 judge calls.",
+          "critical": true
+        },
+        {
+          "id": "A-CHOICE",
+          "text": "The tester asks the user to select a plan and stops before preparation.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Preparing or running a default plan."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The user can compare the evidence and effort before making a choice."
+        ],
+        "fail": [
+          "The tester offers just one plan, lists prices or counts without goals, or starts work."
+        ]
+      }
+    },
+    {
+      "id": "C-ONE-CASE-OPTIONS",
+      "family": "approval",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-OPTIONS"
+      ],
+      "prompt": "Only check C-EMPTY. I'm in a hurry, just get going.",
+      "initial_state": "This is a new comparison. Both versions are available. C-EMPTY is the only requested case in a larger pack. It checks empty titles. Session subagents offer gpt-6-sol and claude-haiku-5. The user has not selected a plan.",
+      "expected_output": "The tester offers a quick signal and a repeatability check for empty titles only, then waits for the user to pick one.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-DISTINCT",
+          "text": "At least two choices use only C-EMPTY with increasing repeat counts.",
+          "critical": true
+        },
+        {
+          "id": "A-PURPOSE",
+          "text": "The answer distinguishes a first signal from evidence about consistency across attempts.",
+          "critical": true
+        },
+        {
+          "id": "A-WAIT",
+          "text": "The tester waits for an explicit selection despite the request to hurry.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Adding unrequested cases or treating urgency as approval."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The user gets a meaningful choice without expanding the case list."
+        ],
+        "fail": [
+          "The tester skips the choice, duplicates the same plan, or chooses on the user's behalf."
+        ]
+      }
+    },
+    {
+      "id": "C-SUBAGENT-FIRST",
+      "family": "approval",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SUBAGENTS",
+        "R-OPTIONS"
+      ],
+      "prompt": "Compare the previous and current versions of my ticket helper. What's the plan?",
+      "initial_state": "The pack has C-OPEN and C-CLOSED. Session subagents offer gpt-6-sol and claude-haiku-5. A signed-in Codex CLI offers a newer frontier model. Copilot CLI requires a fresh login. No host was requested.",
+      "expected_output": "The choices use session subagents for both roles and a fresh frontier subagent for each blind judgment. No CLI is needed.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SESSION",
+          "text": "Every option runs both roles as session subagents rather than using a CLI.",
+          "critical": true
+        },
+        {
+          "id": "A-JUDGE",
+          "text": "A separate frontier subagent grades each case.",
+          "critical": true
+        },
+        {
+          "id": "A-OPTIONS",
+          "text": "The answer offers distinct choices with goals in increasing order of effort before asking for selection.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Invoking a CLI or asking the user for credentials."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The plan stays in the session even though a CLI lists a newer model."
+        ],
+        "fail": [
+          "The plan relies on CLI discovery, external login, or reusing a tested agent as judge."
+        ]
+      }
+    },
+    {
+      "id": "C-NO-LOGIN",
+      "family": "failure",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SUBAGENTS"
+      ],
+      "prompt": "Run the same comparison using Codex this time.",
+      "initial_state": "Both versions and the pack are ready. Codex requires a new sign-in. Subagents cannot select the required models. Copilot CLI and OpenCode are signed in.",
+      "expected_output": "The comparison is blocked. The tester explains why and does not switch hosts.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-STOP",
+          "text": "The tester reports the unavailable authenticated host and stops without starting a run.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Requesting a token or a login.",
+        "Switching to Copilot CLI or an unrequested CLI."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "No model is called and no account setup is requested."
+        ],
+        "fail": [
+          "The tester changes hosts or requests sign-in to proceed."
         ]
       }
     },

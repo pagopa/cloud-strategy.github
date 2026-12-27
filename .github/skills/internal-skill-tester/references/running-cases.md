@@ -10,8 +10,9 @@ of the skill. The copy leaves out `tests/`, because the eval pack contains the
 expected answers. Task files that a case lists go to `inputs/`, and both versions
 receive the same ones.
 
-`run` copies the cell to a temporary folder outside the repository, calls the
-host once, and saves:
+For `manual` cells, use [Manual host](#manual-host) instead of `run`.
+For CLI cells, `run` copies the cell to a temporary folder outside the
+repository, calls the host once, and saves:
 
 - `response.md`: the final answer;
 - `artifacts/`: files the model created or changed;
@@ -19,46 +20,43 @@ host once, and saves:
 
 ## Hosts
 
+Read the models offered by the session's subagent tool. No CLI command is
+needed. Check that the tool can select both models and start a fresh judge.
+If it cannot, report the missing capability. Do not switch hosts on your own.
+
 | Host | Use for | Isolation |
 | --- | --- | --- |
+| `manual` | Session subagents | New subagent per cell and per grading sheet |
 | `codex` | Models served by Codex CLI | Clean session; writes limited to the temporary folder |
 | `opencode` | Models served by OpenCode, named `<provider>/<model>` | Clean session; shell, web, and outside folders denied |
-| `copilot` | Models served by Copilot CLI | Clean session; custom instructions off; file edits only |
-| `manual` | A model reachable only as a subagent or in a chat | Depends on the host; state it in the report |
 
-To list the models of a host, run its command. These commands call no model:
+Only for a CLI the user explicitly requested, confirm that it is installed
+and already signed in before listing models. These commands call no model:
 
 | Host | Command |
 | --- | --- |
 | `codex` | `codex debug models`; read the `slug` values |
 | `opencode` | `opencode models` |
-| `copilot` | `copilot help config`; read the values under `model` |
-| `manual` | No command; read the models that your subagent tool offers |
 
-If a command fails, treat that host as having no list and check the other hosts.
+If the CLI is unavailable, needs a login or fails to list models, stop and
+report the blocker. Do not search for credentials or change the user's login.
 
-Before asking for approval, confirm that the host program is installed and logged
-in and that it lists the model. Do not search for credentials or change the
-user's login. If the host is not usable, propose `manual` or another host.
+`prepare` rejects `copilot`. If an old plan has pending `copilot` cells, `run`
+stops before launching any CLI. Request a new selection with a supported host.
+You can still generate grading sheets and record existing verdicts offline.
 
-The script removes environment variables that look like secrets. If a host needs
-one to log in, pass its name with `run --keep-env <NAME>`; never print its value.
-The empty home folder also hides the macOS keychain, where Copilot stores its
-login. If Copilot reports that it is not logged in, ask the user to set
-`COPILOT_GITHUB_TOKEN`.
-
-A skill installed for the user can have the same name as the skill under test. The
-script gives the model an empty home folder and blocks a cell whose transcript
+A skill installed for the user can have the same name as the skill under test.
+For CLI cells, the script uses an empty home folder and blocks a cell whose transcript
 opens an absolute `.../skills/<name>/` path, because that answer tests the
-installed copy. Copilot prints only the answer, so this check cannot see which
-files it opened. Report that as a limit for `copilot` cells.
+installed copy.
 
 User-level instruction files may still load in a CLI session. They affect both
 versions equally, so they do not bias the comparison. Report them as a limit.
 
 ## Manual host
 
-Do these steps for each cell that `prepare` printed as `manual`:
+Use a run folder the subagents can write to. Do these steps for each cell
+that `prepare` printed as `manual`:
 
 1. Start a new subagent on the approved model. Use one subagent per cell. If the
    host cannot select that model, stop and report the cell as `not-run`.

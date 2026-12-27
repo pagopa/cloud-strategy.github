@@ -106,24 +106,11 @@ def _opencode_answer(stdout: str) -> str:
     return "\n\n".join(filter(None, map(_event_text, stdout.splitlines())))
 
 
-def _copilot(model: str, prompt: str, _answer: Path) -> list[str]:
-    return ["copilot", "--model", model, "--no-custom-instructions"] + [
-        *("--disable-builtin-mcps", "--no-ask-user", "--allow-tool", "write"),
-        *("--silent", "--prompt", prompt),
-    ]
-
-
 OPENCODE_LIMITS = json.dumps(
     {"permission": {"bash": "deny", "webfetch": "deny", "external_directory": "deny"}}
 )
 HOSTS: dict[str, Host] = {
     "codex": Host("codex", _codex, keep_env=frozenset({"OPENAI_API_KEY"})),
-    "copilot": Host(
-        "copilot",
-        _copilot,
-        lambda stdout: stdout,
-        keep_env=frozenset({"COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"}),
-    ),
     "opencode": Host(
         "opencode",
         _opencode,
@@ -289,7 +276,6 @@ def _environment(host: Host, keep: frozenset[str], home: Path) -> dict[str, str]
     real = Path.home()
     login = {
         "CODEX_HOME": real / ".codex",
-        "COPILOT_HOME": real / ".copilot",
         "XDG_CONFIG_HOME": real / ".config",
         "XDG_DATA_HOME": real / ".local/share",
         "XDG_STATE_HOME": real / ".local/state",
@@ -376,7 +362,10 @@ def run(args: argparse.Namespace) -> int:
         if cell["host"] != "manual"
         and not (args.run_dir / "cells" / cell["id"] / "response.md").exists()
     ]
-    for program in {HOSTS[cell["host"]].program for cell in cells}:
+    for name in {cell["host"] for cell in cells}:
+        if name not in HOSTS:
+            raise InputError(f"unsupported host {name!r}; prepare a new plan")
+        program = HOSTS[name].program
         if shutil.which(program) is None:
             raise InputError(f"host program {program!r} is not installed")
     keep = frozenset(args.keep_env)
@@ -533,6 +522,8 @@ def _status(case: dict[str, Any], verdict: dict[str, Any]) -> str:
 
 
 def _host_label(name: str) -> str:
+    if name == "copilot":
+        return "copilot (legacy plan; version unavailable)"
     program = HOSTS[name].program
     if program is None:
         return "manual host; one isolated session per case"

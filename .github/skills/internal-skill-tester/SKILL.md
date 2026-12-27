@@ -45,9 +45,12 @@ records.
 
 ## Rules for every run
 
-- **Approval:** ask before the first model call. State the models, the number of
-  runs, the judge, and any external service that will receive the content. The
-  approval covers only that plan.
+- **Approval:** always offer the choices in [step 2](#2-get-approval) before
+  `prepare` or any model call. Only the user's explicit selection authorizes a plan.
+- **Hosts:** use session subagents (`manual`) for answers and blind grading.
+  Never use Copilot CLI. Consider Codex or OpenCode only if the user explicitly
+  requests that CLI and it is already authenticated. Never request a new login
+  or credentials. If no permitted host can do the work, stop and report the gap.
 - **No substitution:** the fallback in [Roles](#roles) applies only before
   approval. If an approved model is unavailable, stop and ask which model to use.
   Report its cells as `not-run`.
@@ -62,50 +65,66 @@ records.
 Run the commands from the repository root. Replace the placeholders:
 
 - `<this-bundle>`: the folder that contains this `SKILL.md`.
-- `<run-dir>`: a new absolute folder for each round, such as
-  `/tmp/skill-eval-<name>-round1`. Keep it outside the repository, so that a
-  tested model cannot find the expected answers.
+- `<run-dir>`: a new absolute folder for each round in the session's writable
+  files area, outside the repository so the tested model cannot see the pack.
 
 ### 1. Check the inputs
 
 Collect the candidate folder, the baseline folder (or `none` for a new skill),
 and the case IDs. If the skill has no eval pack, stop and route to
-`/internal-skill-creator`. If the user names no cases, propose two cases with
-critical assertions, one of them with `held_out: true`. If no held-out case is
-tested, say so in the report.
+`/internal-skill-creator`. If no held-out case is tested, say so in the report.
 
-Read [`references/running-cases.md`](references/running-cases.md), list the models
-of each installed host, and choose the two models with the table in
-[Roles](#roles). Choose a usable host for each one.
+Read [`references/running-cases.md`](references/running-cases.md). Check the
+session's subagent models first. Apply [Roles](#roles) only to permitted hosts.
 
 **Complete when:** each folder contains a `SKILL.md`, every case ID exists in the
 pack, and each role has one listed model with a usable host.
 
 ### 2. Get approval
 
-Compute the runs: `cases x 2 models x 2 versions x repeats`. Use one repeat unless
-the user asks for more. The judge adds one call per case. Plan one round, or up
-to three when `/internal-skill-creator` will correct failures between rounds. A
-later round needs no new approval only if the cases, models, and judge are the
-same. Send the plan and wait for the answer:
+For every new or changed plan, show distinct options from lightest to most
+work, even if the user asks to start immediately. Explain **what each option
+will establish** for this skill and what it leaves untested. Use the user's
+language. Keep both roles and both versions in every option.
+
+| Option | Cases | Goal |
+| --- | --- | --- |
+| Quick | One case closest to the change | Catch a failure in the main behavior |
+| Focused | Two cases with critical assertions, one with `held_out: true` if available | Check a second behavior or an unseen example |
+| Full | All cases in scope | Look for regressions across the covered behaviors |
+
+Respect named cases. Include the exact request and label any smaller subset.
+Drop duplicate or impossible options. Start with one repeat unless the user
+specified more. If only one plan remains, offer a second with one more repeat
+to check consistency. Never exceed an explicit limit. If limits prevent a
+choice, explain the alternatives and wait for the user to resolve the limit.
+
+Show shared details once and one row per option. For each option compute runs per round as
+`cases x 2 models x 2 versions x repeats`, plus one judge call per case.
+Offer one round, or up to three when `/internal-skill-creator` will correct
+failures between rounds. Only unchanged rounds within the selection are covered.
 
 ```text
-Skill: <name>. Cases: <ids>. Rounds: <1 to 3>.
-Runs per round: <number>, plus <cases> judge calls and one retry for a blocked run.
+Skill: <name>. Rounds: <1 to 3>. One retry for a transient failure.
 frontier: <model> via <host>. economy: <model> via <host>. judge: <model> via <host>.
 First choice not listed: <role and reason, or none>.
 External services that receive the skill text: <names or none>.
+<option>: <goal and limit>. Cases: <ids>. Repeats: <n>. Per round: <runs> + <judge calls>.
+Which option do you approve, or should we stop?
 ```
 
-**Complete when:** the user approved this exact plan.
+If the user declines, stop. For silence, a skipped question or an ambiguous
+reply, wait. Do not choose a default or treat a recommendation as consent.
+
+**Complete when:** the user selected one exact plan.
 
 ### 3. Prepare
 
-Repeat `--case` and `--model` for each value:
+Repeat `--case` for each selected case. Use `manual` for subagents:
 
 ```bash
 python3 <this-bundle>/scripts/skill_eval.py prepare --run-dir <run-dir> \
-  --candidate <new-folder> --baseline <old-folder-or-none> --case <case-id> \
+  --candidate <new-folder> --baseline <old-folder-or-none> --case <case-id> --repeats <n> \
   --model frontier=<host>:<model> --model economy=<host>:<model>
 ```
 
@@ -114,16 +133,19 @@ announced.
 
 ### 4. Run
 
-If your host runs commands in a sandbox, first request permission to run this
-command outside it. The command needs the network and starts another CLI.
+For each `manual` cell, start a fresh subagent as described in
+[Manual host](references/running-cases.md#manual-host). If all cells are
+`manual`, skip the CLI command and go to grading.
+
+Only for approved CLI cells, run the command below. It needs the network and
+starts another CLI. If sandboxed, first request permission to run it outside.
 
 ```bash
 python3 <this-bundle>/scripts/skill_eval.py run --run-dir <run-dir>
 ```
 
-For each `manual` cell, follow the manual host steps in the reference. If a cell
-is `blocked`, read its reason. Run the command once more only for a timeout or a
-temporary service error; it skips the cells that already have an answer.
+If a cell is `blocked`, read its reason. Run the command once more only for a
+timeout or a temporary service error; it skips cells that already have an answer.
 
 **Complete when:** every cell has a `response.md` or a recorded reason.
 
@@ -136,7 +158,8 @@ temporary service error; it skips the cells that already have an answer.
    python3 <this-bundle>/scripts/skill_eval.py sheets --run-dir <run-dir>
    ```
 
-3. Give each `grading/<case-id>.md` to the judge in a separate session. If no
+3. Give each `grading/<case-id>.md` to a fresh frontier subagent (or the
+   explicitly approved CLI judge in a separate session). If no
    separate session is available, stop and report the grading as `blocked`. Do not
    grade the answers yourself.
 4. Save the returned JSON as `grading/<case-id>.verdicts.json`.
