@@ -53,6 +53,9 @@ For a language-only task, load only language guidance.
 - Outputs must have a `description` and expose stable values rather than whole
   provider objects.
 - Keep variable validation close to the variable it constrains.
+- Prefer interpolation when it makes a composed HCL string easier to read,
+  such as `"${var.prefix}-${var.environment}-api"`. Use `var.name` for a single
+  reference, not `"${var.name}"`. This preference applies only to HCL.
 - Preserve existing module input and output names when the task is language-only.
 - Keep environment-specific values in the established `.tfvars` layout.
 - Keep secrets out of committed configuration. If the repository has an approved
