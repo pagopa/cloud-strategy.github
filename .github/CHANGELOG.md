@@ -8,6 +8,22 @@ Use this format for new updates:
 - One bullet per meaningful change.
 - Include file/path scope when useful.
 
+## 2026-12-30
+
+- Rewrote `internal-v2-knowledge`. A repository adopts the layout only with the
+  exact line `Knowledge layout: internal-v2-knowledge` in root `AGENTS.local.md`,
+  or in root `AGENTS.md` when that file does not exist. Documents live under
+  `docs/`, with domains in `docs/domains/`. Repositories on the previous layout
+  report `not-adopted` until they migrate.
+- Replaced `resolve_placement.py`, `verify_vault.py`, and
+  `graphify_preflight.py` with one command, `scripts/knowledge.py`: `place`,
+  `find`, `check`, `inventory`, `graph-files`, `move`, `delete`, and `install`.
+  Output is JSON, and writes need an approved plan digest.
+- Aligned the six Matt Pocock skills that resolve artifact placement through
+  `local-agent-sync-external-resources`: exact adoption line, trackers limited
+  to the artifacts they govern, and a read contract for adopted layouts in
+  `mattpocock-setup-matt-pocock-skills/domain.md`.
+
 ## 2026-12-23
 
 - Reworked `internal-review-code` for frontier and economy models and changed

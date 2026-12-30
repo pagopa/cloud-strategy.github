@@ -1,0 +1,10 @@
+.knowledge/
+graphify-out/
+generated/
+archive/
+confidential/
+private/
+raw/
+*.csv
+*.tsv
+*.parquet

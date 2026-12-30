@@ -45,23 +45,24 @@
 
 ## Agent skills
 
-### Issue tracker
-
-Specs and incoming issues are durable; implementation tickets are temporary.
-See `docs/agents/issue-tracker.md` for scoped paths and required migrations.
-Wayfinder maps, tickets, and analysis assets share
-`tmp/.wayfinder/<analysis-slug>/`.
-
 ### Triage labels
 
 Use the default canonical triage labels for local issues. See `docs/agents/triage-labels.md`.
 
-### Domain docs
+### Knowledge vault
 
-This repository uses the multi-context domain documentation layout recorded in
-`CONTEXT-MAP.md`. Use [`docs/README.md`](docs/README.md) to map strategic and
-tactical knowledge to its owner. See [`docs/agents/domain.md`](docs/agents/domain.md)
-to select the relevant domain context.
+Use the [root map](README.md) to select a domain, then read that domain's
+`README.md` and active `NOW.md`.
+
+Keep root-wide knowledge at the repository root and domain or project knowledge
+below `domains/`. A domain without `projects/` is the work unit. Keep native code,
+tests, generators, scripts, `.github/`, and tracker configuration in their
+existing locations.
+
+Follow [Artifact placement](.github/skills/internal-v2-knowledge/SKILL.md#artifact-placement).
+Durable specifications and incoming issues use visible work-unit folders.
+Temporary implementation tickets use the `tmp/.issues/` structure defined by
+the placement contract.
 
 This file applies only to this standards repository. Do not treat these rules
 as consumer-repository defaults without an explicit sync contract change.

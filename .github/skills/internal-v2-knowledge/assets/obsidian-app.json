@@ -1,0 +1,8 @@
+{
+  "useMarkdownLinks": true,
+  "newLinkFormat": "relative",
+  "alwaysUpdateLinks": true,
+  "userIgnoreFilters": [
+    "/(^|\\/)(\\.knowledge|graphify-out|generated|archive)(\\/|$)/"
+  ]
+}
