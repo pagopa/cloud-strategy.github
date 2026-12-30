@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -233,6 +234,61 @@ def test_both_versions_receive_the_same_task_inputs(skills, tmp_path):
         assert len(inputs) == 2
 
 
+@pytest.mark.parametrize(
+    "files",
+    [
+        ["AGENTS.md", "docs/README.md", "docs/garden/README.md"],
+        ["README.md", "garden/readme.md"],
+    ],
+)
+def test_task_inputs_with_repeated_names_keep_their_folders(tmp_path, files):
+    prefix = "tests/evaluation/fixtures/sample"
+    case = _case("C-TREE", files=[f"{prefix}/{name}" for name in files])
+    skill = _skill(tmp_path / "new", "text", [case])
+    for name in files:
+        path = skill / prefix / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"content of {name}", encoding="utf-8")
+
+    run_dir = tmp_path / "run"
+    code = EVAL.main(
+        ["prepare", "--run-dir", str(run_dir), "--candidate", str(skill)]
+        + ["--baseline", "none", "--model", "economy=manual:m"]
+    )
+
+    assert code == 0
+    for cell in _plan(run_dir)["cells"]:
+        folder = run_dir / "cells" / cell["id"]
+        inputs = folder / "ws/inputs"
+        supplied = {
+            path.relative_to(inputs).as_posix(): path.read_text(encoding="utf-8")
+            for path in inputs.rglob("*")
+            if path.is_file()
+        }
+        assert supplied == {name: f"content of {name}" for name in files}
+        prompt = (folder / "prompt.txt").read_text(encoding="utf-8")
+        assert all(f"- inputs/{name}\n" in prompt for name in files)
+
+
+def test_task_inputs_with_distinct_names_stay_flat(tmp_path):
+    files = ["fixtures/brief.json", "fixtures/draft/output.md"]
+    skill = _skill(tmp_path / "new", "text", [_case("C-FLAT", files=files)])
+    for name in files:
+        path = skill / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("data", encoding="utf-8")
+
+    run_dir = tmp_path / "run"
+    code = EVAL.main(
+        ["prepare", "--run-dir", str(run_dir), "--candidate", str(skill)]
+        + ["--baseline", "none", "--model", "economy=manual:m"]
+    )
+
+    assert code == 0
+    for folder in run_dir.glob("cells/*/ws/inputs"):
+        assert {path.name for path in folder.iterdir()} == {"brief.json", "output.md"}
+
+
 def test_a_case_cannot_hand_the_eval_pack_to_the_model(skills, tmp_path):
     pack_path = skills[1] / "tests/evaluation/evals.json"
     pack = json.loads(pack_path.read_text())
@@ -412,6 +468,58 @@ def test_files_from_a_manual_session_reach_the_judge(skills, tmp_path):
     sheet = (run_dir / "grading/C-ONE.md").read_text(encoding="utf-8")
     assert sheet.count("by hand") == 4
     assert "old text" not in sheet
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        (lambda ws: None, ["No file was created, changed, renamed, or deleted."]),
+        (
+            lambda ws: (ws / "inputs/stock.csv").rename(ws / "inputs/moved.csv"),
+            [
+                "Renamed files, same content: inputs/stock.csv -> inputs/moved.csv",
+                "No other file was created, changed, renamed, or deleted.",
+            ],
+        ),
+        (
+            lambda ws: (ws / "made.txt").write_text("by hand"),
+            ["No other file was created, changed, renamed, or deleted."],
+        ),
+        (
+            lambda ws: (
+                (ws / "inputs/stock.csv").unlink(),
+                (ws / "inputs/stock.csv").symlink_to(ws / "skill/demo-skill/SKILL.md"),
+            ),
+            [
+                "Deleted files: inputs/stock.csv",
+                "No other file was created, changed, renamed, or deleted.",
+            ],
+        ),
+    ],
+    ids=["unchanged", "renamed", "created", "replaced-by-link"],
+)
+def test_sheet_states_how_the_files_compare(skills, tmp_path, change, expected):
+    run_dir = tmp_path / "run"
+    _prepare(skills, run_dir, "--case", "C-TWO")
+    _answer_all(run_dir)
+    for cell in _plan(run_dir)["cells"]:
+        change(run_dir / "cells" / cell["id"] / "ws")
+    EVAL.main(["sheets", "--run-dir", str(run_dir)])
+    sheet = (run_dir / "grading/C-TWO.md").read_text(encoding="utf-8")
+    stated = re.findall(
+        r"^(?:Deleted files|Renamed files|No (?:other )?file).*$", sheet, re.MULTILINE
+    )
+    assert stated == expected * 4
+
+
+def test_sheet_claims_nothing_about_files_that_were_not_compared(skills, tmp_path):
+    run_dir = tmp_path / "run"
+    _prepare(skills, run_dir)
+    _answer_all(run_dir)
+    for original in run_dir.glob("cells/*/original"):
+        shutil.rmtree(original)
+    EVAL.main(["sheets", "--run-dir", str(run_dir)])
+    assert "file was created" not in (run_dir / "grading/C-ONE.md").read_text("utf-8")
 
 
 def test_an_answer_cannot_close_its_own_frame(skills, tmp_path):

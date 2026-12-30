@@ -8,7 +8,9 @@ Give every case a clean session, so that one answer cannot influence another.
 version of the skill. The model receives the situation, the request, and a copy
 of the skill. The copy leaves out `tests/`, because the eval pack contains the
 expected answers. Task files that a case lists go to `inputs/`, and both versions
-receive the same ones.
+receive the same ones. If two of them have the same name, ignoring case, all
+files of the case keep their folders below their closest common folder;
+otherwise they go directly into `inputs/`.
 
 For `manual` cells, use [Manual host](#manual-host) instead of `run`.
 For CLI cells, `run` copies the cell to a temporary folder outside the
@@ -72,7 +74,8 @@ that `prepare` printed as `manual`:
 3. If `response.md` is missing or empty, record the cell as blocked. Do not write
    the answer yourself.
 
-`sheets` collects the files the subagent created or changed.
+`sheets` collects the files the subagent created or changed. For each answer, the
+sheet also lists deleted and renamed files and states when no other file changed.
 
 Do not tell the subagent which version it has, what is being tested, or what a
 good answer contains. A subagent may still be able to open other folders. Check
