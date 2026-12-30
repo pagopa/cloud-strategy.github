@@ -96,17 +96,18 @@ and spec lookup instructions above.
 
 - Read applicable repository policy and any relevant configuration, including
   `docs/agents/issue-tracker.md` for tracker records when present. Honor explicit
-  references and configured paths or trackers first. Ask before writing when
-  those destinations conflict.
+  references and configured paths or trackers first, only for the artifacts
+  they govern. Ask before writing when those destinations conflict.
 - For layout adoption, read root `AGENTS.local.md` when present, otherwise
-  root `AGENTS.md`. A directory name or installed skill does not declare adoption.
-- If the selected policy declares the knowledge layout, resolve placement
+  root `AGENTS.md`. Only the exact line `Knowledge layout: internal-v2-knowledge`
+  declares adoption. Report a mention without that declaration as not adopted.
+- If the selected policy declares adoption, resolve placement
   through `internal-v2-knowledge` for the artifact type and responsible scope.
   Use the policy's placement reference or read the available skill's
   **Artifact placement** section directly when invocation is unavailable.
   If the contract or scope cannot be resolved, report the gap before writing.
-- If no policy declares the layout, use the local defaults below without
-  requiring a knowledge skill.
+- Without adoption, use the local defaults below without requiring a
+  knowledge skill.
 - Without a configured tracker or adopted knowledge layout, use local
   Markdown without running Setup. Setup must record existing placement
   references and tracker choices before proposing any new configuration.

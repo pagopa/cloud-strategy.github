@@ -49,3 +49,19 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
 > _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+
+<!-- local-sync:domain-reader:start -->
+## Adopted knowledge layout
+
+This section overrides the read paths above only for an adopted layout.
+
+- For layout adoption, read root `AGENTS.local.md` when present, otherwise
+  root `AGENTS.md`. Only the exact line `Knowledge layout: internal-v2-knowledge`
+  declares adoption. Report a mention without that declaration as not adopted.
+- With adoption, honor explicit read paths first. Otherwise, follow the
+  maps from `docs/README.md` and use `internal-v2-knowledge`'s
+  **Artifact placement** contract to resolve the responsible glossary and ADR
+  directory. Read existing ADRs; do not create an ADR to resolve a read path.
+- If the scope is ambiguous or the contract is unavailable, report the gap.
+- Without adoption, keep the upstream read paths above.
+<!-- local-sync:domain-reader:end -->
