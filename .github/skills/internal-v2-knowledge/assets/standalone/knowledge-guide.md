@@ -30,10 +30,12 @@ destinations conflict, resolve the conflict before writing.
 
 A responsible scope is the repository (`docs/`), a domain
 (`docs/domains/<domain>/`), or one subdomain
-(`docs/domains/<domain>/subdomains/<subdomain>/`). Use the repository for
-knowledge shared across domains when none owns it. A domain owns a stable
-subject; a subdomain owns a stable part of it. Time-limited work belongs in a
-spec, not a new domain or subdomain. Get approval before creating a new scope.
+(`docs/domains/<domain>/subdomains/<subdomain>/`). A domain owns a stable
+subject; a subdomain owns a stable part of it. Use the repository for knowledge
+about several domains only if a person or a document says that no single domain
+is responsible for it. Shared use alone does not show who is responsible: name
+the candidates and ask before writing. Time-limited work belongs in a spec, not
+a new domain or subdomain. Get approval before creating a new scope.
 
 Use `docs/domains/default/` for work whose domain is unclear. It always exists,
 so nothing has to wait for a new domain. Keep it when real domains are added,
@@ -56,7 +58,10 @@ python3 docs/.knowledge/knowledge.py place --root . --artifact spec --scope repo
 Use `--domain` and, for a subdomain, `--subdomain` instead of `--scope repository`.
 Use `--feature` for a spec, `--slug` for an issue or ADR, and both for a ticket.
 Use `--path` for an explicit destination. `place` does not write files. Stop on
-an ambiguous scope, a collision, or invalid input. Start tickets at `01` per
+an ambiguous scope, an unknown scope, a collision, or invalid input. The status
+`unknown-scope` means that the domain or subdomain does not exist: use an
+existing one, or get approval, create its `README.md`, and run `place` again.
+Start tickets at `01` per
 feature, and link each ticket to its spec or source.
 
 ## Write and maintain knowledge
@@ -64,7 +69,9 @@ feature, and link each ticket to its spec or source.
 - Prepare `README.md`, `NOW.md`, `GLOSSARY.md`, and `architecture.md` in every
   scope. Link the three working files from the scope map. Prepare `adr/`,
   `guides/`, `specs/`, `issues/`, `sources/`, `generated/`, and `archive/`.
-  Put `.gitkeep` in empty collections so they survive a checkout.
+  Put `.gitkeep` in empty collections so they survive a checkout. In a new
+  domain, also copy `docs/domains/default/.graphifyignore`, which keeps
+  generated, archived and private content out of a graph.
 - Set `status: active` in the map and `NOW.md` while work is under way. When
   work ends, retain evidence and decisions in their own documents and reset
   `NOW.md` to `status: idle` with no active handoff. The map is `idle` when

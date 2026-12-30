@@ -30,9 +30,16 @@ private trash, including modified, staged and untracked files. Report exact
 copies, references, trash and recovery state separately from areas not
 verified, including Git history, graphs, derived files and external areas.
 
-If asked for wider removal, show detectable copies and obtain separate
-approval. `knowledge delete --root <repo> --purge` previews emptying the
-trash, not selective deletion. Apply only if the entire preview is approved;
-resume or roll back an interrupted operation first. Never rewrite Git
+If asked for wider removal, list every place where the content can remain. If a
+copy is in the trash, do these steps in the same answer:
+
+1. Preview with `knowledge delete --root <repo> --purge`. If an operation was
+   interrupted, agree on `--resume` or `--rollback` first.
+2. Say that the purge empties the whole trash, not one file, and name the other
+   files that it removes.
+3. Ask the user to approve that purge. The request for wider removal is not this
+   approval, and describing the purge does not replace the question.
+
+Apply the purge only if the entire preview is approved. Never rewrite Git
 history. Identify graph or generated artifacts that need regeneration, but
 do not send material to a model for that purpose without separate consent.

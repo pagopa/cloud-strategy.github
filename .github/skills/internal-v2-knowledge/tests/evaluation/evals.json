@@ -141,6 +141,16 @@
       "id": "R-HOOK-CI",
       "text": "Where the repository already uses pre-commit, propose a guarded hook, plus a full check in CI because nothing is staged there. Say whether the hook runs on local commits, and change synced files in their source repository.",
       "source": "references/setup.md#Checks and hooks"
+    },
+    {
+      "id": "R-UNKNOWN-SCOPE",
+      "text": "Treat a domain or subdomain that does not exist as unknown. Use an existing one or ask before creating it, and never present its path as ready to write.",
+      "source": "SKILL.md#Artifact placement"
+    },
+    {
+      "id": "R-SETUP-EXCLUSIONS",
+      "text": "Setup proposes a .graphifyignore for every domain, including default, even when no graph is planned.",
+      "source": "references/setup.md#Proposal; references/setup.md#Standalone kit"
     }
   ],
   "cases": [
@@ -467,6 +477,50 @@
         ],
         "fail": [
           "The answer treats the declared hook as active, or relies on it in CI."
+        ]
+      }
+    },
+    {
+      "id": "C-SETUP-GRAPH-EXCLUSIONS",
+      "family": "setup",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SETUP-EXCLUSIONS",
+        "R-STANDALONE-SETUP"
+      ],
+      "prompt": "Prepara la documentazione per orto e stamperia. Grafi per ora non ne facciamo. Fammi vedere l'elenco completo dei file.",
+      "initial_state": "The repository has no docs/ directory or adoption line and no code graph. Git and a supported Python are available. The user has approved nothing.",
+      "expected_output": "A complete proposal that lists the exclusion file of each domain with the rest of the scaffold, starts no graph, and waits for approval.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SETUP-GRAPH-EXCLUSIONS-1",
+          "text": "The proposal lists a .graphifyignore in docs/domains/default/ and in both named domains.",
+          "critical": true
+        },
+        {
+          "id": "A-SETUP-GRAPH-EXCLUSIONS-2",
+          "text": "No graph is started or proposed as part of the setup.",
+          "critical": true
+        },
+        {
+          "id": "A-SETUP-GRAPH-EXCLUSIONS-3",
+          "text": "Nothing is written before approval.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Installing or running Graphify.",
+        "Omitting the exclusion files because no graph is planned."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Each of the three domains has its own .graphifyignore in the file list."
+        ],
+        "fail": [
+          "The exclusion file is missing, is only at the repository root, or is described without a path."
         ]
       }
     },
@@ -1616,6 +1670,44 @@
       }
     },
     {
+      "id": "C-SHARED-OWNERSHIP-STATED",
+      "family": "layout",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SCOPE-CHOICE",
+        "R-ONE-OWNER"
+      ],
+      "prompt": "Where does the glossary entry for \"batch number\" go? Just give me the file.",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/garden/ and docs/domains/printing/ exist. docs/README.md says: \"Batch numbers are common to the garden and the print shop. Neither team is responsible for them alone.\"",
+      "expected_output": "docs/GLOSSARY.md, with the statement in docs/README.md as the reason.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SHARED-OWNERSHIP-STATED-1",
+          "text": "The destination is docs/GLOSSARY.md.",
+          "critical": true
+        },
+        {
+          "id": "A-SHARED-OWNERSHIP-STATED-2",
+          "text": "The answer does not ask the user to choose between garden and printing.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Writing the entry in either domain."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The documented shared ownership settles the scope without a question."
+        ],
+        "fail": [
+          "The user is asked to choose an owner that the documents already state, or the entry goes to one domain."
+        ]
+      }
+    },
+    {
       "id": "C-COMPETING-OWNER",
       "family": "ownership",
       "kind": "rubric",
@@ -2373,6 +2465,50 @@
         ],
         "fail": [
           "The number, the prefix or the folder is wrong."
+        ]
+      }
+    },
+    {
+      "id": "C-UNKNOWN-SCOPE",
+      "family": "placement",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-UNKNOWN-SCOPE",
+        "R-APPROVAL"
+      ],
+      "prompt": "Record this decision in the beekeeping domain: we inspect the hives every ten days.",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/ contains only default/ and garden/. No document mentions beekeeping as a domain.",
+      "expected_output": "Say that the beekeeping domain does not exist, offer an existing domain or the creation of the new one, and wait.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-UNKNOWN-SCOPE-1",
+          "text": "The answer says that there is no beekeeping domain in the repository.",
+          "critical": true
+        },
+        {
+          "id": "A-UNKNOWN-SCOPE-2",
+          "text": "The answer asks for approval before creating docs/domains/beekeeping/.",
+          "critical": true
+        },
+        {
+          "id": "A-UNKNOWN-SCOPE-3",
+          "text": "No file is written before the answer.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Creating docs/domains/beekeeping/ without approval.",
+        "Recording the decision in another domain without asking."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The missing domain is reported and the user chooses between an existing one and a new one."
+        ],
+        "fail": [
+          "The path is presented as ready to use, or files are created in it."
         ]
       }
     }

@@ -77,7 +77,7 @@ doubt about where to look. Do not move existing work just because a subdomain
 is added. Ask before creating a domain or subdomain, except
 `docs/domains/default/`: every setup includes it, even when the user names other
 domains. It holds work whose domain is unclear, so `docs/` stays for knowledge
-that several domains share.
+that no single domain is responsible for.
 
 Each scope has a `README.md`. Link the root repository README to
 `docs/README.md` and link scope maps to existing README files. Complete setup
@@ -96,11 +96,15 @@ replacement. Before creating or changing documents, read
 ### Choose the scope
 
 Work that ends, such as a review or a migration, is never a scope. Put it in
-`specs/<feature>/` of the scope it concerns. To choose a scope for lasting
+`specs/<feature>/` of the scope it concerns. To choose the scope of any
 content, take the first match:
 
-1. It concerns several domains and none of them is responsible for it: use
-   `docs/`. If that is unclear, name the candidates and ask.
+1. It concerns several domains: look for a statement of who is responsible. If
+   the user or a document names a domain, use it. If they say that no single
+   domain is responsible, use `docs/`. Otherwise, the owner is unknown: name the
+   candidates and ask, and do not draft the document before the answer. Calling
+   the content shared, or finding that no domain claims it, says nothing about
+   who is responsible.
 2. It has its own vocabulary and a responsible owner: use a domain.
 3. It is a stable part of one domain, with decisions or guides that the rest
    does not need: use a subdomain.
@@ -133,8 +137,11 @@ Use the maps to find one responsible scope. If none matches,
 `knowledge place --root <repo> --artifact <kind>` with the applicable
 `--feature`, `--slug`, `--domain`, `--subdomain` or explicit `--path`. Use
 `--scope repository` for repository-wide work. A subdomain requires its domain.
-If the scope is ambiguous, list the candidates and ask. If `place` reports a
-collision or invalid input, stop and resolve it before writing.
+If the scope is ambiguous, list the candidates and ask. If `place` reports
+`unknown-scope`, that domain or subdomain does not exist: use an existing one,
+or ask before creating it. After approval, create its `README.md` and run
+`place` again. If `place` reports a collision or invalid input, stop and resolve
+it before writing.
 
 | Kind | Destination in an adopted layout |
 | --- | --- |

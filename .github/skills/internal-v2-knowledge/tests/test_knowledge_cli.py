@@ -96,6 +96,35 @@ def test_place_asks_for_the_scope_when_domains_exist(repo):
         assert (result["status"], result["candidates"]) == ("ambiguous", ["docs/domains/gardens"])
 
 
+@pytest.mark.parametrize(("scope", "candidates"), [
+    (("--domain", "kitchen"), ["docs/domains/gardens", "docs/domains/printing"]),
+    (("--domain", "kitchen", "--subdomain", "spring"),
+     ["docs/domains/gardens", "docs/domains/printing"]),
+    (("--domain", "gardens", "--subdomain", "winter"),
+     ["docs/domains/gardens/subdomains/spring"]),
+    (("--domain", "printing", "--subdomain", "spring"), []),
+])
+def test_place_refuses_a_scope_that_does_not_exist(repo, scope, candidates):
+    write(repo, "docs/domains/gardens/subdomains/spring/README.md", "# Spring\n")
+    write(repo, "docs/domains/printing/README.md", "# Printing\n")
+    for kind in ("spec", "issue", "ticket", "glossary", "adr"):
+        result = run(repo, "place", "--artifact", kind, *scope,
+                     "--feature", "beds", "--slug", "frost", status=1)
+        assert (result["status"], result["destination"]) == ("unknown-scope", None)
+        assert result["candidates"] == candidates
+
+
+def test_place_accepts_the_default_domain_before_it_exists(repo):
+    result = run(repo, "place", "--artifact", "glossary", "--domain", "default")
+    assert result["destination"] == "docs/domains/default/GLOSSARY.md"
+
+
+def test_place_explicit_path_does_not_need_an_existing_scope(repo):
+    result = run(repo, "place", "--artifact", "glossary", "--domain", "kitchen",
+                 "--path", "docs/terms.md")
+    assert result["destination"] == "docs/terms.md"
+
+
 def test_place_keeps_domain_scope_when_subdomains_exist(repo):
     write(repo, "docs/domains/gardens/subdomains/spring/README.md", "# Spring\n")
     result = run(repo, "place", "--artifact", "ticket", "--domain", "gardens",

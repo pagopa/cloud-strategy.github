@@ -39,6 +39,13 @@ Use this format for new updates:
   gives an ordered test to choose a scope. Scope status is `active`, `idle` or
   `retired`. `references/records.md` is split into `documents.md` and
   `move-and-delete.md`.
+- Fixed four defects in `internal-v2-knowledge`. `knowledge place` reports a
+  domain or subdomain that does not exist as `unknown-scope` with exit 1; only
+  `docs/domains/default/` needs no prior folder. A document about several domains
+  goes in `docs/` only when the user or a document says that no single domain is
+  responsible for it; otherwise the agent asks before drafting.
+  Setup proposes a `.graphifyignore` for every domain. A request for wider
+  removal asks for approval of the whole-trash purge.
 - Fixed `internal-skill-tester`: task files whose names match, ignoring case, no longer
   overwrite each other. Such cases keep their folders under `inputs/`.
 - Grading sheets from `internal-skill-tester` now state when an answer left files

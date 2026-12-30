@@ -12,10 +12,11 @@ current graphs for relationships; cite documents for claims.
 
 ## Before any extraction
 
-1. Inspect the active exclusion rules. Use the bundled
-   [`graphifyignore`](../assets/graphifyignore) as a starting proposal.
-   Do not assume it applies or overrides nested rules. Block if effective
-   exclusions or the selected file list cannot be verified.
+1. Inspect the active exclusion rules. Setup puts a `.graphifyignore` in each
+   domain. If it is missing, propose the bundled
+   [`graphifyignore`](../assets/graphifyignore) for that domain. Do not assume
+   it applies or overrides nested rules. Block if effective exclusions or the
+   selected file list cannot be verified.
 2. Run `knowledge graph-files docs/domains/<domain> --root <repo>`. Pass
    `--confidential <pattern>` for each extra restriction. The detector
    works locally and may read or convert files into temporary storage; it

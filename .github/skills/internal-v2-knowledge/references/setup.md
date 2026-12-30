@@ -42,8 +42,10 @@ Write the proposal in this order, so the user sees a gap before approving it:
    nothing is left out, say that.
 2. The files the user will see, by scope: `docs/`, `docs/domains/default/`, and
    each domain or subdomain the user named, all with the complete scaffold.
-3. Changes outside `docs/`: adoption line, repository README link, graph
-   exclusions, and the [hook and CI step](#checks-and-hooks).
+   For each domain, name its `.graphifyignore` too.
+3. Changes outside `docs/`: adoption line, repository README link, the root
+   [exclusions](#obsidian-and-exclusions), and the
+   [hook and CI step](#checks-and-hooks).
 4. The outcomes for existing documents, with exact paths and link repairs.
 5. Other domains that the repository suggests, as candidates only. Do not
    create them without approval.
@@ -56,9 +58,9 @@ A request only to check, consult, or place does not authorize setup. Include
 the following files and link changes in the proposal before writing:
 
 - Install the tool and manifest in `docs/.knowledge/` using the approved
-  digest. Keep the [Obsidian settings](#obsidian-and-exclusions), graph
-  exclusions, and [hook configuration](#checks-and-hooks) under their stated
-  conditions. Do not install Obsidian or Graphify or activate Git hooks.
+  digest. Keep the [Obsidian settings and root
+  exclusions](#obsidian-and-exclusions) and the
+  [hook configuration](#checks-and-hooks) under their stated conditions. Do not install Obsidian or Graphify or activate Git hooks.
 - Copy [the guide](../assets/standalone/knowledge-guide.md) to
   `docs/knowledge-guide.md` and [the shared templates](../assets/standalone/knowledge-templates.md)
   to `docs/knowledge-templates.md`. Link the guide from `docs/README.md` and
@@ -74,6 +76,12 @@ the following files and link changes in the proposal before writing:
   `status: idle` and say there is no active handoff unless real active work is
   known. Mark glossaries or architecture that have no evidence as not yet
   documented. Do not overwrite any existing document.
+- In every approved domain, including `default`, copy
+  [`graphifyignore`](../assets/graphifyignore) to
+  `docs/domains/<domain>/.graphifyignore`, even when no graph is planned: it
+  keeps generated, archived and private content out of any later graph. A
+  subdomain uses the file of its domain. If the file exists, keep it and show
+  the missing patterns.
 - Prepare `adr/`, `guides/`, `specs/`, `issues/`, `sources/`, `generated/`, and
   `archive/` in each scope. Use a `.gitkeep` in an empty collection so Git
   preserves it. Keep the shared templates available. Do not create sample

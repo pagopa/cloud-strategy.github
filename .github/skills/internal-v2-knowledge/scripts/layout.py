@@ -175,6 +175,16 @@ def place(root, args):
         if subdomain:
             unit /= Path("subdomains") / subdomain
         scope = DOCS / unit
+        safe(root, scope)
+        # Setup always includes `default`, so it is the only scope that needs no approval.
+        for name, parent in ((domain, DOCS / "domains"),
+                             (subdomain, DOCS / "domains" / (domain or "") / "subdomains")):
+            if name and parent / name != DOCS / "domains" / "default" and name not in dirs(root, parent):
+                return result | {
+                    "status": "unknown-scope",
+                    "candidates": [(parent / other).as_posix() for other in dirs(root, parent)],
+                    "warnings": [f"{(parent / name).as_posix()} does not exist."],
+                }, 1
         feature = (component(args.feature or (args.slug if kind == "spec" else None),
                              "feature", slug=True) if kind in {"spec", "ticket"} else None)
         slug = component(args.slug, "slug", slug=True) if kind in {"issue", "ticket", "adr"} else None
