@@ -65,21 +65,27 @@ Syntax ownership does not decide operational, state, or adoption semantics.
 
 - If the request adopts existing resources or reconstructs their management, read
   [`references/existing-infrastructure-adoption.md`](references/existing-infrastructure-adoption.md).
-- If it concerns operational validation, plans, native tests, CI reachability,
-  provider operations or lockfile evidence, upgrades, state or drift, recovery,
-  or infrastructure diagnosis, read
+- If it concerns operational validation, plan/apply, native tests, CI reachability,
+  provider operations, lifecycle or lockfile evidence, upgrades, state or drift,
+  recovery, or infrastructure diagnosis, read
   [`references/operational-validation.md`](references/operational-validation.md).
 - For an approved import, read both.
 - If it is language-only or only module architecture, read neither.
 
 ### 4. State the handoff
 
-State these fields, then load the table's skill:
+State these fields before loading the table's skill:
 
 - `Primary`: the owner of the deliverable.
 - `Reason`: the deliverable and the boundary that selected the owner.
 - `Context`: the facts from step 2, with unknown facts marked.
 - `Validation`: the narrowest check expected.
+
+If the work creates or edits native Terraform/OpenTofu tests, load
+`/internal-tdd` at this handoff. Select the test level, observable behavior, and
+verification before drafting or editing tests. If the skill cannot be loaded,
+stop before drafting or editing the tests and report the blocker. This does not
+change the primary owner. Skip this handoff for language-only HCL work.
 
 For an approved import, also use the import protocol values
 `Primary = /internal-terraform` and

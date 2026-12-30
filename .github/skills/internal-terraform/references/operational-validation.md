@@ -8,10 +8,24 @@ operational depth.
 
 ## Root Runner and CI Reachability
 
-For every new or changed Terraform/OpenTofu root, record evidence that the
-selected local runner executes the root and that the matching CI trigger can
-reach the same runner. When either proof is unavailable, record the reachability
-gap and do not treat production-ready completion as demonstrated.
+Use `terraform plan` and `terraform apply` as the operator entrypoints in local
+and CI workflows (`tofu plan` and `tofu apply` for OpenTofu). Do not introduce a
+wrapper or separately invoked script for ordinary orchestration.
+
+Prefer native resources and data sources. Use a Terraform-invoked helper, such
+as `local-exec`, only when native constructs cannot meet the need. An apply-time
+helper cannot supply a value needed at plan time. Document the helper's side
+effects, how it surfaces errors, and what happens on retries after partial or
+failed execution.
+
+Document bootstrap and other prerequisites separately from ordinary execution.
+For every new or changed root, verify that the documented local command executes
+the root with its documented inputs and prerequisites. Do not add arguments or
+variables just to pass the check. Verify that the matching CI trigger reaches
+the same native entrypoint for that root. If the exact operation is unsafe or
+not authorized, run the closest safe, non-mutating check and state what remains
+unproven. When local or CI evidence is missing, report the gap rather than
+claiming production readiness.
 
 ## Native Test Authority
 
@@ -47,6 +61,12 @@ checks on the same target once, or give each check its own checkable object.
 Provider lockfile evidence and live adoption or apply guards are operational
 concerns. Keep them in this conditional branch and do not preload them for a
 language-only request. Do not infer provider or cloud behavior from HCL shape.
+
+If a change affects resource lifecycle, verify the affected create, update,
+removal, and replacement paths against the selected provider's behavior. State
+which actions the plan reports and which effects it cannot establish, such as
+remote cleanup or effects on dependent objects. Report provider effects that
+still need an authorized run.
 
 When Terraform provider hooks are consumed across platforms, re-lock every
 platform used by the local runner and CI. A lockfile generated on only one
