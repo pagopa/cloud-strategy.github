@@ -1,4 +1,5 @@
 /graphify-out/
+/.github/retired/
 tmp/*
 !/tmp/
 !tmp/.wayfinder/
