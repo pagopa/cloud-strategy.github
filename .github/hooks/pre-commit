@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#
+# Purpose: run the pre-commit checks on staged files. `pre-commit install`
+# refuses to run here because `core.hooksPath` points to this folder.
+set -Eeuo pipefail
+
+if ! command -v pre-commit >/dev/null 2>&1; then
+  printf 'Warning: pre-commit is not installed, so the commit checks did not run.\n' >&2
+  exit 0
+fi
+
+exec pre-commit run --hook-stage pre-commit
