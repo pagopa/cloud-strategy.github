@@ -23,6 +23,17 @@ Use this format for new updates:
   `local-agent-sync-external-resources`: exact adoption line, trackers limited
   to the artifacts they govern, and a read contract for adopted layouts in
   `mattpocock-setup-matt-pocock-skills/domain.md`.
+- Clarified ADR status in `internal-v2-knowledge`: new records declare one, and a
+  partly replaced decision stays `accepted`. `knowledge` now reads
+  `superseded by ADR-<NNNN>` as superseded, so `delete` no longer needs
+  `--include-protected` for that record.
+- Fixed three edge cases in `internal-v2-knowledge`: `inventory` refuses to run
+  during an interrupted operation, equivalent destination spellings match, and a
+  status that spans lines keeps its protection.
+- Fixed `internal-skill-tester`: task files whose names match, ignoring case, no longer
+  overwrite each other. Such cases keep their folders under `inputs/`.
+- Grading sheets from `internal-skill-tester` now state when an answer left files
+  unchanged, and show a renamed file as renamed instead of deleted.
 
 ## 2026-12-23
 
