@@ -100,6 +100,12 @@ report the unverified property.
      command selects the intended test and passes in a temporary copy without
      the real input. Record the command and outcome together. If the run cannot
      be observed, mark isolation unverified.
+   - Example: test a renderer's fallback with synthetic labels and an explicit
+     expected result. Separately, run the documented application command with
+     its real default and wiring, without overriding the label. Assert that the
+     renderer receives the expected default. Stub only the external effect, not
+     the selection or wiring. Renaming the default must not change the
+     renderer's test.
    - Before removing a test, identify its input, failure path, and observable
      outcome. Keep it until a passing replacement covers that path or the owner
      accepts a documented reason to retire it. Matching counts or diagnostic

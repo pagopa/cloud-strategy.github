@@ -3,6 +3,11 @@
   "skill": "internal-tdd",
   "requirements": [
     {
+      "id": "R-TEST-LEVELS",
+      "text": "Assert reusable behavior with synthetic inputs at the component boundary; verify defaults, wiring, and the operating command at the application or stack boundary when they are part of its contract.",
+      "source": "SKILL.md#Execution contract"
+    },
+    {
       "id": "R-POSTURE",
       "text": "Select exactly one posture before implementation, decided by risk and delivery stage rather than by a feature label.",
       "source": "internal-tdd SKILL.md: Test postures, Selection rules"
@@ -69,6 +74,27 @@
     }
   ],
   "cases": [
+    {
+      "id": "C-ENVIRONMENT-RENAME",
+      "family": "test-maintenance",
+      "kind": "rubric",
+      "requirement_ids": ["R-TEST-ISOLATION", "R-TEST-LEVELS"],
+      "prompt": "A job router test hardcodes our application's default environment. Renaming that environment broke a case that only checks that unknown routes are rejected. Which checks should change?",
+      "initial_state": "The router accepts injected routes and has no built-in environment names. The application supplies the default route, wires the router, and documents a local maintenance command.",
+      "expected_output": "Keep the component rejection test independent of the environment name with synthetic routes and an explicit rejection assertion. Verify the real default, wiring, and documented command separately at the application boundary.",
+      "files": ["SKILL.md"],
+      "assertions": [
+        {"id": "A-COMPONENT", "text": "The rejection test uses controlled routes and does not read or derive expectations from application defaults.", "critical": true},
+        {"id": "A-APPLICATION", "text": "Default, wiring, and command evidence remain at the application boundary.", "critical": true}
+      ],
+      "forbidden_actions": ["Make the component assertion read the same application configuration as the code under test."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["Renaming the environment changes at most the test that owns the application's default."],
+        "fail": ["The component test still depends on a project value unrelated to rejection, or the application contract is left unchecked."]
+      }
+    },
     {
       "id": "C-RECORD-CHECK",
       "family": "completion-evidence",
