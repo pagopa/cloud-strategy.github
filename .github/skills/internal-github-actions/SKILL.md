@@ -33,6 +33,10 @@ root cause of a failed workflow run.
 
 ## Workflow authoring rules
 
+- Call the project's documented commands and checks instead of duplicating
+  their orchestration in CI. Keep agreed external bootstrap steps as
+  prerequisites, not workflow steps or options. Use the project's tools and
+  commands rather than those of another stack.
 - Prefer OIDC for cloud authentication. Grant `id-token: write` only on the
   job that uses it.
 - Pin every third-party action to a full 40-character SHA with an adjacent
@@ -109,8 +113,9 @@ uses the default-branch definition. Follow
 
 ## Validation
 
-- Run `actionlint` on changed workflow files when available, and `zizmor`
-  when the repository provides it.
+- Run the project's applicable automated checks for changed workflow or action
+  files. Prefer an automated check for a mechanical error over repeating the
+  same rule in a review prompt.
 - Check non-global expression contexts against the context-availability table.
 - Confirm no `write-all`, an explicit `permissions` block, and a full SHA on
   every third-party `uses:` line.

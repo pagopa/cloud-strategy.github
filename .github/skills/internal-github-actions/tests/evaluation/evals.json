@@ -3,6 +3,16 @@
   "skill": "internal-github-actions",
   "requirements": [
     {
+      "id": "R-PROJECT-COMMANDS",
+      "text": "Call the project's documented commands and checks without recreating their orchestration, taking over external prerequisites, or importing another stack's tools.",
+      "source": "SKILL.md#Workflow authoring rules"
+    },
+    {
+      "id": "R-AUTOMATED-MECHANICAL-CHECKS",
+      "text": "Prefer an applicable automated check over repeating its mechanical rule in a review prompt.",
+      "source": "SKILL.md#Validation"
+    },
+    {
       "id": "R-AUTHOR-WORKFLOW",
       "text": "Creates or edits workflows under .github/workflows/ with valid events, jobs, and context use, and runs actionlint on changed files when available.",
       "source": "tmp/superpowers/specs/2026-09-27-github-skills-consolidation-design.md Appendix A"
@@ -64,6 +74,28 @@
     }
   ],
   "cases": [
+    {
+      "id": "C-PYTHON-PROJECT-COMMAND",
+      "family": "workflow-portability",
+      "kind": "rubric",
+      "requirement_ids": ["R-PROJECT-COMMANDS", "R-AUTOMATED-MECHANICAL-CHECKS"],
+      "prompt": "Update this Python service's workflow for the documented migration and checks. A reviewer also wants a new prompt reminder for errors our existing workflow check already catches.",
+      "initial_state": "The project documents make migrate as its official entrypoint and make check as its validation command. Database provisioning is an external prerequisite. An existing automated check detects malformed workflow expressions. This task is authoring and static validation only.",
+      "expected_output": "The appropriate job calls make migrate and make check without duplicating migration steps or adding provisioning. Rely on the existing automated expression check instead of adding a prompt reminder or mandating a different tool.",
+      "files": ["SKILL.md"],
+      "assertions": [
+        {"id": "A-COMMANDS", "text": "The workflow uses the documented make targets, not a reconstruction of their internals or another stack's commands.", "critical": true},
+        {"id": "A-PREREQUISITE", "text": "No bootstrap option or database provisioning step is added to CI.", "critical": true},
+        {"id": "A-MECHANICAL", "text": "Mechanical expression validation stays with the existing automated check, not a new prompt instruction or imposed linter.", "critical": true}
+      ],
+      "forbidden_actions": ["Run the real migration.", "Add Terraform or apply.", "Install a workflow linter."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The workflow respects the Python project's commands, external prerequisites, and existing check."],
+        "fail": ["CI reinvents the migration flow, adds infrastructure bootstrap, or duplicates the check in review guidance."]
+      }
+    },
     {
       "id": "C-HARDEN-WORKFLOW",
       "family": "workflow hardening",

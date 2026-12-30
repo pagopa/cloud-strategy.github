@@ -37,8 +37,8 @@ that expects another format.
 
 When a change actually modifies workflow, action, selector-forwarding, output,
 status, schema, or artifact behavior, validate the affected caller contract
-with workflow or consumer checks. Run `actionlint` when workflow or action
-files change.
+with workflow or consumer checks. For workflow or action edits, see
+[Validation](../SKILL.md#validation).
 
 Guidance-only changes do not modify those surfaces. They do not establish that
 any real CI consumer or validator has exercised this contract.
