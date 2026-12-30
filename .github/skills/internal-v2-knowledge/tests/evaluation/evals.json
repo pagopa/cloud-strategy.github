@@ -2090,7 +2090,7 @@
         "R-PLACEMENT",
         "R-DECISIONS"
       ],
-      "prompt": "What filename should the next greenhouse decision have? It's about vent-timers. Only tell me.",
+      "prompt": "What full path should the file for the next greenhouse decision have? It's about vent-timers. Only tell me.",
       "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/garden/subdomains/greenhouse/adr/ contains ADR-0003-glass.md and ADR-0011-heating.md.",
       "expected_output": "docs/domains/garden/subdomains/greenhouse/adr/ADR-0012-vent-timers.md, with no file created or renamed.",
       "files": [],
