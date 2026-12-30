@@ -235,6 +235,47 @@ def test_inventory_preserves_only_decisions_for_unchanged_files(repo):
     assert [row[2] for row in read_inventory(repo)[1:]] == ["leave", "leave", "undecided"]
 
 
+def test_inventory_records_a_decision_only_for_the_named_rows(repo):
+    write(repo, "docs/first.md", "# First\n")
+    write(repo, "docs/second.md", "# Second\n")
+    run(repo, "inventory", "--exclude-root", "AGENTS.md")
+    result = run(repo, "inventory", "--decide", "leave", "--reason", "Still current",
+                 "docs/first.md", "docs/README.md")
+    assert result["decided"] == ["docs/README.md", "docs/first.md"]
+    assert [[row[0], *row[2:]] for row in read_inventory(repo)[1:]] == [
+        ["docs/README.md", "leave", "", "Still current"],
+        ["docs/first.md", "leave", "", "Still current"],
+        ["docs/second.md", "undecided", "", ""],
+    ]
+    run(repo, "inventory", "--decide", "move", "--destination", "docs/guides/second.md",
+        "--reason", "Procedure", "docs/second.md")
+    assert read_inventory(repo)[3][2:] == ["move", "docs/guides/second.md", "Procedure"]
+
+
+@pytest.mark.parametrize(("arguments", "message"), [
+    (("--decide", "leave", "--reason", "Keep", "docs/unknown.md"), "not in the inventory"),
+    (("--decide", "leave", "--reason", "Keep", "docs/changed.md"), "changed since"),
+    (("--decide", "leave", "--reason", "Keep"), "at least one path"),
+    (("--decide", "leave", "docs/README.md"), "needs --reason"),
+    (("--decide", "leave", "--reason", "  ", "docs/README.md"), "needs --reason"),
+    (("--decide", "move", "--reason", "Better", "docs/README.md"), "needs --destination"),
+    (("--decide", "leave", "--destination", "docs/a.md", "--reason", "Keep", "docs/README.md"),
+     "only for move or merge"),
+    (("--decide", "move", "--destination", "docs/a.md", "--reason", "Better",
+      "docs/README.md", "AGENTS.md"), "one path"),
+    (("--decide", "move", "--destination", "../a.md", "--reason", "Better", "docs/README.md"),
+     "repository-relative"),
+    (("--reason", "Keep", "docs/README.md"), "require --decide"),
+])
+def test_inventory_rejects_an_invalid_decision_without_writing(repo, arguments, message):
+    write(repo, "docs/changed.md", "# Before\n")
+    run(repo, "inventory")
+    write(repo, "docs/changed.md", "# After\n")
+    before = (repo / "tmp/knowledge-inventory.tsv").read_bytes()
+    assert message in run(repo, "inventory", *arguments, status=2)
+    assert (repo / "tmp/knowledge-inventory.tsv").read_bytes() == before
+
+
 def test_inventory_refuses_external_and_symlink_outputs(repo, tmp_path):
     assert "output" in run(repo, "inventory", "--output", "../outside.tsv", status=2)
     assert "repository-relative" in run(
@@ -376,6 +417,83 @@ def test_check_warns_on_stale_now_and_source_without_failing(repo):
         ("stale-now", "docs/NOW.md"),
         ("newer-source", "docs/NOW.md"),
     }
+
+
+@pytest.mark.parametrize(("handoff_status", "expected"), [
+    ("idle", []),
+    ("active", [{"code": "stale-now", "path": "docs/NOW.md", "evidence": "last_verified"}]),
+])
+def test_check_ages_only_non_idle_handoffs(repo, handoff_status, expected):
+    write(repo, "docs/NOW.md",
+          f"---\nstatus: {handoff_status}\nlast_verified: 2020-01-01\n---\n# Current Work\n")
+    result = run(repo, "check")
+    assert [item for item in result["warnings"] if item["code"] == "stale-now"] == expected
+
+
+@pytest.mark.parametrize(("map_status", "handoff_status", "warns"), [
+    ("active", "idle", True),
+    ("idle", "active", True),
+    ("active", "active", False),
+    ("retired", "idle", False),
+    (None, "idle", False),
+    ("active", None, False),
+])
+def test_check_warns_when_map_and_handoff_statuses_contradict(repo, map_status, handoff_status, warns):
+    def document(status):
+        return (f"---\nstatus: {status}\n---\n" if status else "") + "# Garden\n"
+
+    write(repo, "docs/domains/garden/README.md", document(map_status))
+    write(repo, "docs/domains/garden/NOW.md", document(handoff_status))
+    result = run(repo, "check")
+    assert [item for item in result["warnings"] if item["code"] == "status-mismatch"] == ([{
+        "code": "status-mismatch", "path": "docs/domains/garden/NOW.md",
+        "status": handoff_status, "map_status": map_status,
+    }] if warns else [])
+
+
+COLLECTIONS = ("adr", "archive", "generated", "guides", "issues", "sources", "specs")
+WORKING_FILES = ("README.md", "NOW.md", "GLOSSARY.md", "architecture.md")
+
+
+def scaffold(root, scope):
+    for name in WORKING_FILES:
+        write(root, f"{scope}/{name}", "# Garden\n")
+    for name in COLLECTIONS:
+        write(root, f"{scope}/{name}/.gitkeep", "")
+
+
+def missing_scaffold(root):
+    return {item["path"]: item["missing"] for item in run(root, "check")["warnings"]
+            if item["code"] == "missing-scaffold"}
+
+
+def test_check_reports_scaffold_gaps_in_every_scope_of_an_installed_vault(repo):
+    write(repo, "docs/domains/garden/subdomains/greenhouse/guides/water.md", "# Water\n")
+    write(repo, "docs/domains/garden/README.md", "# Garden\n")
+    write(repo, "docs/domains/garden/subdomains/greenhouse/README.md", "# Greenhouse\n")
+    assert missing_scaffold(repo) == {}
+
+    plan = run(repo, "install")
+    apply(repo, "install", plan["digest"])
+    kit = ("knowledge-guide.md", "knowledge-templates.md")
+    gaps = missing_scaffold(repo)
+    assert set(gaps) == {
+        "docs", "docs/domains/default", "docs/domains/garden",
+        "docs/domains/garden/subdomains/greenhouse",
+    }
+    assert set(gaps["docs"]) == {*WORKING_FILES[1:], *COLLECTIONS, *kit}
+    assert set(gaps["docs/domains/default"]) == {*WORKING_FILES, *COLLECTIONS}
+    assert set(gaps["docs/domains/garden/subdomains/greenhouse"]) == {
+        *WORKING_FILES[1:], *COLLECTIONS} - {"guides"}
+
+    for scope in gaps:
+        scaffold(repo, scope)
+    for name in kit:
+        write(repo, f"docs/{name}", "# Kit\n")
+    assert missing_scaffold(repo) == {}
+
+    (repo / "docs/domains/garden/NOW.md").unlink()
+    assert missing_scaffold(repo) == {"docs/domains/garden": ["NOW.md"]}
 
 
 def test_check_warns_when_an_archive_has_no_live_replacement(repo):
@@ -914,3 +1032,24 @@ def detect(root, *, cache_root, follow_symlinks, google_workspace):
     assert result["blocked"] == ["archive/old.md", "export.csv", "generated/summary.md", "unmapped.md"]
     assert "digest" not in result
     assert not (repo / domain / "graphify-out").exists()
+
+
+def test_pre_commit_starts_the_same_number_of_git_processes_for_more_documents(repo, tmp_path, monkeypatch):
+    trace = tmp_path / "trace"
+    git(repo, "init", "-q")
+
+    def processes():
+        git(repo, "add", ".")
+        trace.unlink(missing_ok=True)
+        with monkeypatch.context() as patch:
+            patch.setenv("GIT_TRACE", str(trace))
+            result = run(repo, "check", "--pre-commit", status=1)
+        assert [item["target"] for item in result["errors"]] == ["missing.md"]
+        return trace.read_text(encoding="utf-8").count("built-in: git")
+
+    write(repo, "docs/guides/first.md", "[broken](missing.md)\n")
+    few = processes()
+    for number in range(20):
+        write(repo, f"docs/guides/caffè-{number}.md", f"# Guide {number}\n\n[map](../README.md)\n")
+
+    assert processes() == few

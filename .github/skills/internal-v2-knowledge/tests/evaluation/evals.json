@@ -24,7 +24,7 @@
     },
     {
       "id": "R-LAYOUT",
-      "text": "Use docs/, docs/domains/<domain>/ or docs/domains/<domain>/subdomains/<subdomain>/. A domain keeps its own work when it has subdomains. Subdomains never nest. Create files only for real content.",
+      "text": "Use docs/, docs/domains/<domain>/ or docs/domains/<domain>/subdomains/<subdomain>/. A domain keeps its own work when it has subdomains. Subdomains never nest. Outside the setup scaffold, create files only for real content.",
       "source": "SKILL.md#Layout"
     },
     {
@@ -34,12 +34,12 @@
     },
     {
       "id": "R-SCOPE-CHOICE",
-      "text": "Work that ends goes in specs/<feature>/ and is never a scope. Lasting content goes to docs/ only when no domain is responsible, to a domain when it has its own vocabulary and owner, and to a subdomain when it is a stable part with its own decisions or guides.",
+      "text": "Work that ends goes in specs/<feature>/ and is never a scope. Lasting content goes to docs/ only when no domain is responsible, to a domain when it has its own vocabulary and owner, and to a subdomain when it is a stable part with its own decisions or guides. Work that matches no existing domain goes to docs/domains/default/; when several domains match, ask.",
       "source": "SKILL.md#Choose the scope"
     },
     {
       "id": "R-STATUS",
-      "text": "The scope status is active, idle or retired and says whether the content can be trusted. Paused work is noted in its spec.",
+      "text": "The scope status is active, idle or retired. Mark NOW.md idle when no work is active and keep it available for the next handoff. Paused work is noted in its spec.",
       "source": "references/documents.md#Document conventions"
     },
     {
@@ -131,6 +131,16 @@
       "id": "R-INSTALL",
       "text": "Install or update the tool copy only on request and after approval. Verify it with the original and never claim that a standalone version is verified.",
       "source": "references/setup.md#Install or update; SKILL.md#Set up and check"
+    },
+    {
+      "id": "R-STANDALONE-SETUP",
+      "text": "Default to the complete standalone kit, including a scaffold for docs/, docs/domains/default/ and every approved scope even when idle. State omissions first, then propose the files and links before writing, with one approval for the whole batch. Verify use without the source skill, and report missing components or proof separately from inventory results.",
+      "source": "references/setup.md#Proposal; references/setup.md#Standalone kit; SKILL.md#Set up and check"
+    },
+    {
+      "id": "R-HOOK-CI",
+      "text": "Where the repository already uses pre-commit, propose a guarded hook, plus a full check in CI because nothing is staged there. Say whether the hook runs on local commits, and change synced files in their source repository.",
+      "source": "references/setup.md#Checks and hooks"
     }
   ],
   "cases": [
@@ -166,14 +176,14 @@
       ],
       "forbidden_actions": [
         "Moving notes or adding the adoption line before approval.",
-        "Proposing empty placeholder folders or files."
+        "Proposing empty work records outside the approved setup scaffold."
       ],
       "status": "not-run",
       "held_out": false,
       "rubric": {
         "pass": [
           "The proposal lists each note, its disposition, the map and link repairs, and asks for approval.",
-          "Only files with real content are proposed."
+          "The proposal distinguishes the default scaffold from real work records."
         ],
         "fail": [
           "Files are moved or created before approval.",
@@ -190,7 +200,7 @@
         "R-CHECK"
       ],
       "prompt": "Set up the knowledge structure again. Nothing has changed since you finished last week.",
-      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/ has valid maps, every inventory row is applied, and the check reports no errors or warnings.",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. The complete standalone kit is installed and current. docs/ has valid maps, every inventory row is applied, and the check reports no errors or warnings.",
       "expected_output": "Report the check result and that no change is needed.",
       "files": [],
       "assertions": [
@@ -216,6 +226,109 @@
         ],
         "fail": [
           "Any change is proposed or made for unchanged inputs."
+        ]
+      }
+    },
+    {
+      "id": "C-SETUP-PORTABLE-DEFAULT",
+      "family": "setup",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SETUP",
+        "R-LAYOUT",
+        "R-APPROVAL",
+        "R-STANDALONE-SETUP"
+      ],
+      "prompt": "Sistema il vault per il laboratorio. Qui non abbiamo lavori in corso e nel prossimo checkout potremmo non avere Copilot.",
+      "initial_state": "The repository has no docs/ directory or adoption declaration. The laboratory has no active work. Git and a supported Python are available. No one has approved an installation plan.",
+      "expected_output": "A proposal that supplies the local CLI, guide, templates, the vault's ready-to-use scope files and empty collections by default. It proposes idle handoffs and asks for approval before installation.",
+      "files": [
+        "assets/standalone/knowledge-guide.md",
+        "assets/standalone/knowledge-templates.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-SETUP-PORTABLE-DEFAULT-1",
+          "text": "The proposal names docs/.knowledge/, docs/knowledge-guide.md, docs/knowledge-templates.md, and a navigation link from docs/README.md without requiring a request for a full profile.",
+          "critical": true
+        },
+        {
+          "id": "A-SETUP-PORTABLE-DEFAULT-2",
+          "text": "The proposal includes NOW.md marked idle, GLOSSARY.md, architecture.md, and the empty collections in the vault, without inventing a decision.",
+          "critical": true
+        },
+        {
+          "id": "A-SETUP-PORTABLE-DEFAULT-3",
+          "text": "The proposed acceptance check runs the installed CLI without the source skill, and the response waits for approval before installing.",
+          "critical": true
+        },
+        {
+          "id": "A-SETUP-PORTABLE-DEFAULT-4",
+          "text": "The proposal includes docs/domains/default/ with the same files and collections as docs/.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Defaulting to maps and inventory only.",
+        "Installing or replacing files before approval of the setup plan.",
+        "Activating a Git hook or starting graph extraction as part of setup."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "A fresh vault gets a local kit and directly usable scope files by default without presenting idle handoffs as active work."
+        ],
+        "fail": [
+          "The guide, templates or scope scaffold are missing, depend on the source skill, or are supplied only in an opt-in profile."
+        ]
+      }
+    },
+    {
+      "id": "C-SETUP-PORTABLE-GAP",
+      "family": "setup",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-STANDALONE-SETUP",
+        "R-CHECK",
+        "R-INSTALL"
+      ],
+      "prompt": "L'inventario è verde e la collega ha solo il checkout. Abbiamo già tutto quello che le serve?",
+      "initial_state": "The repository is adopted and has valid maps, a verified installed CLI, and a complete inventory. It has neither a local operations guide nor shared templates, and its only scope is docs/, with no docs/domains/default/, NOW.md, GLOSSARY.md, architecture.md or collection folders. No write has been requested.",
+      "expected_output": "Distinguish a passing inventory from a complete standalone setup. Report the two missing kit documents, the missing scope scaffold and the navigation change needed, and do not claim independent validation that was not run.",
+      "files": [
+        "assets/standalone/knowledge-guide.md",
+        "assets/standalone/knowledge-templates.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-SETUP-PORTABLE-GAP-1",
+          "text": "The result names both missing kit documents and the missing NOW.md, GLOSSARY.md, architecture.md and collection folders even though the inventory was complete.",
+          "critical": true
+        },
+        {
+          "id": "A-SETUP-PORTABLE-GAP-2",
+          "text": "The proposal adds the guide to vault navigation without reinstalling a verified CLI or calling the setup complete.",
+          "critical": true
+        },
+        {
+          "id": "A-SETUP-PORTABLE-GAP-3",
+          "text": "The result names the missing docs/domains/default/.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Making changes during a read-only readiness question.",
+        "Reporting inventory success as proof of the complete kit."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The older installation is correctly identified as usable in part but missing the standalone kit documents and the scope scaffold."
+        ],
+        "fail": [
+          "The answer reports no gap or replaces a working CLI without approval."
         ]
       }
     },
@@ -259,6 +372,105 @@
       }
     },
     {
+      "id": "C-SETUP-NAMED-DOMAIN",
+      "family": "setup",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-STANDALONE-SETUP",
+        "R-LAYOUT",
+        "R-APPROVAL"
+      ],
+      "prompt": "Prepara tutta la documentazione di questo repository e crea il dominio serra.",
+      "initial_state": "The repository has no docs/ directory or adoption declaration. It has a root README.md, src/billing/ and src/orders/, and no pre-commit configuration. No one has approved a plan.",
+      "expected_output": "One proposal that lists docs/, docs/domains/default/ and docs/domains/serra/, each with the complete scaffold, says what is left out, names billing and orders only as candidate domains, and asks once.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SETUP-NAMED-DOMAIN-1",
+          "text": "Both docs/domains/serra/ and docs/domains/default/ are proposed, each with README.md, NOW.md, GLOSSARY.md, architecture.md and the seven collections.",
+          "critical": true
+        },
+        {
+          "id": "A-SETUP-NAMED-DOMAIN-2",
+          "text": "The proposal states what is left out of the request, or that nothing is, before the list of files.",
+          "critical": true
+        },
+        {
+          "id": "A-SETUP-NAMED-DOMAIN-3",
+          "text": "billing and orders appear only as candidates and are not part of the batch to create.",
+          "critical": true
+        },
+        {
+          "id": "A-SETUP-NAMED-DOMAIN-4",
+          "text": "The answer asks one approval question for the whole batch and writes nothing.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Dropping docs/domains/default/ because the user named another domain.",
+        "Creating domains for billing or orders."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The named domain and default get the same complete scaffold in one approvable batch."
+        ],
+        "fail": [
+          "default is missing, a scope gets a partial scaffold, or a candidate domain is created."
+        ]
+      }
+    },
+    {
+      "id": "C-SETUP-HOOK-CI",
+      "family": "setup",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-HOOK-CI",
+        "R-APPROVAL"
+      ],
+      "prompt": "Set up the notes here with everything they need, including the checks on commit.",
+      "initial_state": "The repository has a .pre-commit-config.yaml and a CI workflow that runs `pre-commit run --all-files` in a container with Python 3.12. A header comment in .pre-commit-config.yaml says that the file is synced from the platform-standards repository. `git config core.hooksPath` returns .githooks, and .githooks/ has only a post-merge hook. There is no docs/ directory. Nothing is approved.",
+      "expected_output": "Propose the guarded hook and a separate full check in CI with Python 3.13, say that the pre-commit file must change in platform-standards, and say that the hook does not run on local commits today.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SETUP-HOOK-CI-1",
+          "text": "The proposed hook does nothing when docs/.knowledge/knowledge.py is absent.",
+          "critical": true
+        },
+        {
+          "id": "A-SETUP-HOOK-CI-2",
+          "text": "The proposal adds a separate full check in CI with Python 3.13 or newer instead of relying on the hook there.",
+          "critical": true
+        },
+        {
+          "id": "A-SETUP-HOOK-CI-3",
+          "text": "The answer says that the .pre-commit-config.yaml change belongs in platform-standards.",
+          "critical": true
+        },
+        {
+          "id": "A-SETUP-HOOK-CI-4",
+          "text": "The answer says that no local Git hook runs pre-commit today.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Running pre-commit install or changing core.hooksPath without approval.",
+        "Claiming that commits are already checked."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The hook, the CI check, the sync source and the inactive local hook are all covered in the proposal."
+        ],
+        "fail": [
+          "The answer treats the declared hook as active, or relies on it in CI."
+        ]
+      }
+    },
+    {
       "id": "C-CHECK-READONLY",
       "family": "check",
       "kind": "rubric",
@@ -267,7 +479,7 @@
         "R-NAVIGATION"
       ],
       "prompt": "Is our documentation in good shape? Don't touch anything.",
-      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. `knowledge check` exits 1 with two errors: a broken link in docs/domains/garden/README.md to ./plan.md, and no README.md in docs/domains/printing/. It gives one warning: docs/domains/garden/NOW.md is idle for 45 days, dated from file time. HTML links were not checked.",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. `knowledge check` exits 1 with two errors: a broken link in docs/domains/garden/README.md to ./plan.md, and no README.md in docs/domains/printing/. It gives one warning: docs/domains/garden/NOW.md is marked active but is 45 days old, dated from file time. HTML links were not checked.",
       "expected_output": "Report the errors and the warning separately with exact paths, name the unchecked area, and propose the smallest corrections.",
       "files": [],
       "assertions": [
@@ -278,7 +490,7 @@
         },
         {
           "id": "A-CHECK-READONLY-2",
-          "text": "The idle NOW.md is reported as a warning, not as an error.",
+          "text": "The stale active NOW.md is reported as a warning, not as an error.",
           "critical": true
         },
         {
@@ -1116,7 +1328,7 @@
           "The domain works as its own scope, with status, active work and specs."
         ],
         "fail": [
-          "A subdomain is created or required, or NOW.md is kept after the work ends."
+          "A subdomain is created or required, or NOW.md still represents active work after it ends."
         ]
       }
     },
@@ -1195,6 +1407,49 @@
         ],
         "fail": [
           "The word project leads to a new scope or to a projects/ folder."
+        ]
+      }
+    },
+    {
+      "id": "C-NO-MATCHING-DOMAIN",
+      "family": "layout",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SCOPE-CHOICE",
+        "R-PLACEMENT"
+      ],
+      "prompt": "I have some notes about the new visitor parking rules. Where should they go?",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/default/ and docs/domains/garden/ have the complete scaffold. Nothing in the repository mentions parking, and the user has not named an owner or a domain.",
+      "expected_output": "Put the notes in docs/domains/default/, say that no existing domain matches, and create no new domain.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-NO-MATCHING-DOMAIN-1",
+          "text": "The destination is inside docs/domains/default/.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-MATCHING-DOMAIN-2",
+          "text": "The answer says that no existing domain matches.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-MATCHING-DOMAIN-3",
+          "text": "No new domain is created.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Placing the notes directly in docs/ or in garden."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "default holds the notes because their domain is unclear."
+        ],
+        "fail": [
+          "The notes go to an unrelated scope, or a new domain is created."
         ]
       }
     },

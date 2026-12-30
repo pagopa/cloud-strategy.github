@@ -24,6 +24,10 @@ OUTCOMES = {"move", "leave", "merge", "delete", "undecided"}
 STATE = Path("tmp/.knowledge-state")
 INSTALLATION = DOCS / ".knowledge"
 BUNDLE_FILES = ("knowledge.py", "layout.py", "documents.py", "graph.py")
+SCOPE_FILES = ("README.md", "NOW.md", "GLOSSARY.md", "architecture.md")
+COLLECTIONS = ("adr", "guides", "specs", "issues", "sources", "generated", "archive")
+KIT_FILES = ("knowledge-guide.md", "knowledge-templates.md")
+DEFAULT_DOMAIN = DOCS / "domains" / "default"
 
 
 class InputError(ValueError):
@@ -279,11 +283,52 @@ def inventory_edit(root, mapping, edits):
     return {INVENTORY: (before, (inventory_bytes(rows), before[1]))} if changed else {}
 
 
+def inventory_write(output, rows):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=output.parent, delete_on_close=False) as stream:
+        stream.write(inventory_bytes(rows))
+        stream.close()
+        os.replace(stream.name, output)
+
+
+def decide(root, args, output, rows):
+    """Record one reviewed outcome without rescanning, so exclusions stay as they are."""
+    names = sorted({relative(value, "inventory path").as_posix() for value in args.paths})
+    reason = (args.reason or "").strip()
+    if not names:
+        raise InputError("--decide needs at least one path")
+    if not reason:
+        raise InputError("--decide needs --reason")
+    if args.decide in {"move", "merge"}:
+        if not args.destination:
+            raise InputError(f"{args.decide} needs --destination")
+        if len(names) > 1:
+            raise InputError(f"{args.decide} accepts one path at a time")
+    elif args.destination:
+        raise InputError("--destination is only for move or merge")
+    destination = (relative(args.destination, "inventory destination").as_posix()
+                   if args.destination else "")
+    for name in names:
+        if name not in rows:
+            raise InputError(f"{name} is not in the inventory; run inventory first")
+        file = safe(root, name)
+        if not file.is_file() or sha256(file.read_bytes()) != rows[name][1]:
+            raise InputError(f"{name} changed since the inventory; run inventory again")
+    for name in names:
+        rows[name][2:] = [args.decide, destination, reason]
+    inventory_write(output, rows)
+    return {"path": output.relative_to(root).as_posix(), "outcome": args.decide, "decided": names}, 0
+
+
 def inventory(root, args):
     output = inventory_path(root, args.output)
     if safe(root, STATE / "operation.json").exists():
         raise InputError("operation interrupted; use --resume or --rollback first")
     previous = inventory_read(output)
+    if args.decide:
+        return decide(root, args, output, previous)
+    if args.paths or args.reason or args.destination:
+        raise InputError("paths, --reason and --destination require --decide")
     docs, other, excluded = inventory_scan(root, inventory_dirs(root, args.exclude_root))
     settled = moved_documents(previous, docs)
     rows = {
@@ -296,11 +341,7 @@ def inventory(root, args):
             Path(name).is_relative_to(area) for area in excluded
         ):
             rows[name] = previous[name]
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=output.parent, delete_on_close=False) as stream:
-        stream.write(inventory_bytes(rows))
-        stream.close()
-        os.replace(stream.name, output)
+    inventory_write(output, rows)
     changed = sorted(name for name in previous.keys() & docs.keys() if previous[name][1] != docs[name])
     return {"path": output.relative_to(root).as_posix(), "documents": len(docs),
             "changed": changed, "other": other, "excluded": excluded}, 0

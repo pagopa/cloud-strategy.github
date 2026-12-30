@@ -15,7 +15,15 @@ def main():
 
     from documents import check, delete_plan, find, move_plan
     from graph import graph_files
-    from layout import INVENTORY, InputError, install_plan, inventory, place, transact
+    from layout import (
+        INVENTORY,
+        OUTCOMES,
+        InputError,
+        install_plan,
+        inventory,
+        place,
+        transact,
+    )
 
     parser = argparse.ArgumentParser(description="Manage repository knowledge.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -34,6 +42,10 @@ def main():
     sub["find"].add_argument("--limit", type=int, default=25)
     sub["find"].add_argument("--archive", action="store_true")
     sub["inventory"].add_argument("--output", default=str(INVENTORY))
+    sub["inventory"].add_argument("--decide", choices=sorted(OUTCOMES))
+    sub["inventory"].add_argument("--destination")
+    sub["inventory"].add_argument("--reason")
+    sub["inventory"].add_argument("paths", nargs="*")
     sub["check"].add_argument("--inventory", nargs="?", const=str(INVENTORY))
     sub["check"].add_argument("--pre-commit", action="store_true")
     for command in (sub["check"], sub["inventory"]):

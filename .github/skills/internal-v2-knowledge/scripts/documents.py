@@ -12,10 +12,14 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 from layout import (
+    COLLECTIONS,
+    DEFAULT_DOMAIN,
     DOCS,
     EXCLUDED,
     INSTALLATION,
+    KIT_FILES,
     MARKDOWN,
+    SCOPE_FILES,
     STATE,
     InputError,
     adopted,
@@ -223,6 +227,25 @@ class Snapshot:
             self.entries[path] = (mode, middle if revision == "index" else last)
         self.paths = self.entries.keys()
 
+    def load_documents(self):
+        """Read every tracked Markdown file with one Git process instead of one per file."""
+        names = sorted({name for path, (mode, name) in self.entries.items()
+                        if mode.startswith("100") and path.suffix.casefold() in MARKDOWN
+                        and name not in self.texts})
+        if not names:
+            return
+        raw = git(self.root, "cat-file", "--batch",
+                  data="".join(f"{name}\n" for name in names).encode("ascii")).stdout
+        cursor = 0
+        for name in names:
+            end = raw.index(b"\n", cursor)
+            header = raw[cursor:end].split()
+            if len(header) != 3:
+                raise InputError(f"Git cannot read {name}")
+            cursor = end + 1 + int(header[2])
+            self.texts[name] = raw[end + 1:cursor]
+            cursor += 1
+
     def read(self, path):
         if self.revision is None:
             file = safe(self.root, path)
@@ -271,6 +294,7 @@ def checks(snapshot):
     declared = adopted(read_policy(snapshot.read))
     if not declared:
         return [], {}, declared
+    snapshot.load_documents()
     docs, errors = {}, []
     directories = {parent for path in snapshot.paths if path.is_relative_to(DOCS) for parent in path.parents}
     for path in sorted(directories | {DOCS}):
@@ -326,7 +350,7 @@ def ages(root, docs):
 
     warnings = []
     for path, text in docs.items():
-        if path.name == "NOW.md":
+        if path.name == "NOW.md" and field(docs[path], "status") != "idle":
             recorded, evidence = observed(path)
             if (date.today() - recorded).days > 30:
                 warnings.append(diagnostic("stale-now", path, evidence=evidence))
@@ -364,6 +388,11 @@ def document_warnings(snapshot, docs):
             warnings.append(diagnostic("generated-missing-header", path))
         elif "generated" not in path.parts and "archive" not in path.parts and provenance:
             warnings.append(diagnostic("generated-outside-folder", path))
+        if path.name == "NOW.md" and path.parent == scope_for(path):
+            status = field(text, "status")
+            map_status = field(docs.get(path.with_name("README.md"), ""), "status")
+            if {status, map_status} == {"active", "idle"}:
+                warnings.append(diagnostic("status-mismatch", path, status=status, map_status=map_status))
     for path in sorted(snapshot.paths):
         if ("generated" not in path.parts or path in docs or not path.is_relative_to(DOCS)
                 or path.suffix.casefold() not in {".txt", ".rst"}):
@@ -385,6 +414,22 @@ def document_warnings(snapshot, docs):
         if not {"sources", "archive", "generated", "_template"} & set(path.parts):
             warnings.append(diagnostic("orphan-note", path))
     return warnings
+
+
+def scaffold_warnings(snapshot):
+    """Report the parts of the complete setup that a scope lacks."""
+    scopes = {DOCS, DEFAULT_DOMAIN}
+    for path in snapshot.paths:
+        if path.is_relative_to(DOCS):
+            scope = scope_for(path)
+            scopes.add(scope)
+            if scope.parent.name == "subdomains":
+                scopes.add(scope.parent.parent)
+    for scope in sorted(scopes):
+        expected = (*SCOPE_FILES, *(KIT_FILES if scope == DOCS else ()), *COLLECTIONS)
+        missing = [name for name in expected if not snapshot.exists(scope / name)]
+        if missing:
+            yield diagnostic("missing-scaffold", scope, missing=missing)
 
 
 def staged_check(root):
@@ -451,6 +496,8 @@ def check(root, args):
     warnings = document_warnings(snapshot, docs) + ages(root, docs)
     if not declared:
         warnings.append(diagnostic("not-adopted", DOCS))
+    elif snapshot.exists(INSTALLATION):
+        warnings.extend(scaffold_warnings(snapshot))
     try:
         installation = installation_state(snapshot)
     except InputError:

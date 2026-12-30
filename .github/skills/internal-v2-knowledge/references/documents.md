@@ -6,11 +6,16 @@ A document is any file in a scope. A decision is an ADR.
 
 - Set the scope `status` in README front matter. It says whether readers can
   trust the content, not how one piece of work is going:
-  - `active`: work is under way, so `NOW.md` exists.
+  - `active`: work is under way; `NOW.md` contains the current handoff.
   - `idle`: no work is under way and the content is still valid.
   - `retired`: the content is no longer valid.
-- Note paused work in its spec, not in the scope status. `check` does not
-  verify the scope status; compare it with the evidence.
+- Put `status: idle` in `NOW.md` when no work is under way. State that there
+  is no active handoff. When work starts, use `status: active` and record it.
+  When work ends, capture lasting knowledge separately and reset `NOW.md` to
+  idle. Note paused work in its spec. `check` warns when one of the README and
+  `NOW.md` is `active` and the other is `idle`. It cannot tell which is right,
+  and it reports nothing if either status is missing; compare both with the
+  evidence.
 - Link to a scope README, not to an optional file that does not exist.
 - Use `sources/` for dated original input. Never edit it in place.
 - Put script output in `generated/` and name the generator in the first
@@ -27,6 +32,7 @@ A document is any file in a scope. A decision is an ADR.
 Start with the selected scope's map and active `NOW.md`. Read linked evidence
 and the decision register for accepted changes since the handoff. Report the
 active question, current evidence, accepted decisions, blockers and next step.
+If `NOW.md` is idle, report that there is no active handoff.
 If documents conflict, distinguish source evidence from conclusions and
 withdrawn claims. Preserve dates, denominators, methods and scope. Keep
 requirements, measured facts, estimates, readiness, proposals and decisions

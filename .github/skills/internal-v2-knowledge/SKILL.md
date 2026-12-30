@@ -35,7 +35,8 @@ Use Python 3.13 or newer. In commands below, `knowledge` means
 `python3 <skill>/scripts/knowledge.py`. Use the original with the skill
 available. Use `check` to compare any installed copy without running its
 code. From a terminal without the skill, use
-`python3 docs/.knowledge/knowledge.py` from the repository root.
+`python3 docs/.knowledge/knowledge.py` from the repository root and follow
+the local `docs/knowledge-guide.md`.
 
 Pass `--root <repo>` to each command. Results are JSON: exit 0 means success
 with possible warnings, 1 means a problem or incomplete check, and 2 means
@@ -53,7 +54,7 @@ do not cover.
 | Subdomain | A stable part of one domain, with decisions or guides that the rest of the domain does not need. | It keeps local detail out of the domain's shared documents. |
 | Scope | The repository, one domain or one subdomain. | One scope owns each document, because two copies end up contradicting each other. |
 | Map | The `README.md` of a scope. | Readers find content without opening every file. |
-| `NOW.md` | The state of work that is under way. | An old status looks current and misleads, so it exists only while work is active. |
+| `NOW.md` | The ready-to-use handoff for a scope. | Mark it idle when no work is active so old status cannot look current. |
 | Spec | The durable requirements of work that ends. | The reasons for a change stay useful after the work closes. |
 | Issue | A durable report of a problem, kept in `docs/`. | The problem must be remembered. |
 | Ticket | A temporary work step, kept in `tmp/`. | The steps have no value after the work closes. |
@@ -73,15 +74,19 @@ The scope is `docs/`, `docs/domains/<domain>/`, or
 `docs/domains/<domain>/subdomains/<subdomain>/`. A domain owns its own work even
 when it has subdomains. Use one subdomain level only: short paths leave less
 doubt about where to look. Do not move existing work just because a subdomain
-is added. Ask before creating a domain or subdomain.
+is added. Ask before creating a domain or subdomain, except
+`docs/domains/default/`: every setup includes it, even when the user names other
+domains. It holds work whose domain is unclear, so `docs/` stays for knowledge
+that several domains share.
 
 Each scope has a `README.md`. Link the root repository README to
-`docs/README.md` and link scope maps to existing README files. Keep `NOW.md`
-only for active work. Other scope content includes `GLOSSARY.md`,
-`architecture.md`, `adr/`, `guides/`, `specs/`, `issues/`, `sources/`,
-`generated/` and `archive/`. Other folders are allowed. Create files and folders
-only for real content. Reserve `docs/agents/` for the repository's agent
-configuration. Each document has one owner; other scopes link to it.
+`docs/README.md` and link scope maps to existing README files. Complete setup
+prepares `NOW.md`, `GLOSSARY.md`, `architecture.md`, `adr/`, `guides/`, `specs/`,
+`issues/`, `sources/`, `generated/` and `archive/` in every scope. Keep `NOW.md`
+as `idle` with no active handoff when no work is under way. Outside this
+scaffold, create files and folders only for real content. Reserve
+`docs/agents/` for repository agent configuration. Each document has one
+owner; other scopes link to it.
 
 Use relative Markdown links. Cite originals without editing them. Keep
 generated output reproducible and archived documents linked to their
@@ -99,7 +104,12 @@ content, take the first match:
 2. It has its own vocabulary and a responsible owner: use a domain.
 3. It is a stable part of one domain, with decisions or guides that the rest
    does not need: use a subdomain.
-4. Otherwise, keep it in the domain.
+4. Otherwise, keep it in the domain it concerns. If no existing domain matches,
+   use `docs/domains/default/` and say so. If several match, name the candidates
+   and ask.
+
+`default` stays when real domains are added. Do not move its content to them
+without a request.
 
 One document alone does not justify a subdomain. If a subdomain gains its own
 vocabulary and owner, propose making it a domain.
@@ -157,8 +167,13 @@ the caller owns content, publication and approval.
 
 ## Set up and check
 
-For adoption, installation, migration proposals, or the pre-commit hook, read
-[setup](references/setup.md) first. Do not install or update without approval.
+For adoption, setup readiness, installation, migration proposals, or the
+pre-commit hook, read [setup](references/setup.md) first. A setup request
+defaults to the complete standalone kit, even for an idle vault. Provide the
+shared templates and the files and collections in each scope, including
+`docs/domains/default/`. Show one complete proposal and ask for one approval
+before writing. If you leave out something the user asked for, say so in the
+first line of the proposal and of the report.
 
 Run `knowledge check --root <repo>` without changing files. Report the checked
 scope, omitted areas, errors and warnings separately, and the smallest
