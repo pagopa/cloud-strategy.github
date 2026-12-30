@@ -25,6 +25,12 @@ accepted decisions, and existing native assets.
 
 ## Core rules
 
+- Use user-provided materials and current local sources first. Follow explicit
+  paths and search the responsible work unit before widening the search. Check
+  any named workspace or artifact whose contents matter to the task.
+- If a material evidence gap remains, state what you checked, what is missing,
+  and what an online lookup would establish. Ask before that lookup. An explicit
+  request for the lookup already grants permission.
 - The repository root is the only vault; never treat the root as a project.
 - Every repository has at least one domain. `domains/` and `projects/` are scope boundaries.
 - A stream with its own data-to-generated chain or current state becomes a separate project.
