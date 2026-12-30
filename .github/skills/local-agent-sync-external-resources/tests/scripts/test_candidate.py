@@ -445,6 +445,30 @@ def test_normalization_produces_unambiguous_local_tracker_template(
     assert normalize_candidate(resources, candidate) == ()
 
 
+def test_normalization_projects_domain_reader_without_replacing_legacy_layout(
+    tmp_path: Path, repo_root: Path,
+) -> None:
+    resources = load_managed_resources(
+        repo_root / ".github/skills/local-agent-sync-external-resources/references/managed-resources.yaml"
+    )
+    local = ".github/skills/mattpocock-setup-matt-pocock-skills/domain.md"
+    target = tmp_path / local
+    target.parent.mkdir(parents=True)
+    original = "# Domain Docs\n\nRead `GLOSSARY-MAP.md` at the repository root.\n"
+    target.write_text(original, encoding="utf-8")
+    neighbor = target.with_name("unrelated.md")
+    neighbor.write_text(original, encoding="utf-8")
+
+    assert normalize_candidate(resources, tmp_path) == (local,)
+    content = target.read_text(encoding="utf-8")
+    assert content.startswith(original)
+    assert "Knowledge layout: internal-v2-knowledge" in content
+    assert "**Artifact placement**" in content
+    assert "Without adoption, keep the upstream read paths above." in content
+    assert neighbor.read_text(encoding="utf-8") == original
+    assert normalize_candidate(resources, tmp_path) == ()
+
+
 @pytest.mark.parametrize(
     "mutation",
     [
