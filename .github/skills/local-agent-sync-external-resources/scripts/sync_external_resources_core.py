@@ -737,20 +737,23 @@ _SPEC_TRACKER_RE = re.compile(
     re.escape(_SPEC_TRACKER_START) + r".*?" + re.escape(_SPEC_TRACKER_END),
     re.DOTALL,
 )
-_ARTIFACT_PLACEMENT = """\
+_KNOWLEDGE_ADOPTION = """\
+- For layout adoption, read root `AGENTS.local.md` when present, otherwise
+  root `AGENTS.md`. Only the exact line `Knowledge layout: internal-v2-knowledge`
+  declares adoption. Report a mention without that declaration as not adopted."""
+_ARTIFACT_PLACEMENT = f"""\
 - Read applicable repository policy and any relevant configuration, including
   `docs/agents/issue-tracker.md` for tracker records when present. Honor explicit
-  references and configured paths or trackers first. Ask before writing when
-  those destinations conflict.
-- For layout adoption, read root `AGENTS.local.md` when present, otherwise
-  root `AGENTS.md`. A directory name or installed skill does not declare adoption.
-- If the selected policy declares the knowledge layout, resolve placement
+  references and configured paths or trackers first, only for the artifacts
+  they govern. Ask before writing when those destinations conflict.
+{_KNOWLEDGE_ADOPTION}
+- If the selected policy declares adoption, resolve placement
   through `internal-v2-knowledge` for the artifact type and responsible scope.
   Use the policy's placement reference or read the available skill's
   **Artifact placement** section directly when invocation is unavailable.
   If the contract or scope cannot be resolved, report the gap before writing.
-- If no policy declares the layout, use the local defaults below without
-  requiring a knowledge skill."""
+- Without adoption, use the local defaults below without requiring a
+  knowledge skill."""
 _SPEC_TRACKER_BODY = f"""\
 {_ARTIFACT_PLACEMENT}
 - Without a configured tracker or adopted knowledge layout, use local
@@ -930,6 +933,24 @@ This contract overrides conflicting format or metadata guidance above.
 - Before any write, obtain explicit approval for the proposed files and
   changes. Agreement on a decision alone does not authorize recording it.
 {_DOMAIN_ADR_END}"""
+_DOMAIN_READER_RE = re.compile(
+    r"<!-- local-sync:domain-reader:start -->.*?<!-- local-sync:domain-reader:end -->",
+    re.DOTALL,
+)
+_DOMAIN_READER_CONTRACT = f"""\
+<!-- local-sync:domain-reader:start -->
+## Adopted knowledge layout
+
+This section overrides the read paths above only for an adopted layout.
+
+{_KNOWLEDGE_ADOPTION}
+- With adoption, honor explicit read paths first. Otherwise, follow the
+  maps from `docs/README.md` and use `internal-v2-knowledge`'s
+  **Artifact placement** contract to resolve the responsible glossary and ADR
+  directory. Read existing ADRs; do not create an ADR to resolve a read path.
+- If the scope is ambiguous or the contract is unavailable, report the gap.
+- Without adoption, keep the upstream read paths above.
+<!-- local-sync:domain-reader:end -->"""
 _TO_SPEC_TESTING_START = "<!-- local-sync:to-spec-testing-decisions:start -->"
 _TO_SPEC_TESTING_END = "<!-- local-sync:to-spec-testing-decisions:end -->"
 _TO_SPEC_TESTING_RE = re.compile(
@@ -1611,6 +1632,13 @@ def normalize_candidate(
                     and relative_path == "issue-tracker-local.md"
                 ):
                     content = _normalize_local_tracker_template(content)
+                if (
+                    asset.canonical_name == "mattpocock-setup-matt-pocock-skills"
+                    and relative_path == "domain.md"
+                ):
+                    content = _enforce_marked_contract(
+                        content, _DOMAIN_READER_RE, _DOMAIN_READER_CONTRACT
+                    )
                 if (asset.canonical_name, relative_path) in _MATTPOCOCK_SPEC_TRACKER_FILES:
                     content = _enforce_marked_contract(
                         _SPEC_TRACKER_RE.sub("", content).rstrip(),

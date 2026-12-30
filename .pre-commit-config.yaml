@@ -6,12 +6,28 @@
 # Installation:
 #   pip install pre-commit
 #   pre-commit install
+#   If `core.hooksPath` is set, `pre-commit install` refuses to run. In that
+#   case, the configured folder needs a `pre-commit` hook that calls
+#   `pre-commit run`.
 #
 # Notes:
 #   - All hook repositories are pinned to immutable commit SHAs.
 #   - To update a hook, check the release or tag page referenced on its `rev` line.
 
 repos:
+  - repo: local
+    hooks:
+      - id: knowledge-check
+        name: Check staged knowledge changes
+        # This file is shared with repositories that do not install the tool.
+        entry: >-
+          sh -c 'test ! -f docs/.knowledge/knowledge.py ||
+          exec python3 docs/.knowledge/knowledge.py check --root . --pre-commit'
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
   # Repository hygiene, file integrity, and security
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # pre-commit-hooks v6.0.0; source https://github.com/pre-commit/pre-commit-hooks/releases/tag/v6.0.0

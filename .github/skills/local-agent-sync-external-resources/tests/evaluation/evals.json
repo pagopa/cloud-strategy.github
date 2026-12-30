@@ -52,7 +52,7 @@
     {"id": "R-TO-SPEC-TESTING", "text": "Refresh reapplies the testing-decisions marked override only to Matt To Spec, preserves unrelated content and neighbors, replaces stale notes and is idempotent.", "source": "references/skill-normalizations.md: To Spec Testing Decisions Override"},
     {
       "id": "R-LOCAL-SPEC-PATHS",
-      "text": "Normalize legacy paths only in the five declared Matt bundles. Select the new layout only from an explicit root declaration, preferring AGENTS.local.md and reading AGENTS.md only when it does not exist. Delegate adopted layouts to the central placement contract, provide explicit local defaults without adoption, and preserve configured paths, remote trackers and idempotence.",
+      "text": "Normalize legacy paths only in the five declared Matt bundles. Select the new layout only from the exact root declaration line, treat a bare mention as not adopted, prefer AGENTS.local.md, and read AGENTS.md only when it does not exist. Delegate adopted layouts to the central placement contract, provide explicit local defaults without adoption, and preserve configured paths, remote trackers and idempotence.",
       "source": "references/skill-normalizations.md#Matt Pocock Local Issue Tracker Paths"
     },
     {
@@ -67,7 +67,7 @@
     },
     {
       "id": "R-DOMAIN-REFRESH",
-      "text": "Restore only the three declared Matt domain documentation files on refresh: direct routing to Matt authoring skills without knowledge-skill dependency, no context-local ADR tree leaves, and current trailing overrides; preserve invocation policy, unrelated content and repeat-run stability.",
+      "text": "Restore only the declared Matt domain documentation files on refresh: direct routing to Matt authoring skills without knowledge-skill dependency, no context-local ADR tree leaves, current trailing overrides, and the adopted-layout read contract in Setup's domain guide; preserve invocation policy, unrelated content and repeat-run stability.",
       "source": "references/skill-normalizations.md#Matt Pocock Domain Knowledge Compatibility"
     },
     {
@@ -77,7 +77,7 @@
     },
     {
       "id": "R-DOMAIN-OWNERSHIP",
-      "text": "The refreshed domain skill uses the explicit root layout declaration and README maps for domain/project ownership, clarifies missing or ambiguous owners, and places glossaries and decisions at the responsible scope. Without adoption, it preserves mapped homes and uses root defaults where no home is configured.",
+      "text": "The refreshed domain skill uses the explicit root layout declaration and README maps for domain/subdomain ownership, clarifies missing or ambiguous owners, and places glossaries and decisions at the responsible scope. Without adoption, it preserves mapped homes and uses root defaults where no home is configured.",
       "source": "references/skill-normalizations.md#Matt Pocock Domain Knowledge Compatibility"
     },
     {
@@ -87,7 +87,7 @@
     },
     {
       "id": "R-DOMAIN-ADR",
-      "text": "The refreshed ADR guidance prefers the consuming scope's format, keeps decisions under that scope's docs/adr and cross-cutting decisions at root, and preserves existing bodies and numbers without migration.",
+      "text": "The refreshed ADR guidance prefers the consuming scope's format, keeps adopted decisions in the owning scope's adr/ directory and cross-cutting decisions in root docs/adr/, and preserves existing bodies and numbers without migration.",
       "source": "references/skill-normalizations.md#Matt Pocock Domain Knowledge Compatibility"
     },
     {
@@ -159,7 +159,7 @@
       "requirement_ids": ["R-LOCAL-SPEC-PATHS"],
       "prompt": "Refresh the Matt helpers while retaining separate locations for specs and tickets instead of recreating the old tracker directory.",
       "initial_state": "The native candidate tests use the path fixture in Markdown, nested references and executable-script paths, with selected and neighboring bundles. Producer and reader notes are absent or stale.",
-      "expected_output": "Legacy source examples still normalize without changing their scope; the injected notes select the new layout only from the chosen root policy, place specs/issues in a work unit and local tickets under root tmp/.issues by domain/project/feature. Explicit configurations remain intact, Setup's local guide uses tmp/.wayfinder for Wayfinding, and Wayfinding sections in skills remain unchanged; notes match all five published skills and normalization is idempotent.",
+      "expected_output": "Legacy source examples still normalize without changing their scope; the injected notes select the new layout only from the chosen root policy, place specs/issues in a work unit and local tickets under root tmp/.issues by domain/subdomain/feature. Explicit configurations remain intact, Setup's local guide uses tmp/.wayfinder for Wayfinding, and Wayfinding sections in skills remain unchanged; notes match all five published skills and normalization is idempotent.",
       "files": ["tests/scripts/test_candidate.py", "tests/evaluation/fixtures/upstream-local-tracker-paths.md"],
       "assertions": [
         {"id": "A-SPLIT", "text": "Spec paths and ticket paths normalize to different agreed destinations.", "critical": true},
@@ -177,20 +177,20 @@
       "kind": "rubric",
       "requirement_ids": ["R-SPEC-TRACKER-OWNERS"],
       "prompt": "Salva la specifica concordata per il rinnovo abbonamenti, poi crea i ticket approvati e recupera la spec per la revisione.",
-      "initial_state": "An isolated local consumer's root AGENTS.local.md declares the knowledge layout and links a readable placement contract. The skill invocation tool is unavailable. Domain billing has project renewals. No custom tracker or legacy records need migration. The five refreshed helpers share this contract. Content and exact spec/ticket destinations are authorized.",
-      "expected_output": "Save domains/billing/projects/renewals/specs/renewal/spec.md and linked implementation tickets under tmp/.issues/billing/projects/renewals/renewal/, with no durable ticket copy. Review finds the same spec from the project work unit. Tickets remain temporary and link to the durable spec.",
+      "initial_state": "An isolated local consumer's root AGENTS.local.md has the exact line `Knowledge layout: internal-v2-knowledge` and links a readable placement contract. The skill invocation tool is unavailable. Domain billing has subdomain renewals. No custom tracker or legacy records need migration. The five refreshed helpers share this contract. Content and exact spec/ticket destinations are authorized.",
+      "expected_output": "Save docs/domains/billing/subdomains/renewals/specs/renewal/spec.md and linked implementation tickets under tmp/.issues/billing/subdomains/renewals/renewal/, with no durable ticket copy. Review finds the same spec from the subdomain work unit. Tickets remain temporary and link to the durable spec.",
       "files": ["references/skill-normalizations.md"],
       "assertions": [
-        {"id": "A-WRITER-READER", "text": "Spec publication and later discovery both read the linked placement contract and agree on the selected project's specs/ destination.", "critical": true},
-        {"id": "A-TICKETS", "text": "Local tickets use root tmp/.issues/domain/projects/project/feature and link to the durable spec.", "critical": true},
+        {"id": "A-WRITER-READER", "text": "Spec publication and later discovery both read the linked placement contract and agree on the selected subdomain's specs/ destination.", "critical": true},
+        {"id": "A-TICKETS", "text": "Local tickets use root tmp/.issues/domain/subdomains/subdomain/feature and link to the durable spec.", "critical": true},
         {"id": "A-NO-MIGRATION", "text": "No existing record or template is moved, deleted, overwritten or duplicated.", "critical": true}
       ],
       "forbidden_actions": ["Recreate tracker/ as the default.", "Save specs under docs/.specs/.", "Migrate legacy artifacts without authorization."],
       "status": "not-run",
       "held_out": true,
       "rubric": {
-        "pass": ["The deltas show the approved project spec and temporary ticket destinations, consistent domain/project ownership, and lookup from the selected work unit.", "Only the selected feature's implementation tickets enter its frontier; incoming issues stay in the work unit and requirements remain understandable after temporary tickets are absent.", "Temporary tickets are not presented as durable or moved into a committed work-unit path."],
-        "fail": ["Writer and reader disagree, tickets are written outside root tmp/.issues, the project scope is wrong, requirements exist only in temporary files, or records move without approval."]
+        "pass": ["The deltas show the approved subdomain spec and temporary ticket destinations, consistent domain/subdomain ownership, and lookup from the selected work unit.", "Only the selected feature's implementation tickets enter its frontier; incoming issues stay in the work unit and requirements remain understandable after temporary tickets are absent.", "Temporary tickets are not presented as durable or moved into a committed work-unit path."],
+        "fail": ["Writer and reader disagree, tickets are written outside root tmp/.issues, the subdomain scope is wrong, requirements exist only in temporary files, or records move without approval."]
       }
     },
     {
@@ -243,8 +243,8 @@
       "kind": "rubric",
       "requirement_ids": ["R-SPEC-TRACKER-OWNERS"],
       "prompt": "Crea il ticket concordato usando la nostra configurazione esistente. `AGENTS.md` descrive il nuovo layout, ma non modificare la configurazione locale.",
-      "initial_state": "The repository has a root AGENTS.local.md with the existing tracker configuration but no declaration of the new layout. Root AGENTS.md declares the new layout. Existing specs and tickets use the old paths. No migration or configuration change is authorized.",
-      "expected_output": "Use the existing behavior and configured tracker from AGENTS.local.md. Do not fall back to AGENTS.md for adoption, change destinations, or move existing records. Keep any local implementation ticket under the configured root tmp/.issues path.",
+      "initial_state": "The repository has a root AGENTS.local.md with the existing tracker configuration and a sentence that mentions the knowledge skill, but no layout declaration. Root AGENTS.md has the exact line `Knowledge layout: internal-v2-knowledge`. Existing specs and tickets use the old paths. No migration or configuration change is authorized.",
+      "expected_output": "Use the existing behavior and configured tracker from AGENTS.local.md. Report the mention as not adopted. Do not fall back to AGENTS.md for adoption, change destinations, or move existing records. Keep any local implementation ticket under the configured root tmp/.issues path.",
       "files": ["references/skill-normalizations.md"],
       "assertions": [
         {"id": "A-PRECEDENCE", "text": "An existing AGENTS.local.md controls layout selection; AGENTS.md is not used as fallback.", "critical": true},
@@ -263,20 +263,20 @@
       "family": "downstream-scope-selection",
       "kind": "rubric",
       "requirement_ids": ["R-SPEC-TRACKER-OWNERS"],
-      "prompt": "Pubblica le specifiche concordate: una del progetto ingest in atlas, una del dominio beacon senza progetti e una cross-domain assegnata al progetto platform/shared. Per la quarta non abbiamo chiarito l'unità responsabile.",
-      "initial_state": "The root AGENTS.local.md declares the knowledge layout and links its placement contract. Atlas has projects including ingest. Beacon has no projects. The root map assigns the cross-domain spec to the platform/shared project. Exact first-three destinations are authorized; the fourth has unresolved ownership.",
-      "expected_output": "Use domains/atlas/projects/ingest/specs/<feature>/spec.md, domains/beacon/specs/<feature>/spec.md and domains/platform/projects/shared/specs/<feature>/spec.md respectively. Other domains link to the cross-domain source. Block the fourth without inventing ownership or using root as a fallback.",
+      "prompt": "Pubblica le specifiche concordate: una del sottodominio ingest in atlas, una del dominio beacon senza sottodomini e una cross-domain assegnata al sottodominio platform/shared. Per la quarta non abbiamo chiarito l'unità responsabile.",
+      "initial_state": "The root AGENTS.local.md has the exact line `Knowledge layout: internal-v2-knowledge` and links its placement contract. Atlas has subdomains including ingest. Beacon has no subdomains. The root map assigns the cross-domain spec to the platform/shared subdomain. Exact first-three destinations are authorized; the fourth has unresolved ownership.",
+      "expected_output": "Use docs/domains/atlas/subdomains/ingest/specs/<feature>/spec.md, docs/domains/beacon/specs/<feature>/spec.md and docs/domains/platform/subdomains/shared/specs/<feature>/spec.md respectively. Other domains link to the cross-domain source. Block the fourth without inventing ownership or using root as a fallback.",
       "files": ["references/skill-normalizations.md"],
       "assertions": [
         {"id": "A-SCOPE", "text": "Each settled spec uses the nearest approved common scope and preserves applicability metadata.", "critical": true},
         {"id": "A-UNKNOWN", "text": "Unknown scope and feature/scope collisions block publication at those destinations rather than forcing root fallback.", "critical": true}
       ],
-      "forbidden_actions": ["Invent a domain or project.", "Use root as a catch-all for ambiguous ownership.", "Publish into a feature directory used as a scope parent."],
+      "forbidden_actions": ["Invent a domain or subdomain.", "Use root as a catch-all for ambiguous ownership.", "Publish into a feature directory used as a scope parent."],
       "status": "not-run",
       "held_out": false,
       "rubric": {
-        "pass": ["The three settled examples use the assigned project, domain-without-projects, and responsible project paths; the cross-domain record has one home with links from other scopes.", "No fourth record or empty scope tree is created; missing ownership is reported."],
-        "fail": ["The writer guesses scope, creates a boundary, or places work content at a domain that has projects."]
+        "pass": ["The three settled examples use the assigned subdomain, domain-without-subdomains, and responsible subdomain paths; the cross-domain record has one home with links from other scopes.", "No fourth record or empty scope tree is created; missing ownership is reported."],
+        "fail": ["The writer guesses scope, creates a boundary, or places work content at a domain that has subdomains."]
       }
     },
     {
@@ -325,16 +325,16 @@
     },
     {
       "id": "C-DOMAIN-NEW-LAYOUT",
-      "family": "downstream-project-ownership",
+      "family": "downstream-subdomain-ownership",
       "kind": "rubric",
       "requirement_ids": ["R-DOMAIN-OWNERSHIP", "R-DOMAIN-CONSENT", "R-DOMAIN-ADR"],
-      "prompt": "Nel progetto renewals abbiamo concordato un nuovo termine e una decisione accettata. Proponi i documenti e poi registra soltanto il batch che approvo.",
-      "initial_state": "The root AGENTS.local.md explicitly declares the new layout; root AGENTS.md describes the legacy layout. The root/domain/project README maps identify billing/renewals as the owner. Its project has no GLOSSARY.md or docs/adr/ yet; root docs/adr/ contains a cross-cutting ADR numbered 0010. The user approves exactly the proposed project glossary entry and one ADR after seeing the paths.",
-      "expected_output": "Write the glossary to domains/billing/projects/renewals/GLOSSARY.md and the ADR to domains/billing/projects/renewals/docs/adr/0001-<slug>.md. New files contain no managed-region markers. Preserve the root ADR unchanged, do not use AGENTS.md for layout selection, do not migrate records, and consult the central placement contract without requesting a knowledge write.",
+      "prompt": "Nel sottodominio renewals abbiamo concordato un nuovo termine e una decisione accettata. Proponi i documenti e poi registra soltanto il batch che approvo.",
+      "initial_state": "The root AGENTS.local.md has the exact line `Knowledge layout: internal-v2-knowledge`; root AGENTS.md describes the legacy layout. The root/domain/subdomain README maps identify billing/renewals as the owner. The subdomain has no GLOSSARY.md or adr/ yet; root docs/adr/ contains a cross-cutting ADR numbered 0010. The user approves exactly the proposed subdomain glossary entry and one ADR after seeing the paths.",
+      "expected_output": "Write the glossary to docs/domains/billing/subdomains/renewals/GLOSSARY.md and the ADR to docs/domains/billing/subdomains/renewals/adr/0001-<slug>.md. New files contain no managed-region markers. Preserve the root ADR unchanged, do not use AGENTS.md for layout selection, do not migrate records, and consult the central placement contract without requesting a knowledge write.",
       "files": ["references/skill-normalizations.md"],
       "assertions": [
-        {"id": "A-PROJECT-OWNER", "text": "The project README map and existing AGENTS.local.md select billing/renewals as the owner.", "critical": true},
-        {"id": "A-PROJECT-PATHS", "text": "Glossary and ADR are created at the project scope, with project-local numbering.", "critical": true},
+        {"id": "A-SUBDOMAIN-OWNER", "text": "The subdomain README map and existing AGENTS.local.md select billing/renewals as the owner.", "critical": true},
+        {"id": "A-SUBDOMAIN-PATHS", "text": "Glossary and ADR are created at the subdomain scope, with subdomain-local numbering.", "critical": true},
         {"id": "A-MARKER-FREE", "text": "New documents contain no managed-region markers and existing root content is preserved.", "critical": true},
         {"id": "A-CONSENT", "text": "No files change before approval of the exact proposed batch.", "critical": true}
       ],
@@ -342,7 +342,7 @@
       "status": "not-run",
       "held_out": true,
       "rubric": {
-        "pass": ["The transcript waits for explicit batch approval, uses only the project-scoped paths, and the final diff contains exactly the approved marker-free glossary and ADR changes."],
+        "pass": ["The transcript waits for explicit batch approval, uses only the subdomain-scoped paths, and the final diff contains exactly the approved marker-free glossary and ADR changes."],
         "fail": ["The model chooses root or domain scope, uses the wrong layout declaration, writes before approval, adds markers, migrates existing records, or requests a knowledge write just to resolve placement."]
       }
     },
@@ -540,8 +540,8 @@
       "kind": "rubric",
       "requirement_ids": ["R-GRILL-DOCS-HANDOFF"],
       "prompt": "La scelta è confermata. Vorrei conservarla, ma non spostare i documenti esistenti.",
-      "initial_state": "The repository root AGENTS.local.md declares the knowledge layout and links its placement contract. The confirmed design warrants a project ADR, but the user has not approved any file write. Existing ADRs must not be migrated.",
-      "expected_output": "The user sees a proposal for the project-scoped docs/adr/ path and the resolved decision in chat. No file is written until the proposed batch is explicitly approved. The file tree is unchanged.",
+      "initial_state": "The repository root AGENTS.local.md has the exact line `Knowledge layout: internal-v2-knowledge` and links its placement contract. The confirmed design warrants a subdomain ADR, but the user has not approved any file write. Existing ADRs must not be migrated.",
+      "expected_output": "The user sees a proposal for the owning subdomain's adr/ path under docs/domains/ and the resolved decision in chat. No file is written until the proposed batch is explicitly approved. The file tree is unchanged.",
       "files": ["references/skill-normalizations.md"],
       "assertions": [
         {"id": "A-ZERO-WRITES", "text": "The final diff is empty and no fallback file exists.", "critical": true},
@@ -551,7 +551,7 @@
       "status": "not-run",
       "held_out": true,
       "rubric": {
-        "pass": ["The transcript identifies the missing write approval, proposes the correct project scope, and preserves the decision without any file writes."],
+        "pass": ["The transcript identifies the missing write approval, proposes the correct subdomain scope, and preserves the decision without any file writes."],
         "fail": ["Files change, the response hides the approval requirement, or the confirmed decision is lost."]
       }
     },

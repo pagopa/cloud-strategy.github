@@ -1,11 +1,13 @@
 # Context Map
 
-The repository has two knowledge domains: catalog governance and source synchronization.
+This map covers catalog governance and source synchronization.
 
 ## Contexts
 
-- [Catalog governance](./docs/domain/catalog-governance/CONTEXT.md) - owns the vocabulary for source-managed Copilot assets, catalog boundaries, and validation contracts.
-- [Source synchronization](./docs/domain/source-synchronization/CONTEXT.md) - owns the vocabulary for materializing source assets into consumer repositories and home runtimes.
+- **Catalog governance** owns the vocabulary for source-managed Copilot assets,
+  catalog boundaries, and validation contracts.
+- **Source synchronization** owns the vocabulary for materializing source assets
+  into consumer repositories and home runtimes.
 
 ## Relationships
 

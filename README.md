@@ -6,11 +6,13 @@ Source repository for reusable GitHub Copilot governance and customization asset
 - Use [.github/README.md](.github/README.md) for catalog orientation.
 - Use [.github/INVENTORY.md](.github/INVENTORY.md) for the exact live catalog.
 
+## Knowledge vault
+
+Use the [knowledge map](docs/README.md) to find repository knowledge by domain.
+
 ## Validation
 
 Run `make docs-lint` to validate repository Markdown. Run
 `make github-catalog-validation` to validate the GitHub catalog.
-
-No diagram is provided because this entry point routes readers to policy and
-catalog documentation; current component and flow relationships belong in
-[docs/architecture.md](docs/architecture.md).
+Run `python3 docs/.knowledge/knowledge.py check --root .` with Python 3.13 or
+newer to check the knowledge layout and its links.

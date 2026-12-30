@@ -1,33 +1,22 @@
-# Strategic and Tactical Knowledge Index
+---
+status: idle
+---
 
-This index maps each evidenced knowledge type to its current owner. Read the
-linked document for detail; this index does not override `AGENTS.md`, policy,
-skills, validators, or other authoritative owners.
+# Knowledge Map
 
-## Knowledge types
+Use this map to find repository knowledge by subject.
 
-| Type | Owner | Load when |
-| --- | --- | --- |
-| Purpose (`PUR`) | [Repository context](repository-context.md) | Reviewing the repository's role, scope, stakeholders, or goals. |
-| Principles (`PRI-nn`) | Not evidenced — no distinct cross-cycle Principles owner exists. | A stable repository principle needs to be applied. |
-| Direction (`DIR-nn`, `RSK-nn`) | Not evidenced — no time-boxed direction owner or review horizon exists. | Reviewing strategic priorities or risks. |
-| Language | [Catalog Governance context](domain/catalog-governance/CONTEXT.md); [Source Synchronization context](domain/source-synchronization/CONTEXT.md) | Interpreting catalog, synchronization, and ownership terms. |
-| Strategic decisions (`ADR-nnnn`) | [ADR index](adr/README.md), especially [ADR-0002](adr/0002-knowledge-domain-layout.md) | Changing the repository's durable knowledge-domain layout. |
-| Tactical decisions (`ADR-nnnn`) | [ADR index](adr/README.md), especially [ADR-0001](adr/0001-terraform-skill-routing-boundaries.md) | Changing Terraform skill routing or its implementation boundary. |
-| Rules | [Catalog Governance rules](domain/catalog-governance/RULES.md); [Source Synchronization rules](domain/source-synchronization/RULES.md) | Changing catalog ownership, validation, or source-to-target preservation. |
-| Standards (`STD-<area>-nn`) | Not evidenced — `tech.md` describes observed tooling but is not a shared standards owner. | Applying a repository-wide convention or naming grammar. |
-| Structure | [Repository structure](structure.md); [Architecture](architecture.md) | Finding repository areas, boundaries, components, or flows. |
+Use the [standalone knowledge guide](knowledge-guide.md) and
+[shared templates](knowledge-templates.md) to work without the skill.
 
-## Alignment contract
+## Repository Knowledge
 
-Operational work cites the knowledge IDs it realizes. Treat operational
-artifacts as evidence only. Keep reverse registries of operational work out
-of `docs/`. See the [archived alignment contract](../.github/retired/internal-knowledge/references/alignment.md)
-for IDs, `Serves:`, precedence, and audit outcomes.
+- [Current work](NOW.md)
+- [Glossary](GLOSSARY.md)
+- [Architecture](architecture.md)
 
-## Other references
+## Domains
 
-- [Technology and validation reference](tech.md) describes the observed stack
-  and maintainer checks.
-- [Source synchronization guide](guides/source-sync.md) describes an
-  operational workflow; its detailed contracts remain with the owning skills.
+- [Breaking](domains/breaking/README.md) covers incompatible changes, consumer
+  impact, and migration guidance.
+- [Default](domains/default/README.md) holds work whose domain is unclear.

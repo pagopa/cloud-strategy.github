@@ -8,6 +8,49 @@ Use this format for new updates:
 - One bullet per meaningful change.
 - Include file/path scope when useful.
 
+## 2026-12-30
+
+- Rewrote `internal-v2-knowledge`. A repository adopts the layout only with the
+  exact line `Knowledge layout: internal-v2-knowledge` in root `AGENTS.local.md`,
+  or in root `AGENTS.md` when that file does not exist. Documents live under
+  `docs/`, with domains in `docs/domains/`. Repositories on the previous layout
+  report `not-adopted` until they migrate.
+- Replaced `resolve_placement.py`, `verify_vault.py`, and
+  `graphify_preflight.py` with one command, `scripts/knowledge.py`: `place`,
+  `find`, `check`, `inventory`, `graph-files`, `move`, `delete`, and `install`.
+  Output is JSON, and writes need an approved plan digest.
+- Aligned the six Matt Pocock skills that resolve artifact placement through
+  `local-agent-sync-external-resources`: exact adoption line, trackers limited
+  to the artifacts they govern, and a read contract for adopted layouts in
+  `mattpocock-setup-matt-pocock-skills/domain.md`.
+- Clarified ADR status in `internal-v2-knowledge`: new records declare one, and a
+  partly replaced decision stays `accepted`. `knowledge` now reads
+  `superseded by ADR-<NNNN>` as superseded, so `delete` no longer needs
+  `--include-protected` for that record.
+- Fixed three edge cases in `internal-v2-knowledge`: `inventory` refuses to run
+  during an interrupted operation, equivalent destination spellings match, and a
+  status that spans lines keeps its protection.
+- Renamed the second level of `internal-v2-knowledge` from `projects/` to
+  `subdomains/`, a stable part of a domain. Work that ends goes in
+  `specs/<feature>/`. `knowledge place` takes `--subdomain` instead of
+  `--project`, and `check` reports `docs/domains/<domain>/projects/` as the error
+  `legacy-projects`.
+- `internal-v2-knowledge` now defines each concept with the reason it exists and
+  gives an ordered test to choose a scope. Scope status is `active`, `idle` or
+  `retired`. `references/records.md` is split into `documents.md` and
+  `move-and-delete.md`.
+- Fixed four defects in `internal-v2-knowledge`. `knowledge place` reports a
+  domain or subdomain that does not exist as `unknown-scope` with exit 1; only
+  `docs/domains/default/` needs no prior folder. A document about several domains
+  goes in `docs/` only when the user or a document says that no single domain is
+  responsible for it; otherwise the agent asks before drafting.
+  Setup proposes a `.graphifyignore` for every domain. A request for wider
+  removal asks for approval of the whole-trash purge.
+- Fixed `internal-skill-tester`: task files whose names match, ignoring case, no longer
+  overwrite each other. Such cases keep their folders under `inputs/`.
+- Grading sheets from `internal-skill-tester` now state when an answer left files
+  unchanged, and show a renamed file as renamed instead of deleted.
+
 ## 2026-12-23
 
 - Reworked `internal-review-code` for frontier and economy models and changed

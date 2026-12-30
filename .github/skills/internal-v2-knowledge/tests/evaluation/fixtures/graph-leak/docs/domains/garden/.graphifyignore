@@ -1,0 +1,4 @@
+generated/
+graphify-out/
+*.csv
+*.xlsx

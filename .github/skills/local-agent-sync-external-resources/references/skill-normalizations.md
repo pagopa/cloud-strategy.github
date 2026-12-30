@@ -199,8 +199,11 @@ declared source.
   normalizing only Map, Child ticket and Frontier paths to `tmp/.wayfinder/`.
   The three owned sections state the current layout-selection and tracker
   contract.
-- Resolve explicit paths and tracker configuration first. Select layout
-  adoption from root `AGENTS.local.md` if present, otherwise root `AGENTS.md`.
+- Resolve explicit paths and tracker configuration first, only for the
+  artifacts they govern. Select layout adoption from root `AGENTS.local.md` if
+  present, otherwise root `AGENTS.md`. Only the exact line
+  `Knowledge layout: internal-v2-knowledge` declares adoption. A mention without
+  that line means not adopted.
   For an adopted layout, use the repository's placement reference or
   `internal-v2-knowledge`'s **Artifact placement** section. Do not copy its
   scoped paths into the generated Matt Pocock helpers.
@@ -234,7 +237,7 @@ declared source.
 
 ## Matt Pocock Domain Knowledge Compatibility
 
-- Target only `mattpocock-skills` and the three files below. Preserve invocation
+- Target only `mattpocock-skills` and the four files below. Preserve invocation
   policy, the source pin, neighboring bundles, and other bundle resources.
 - In `mattpocock-grill-with-docs/SKILL.md`, preserve normalized frontmatter and
   replace the upstream dispatch body with the local workflow: use `/grill-me`
@@ -248,14 +251,21 @@ declared source.
   glossary and the central `docs/adr/` example. Match paths and tree delimiters,
   not explanatory prose or line numbers. Append or replace the
   `local-sync:domain-knowledge` note at the end.
-- Both domain notes share the artifact placement rule with the tracker notes.
+- In `mattpocock-domain-modeling/ADR-FORMAT.md`, append or replace the trailing
+  ADR note with the same placement rule and the local format precedence.
+- In `mattpocock-setup-matt-pocock-skills/domain.md`, append or replace one
+  trailing `local-sync:domain-reader` section. It applies only to an adopted
+  layout: explicit read paths come first, then the maps from `docs/README.md`
+  and the **Artifact placement** contract. Keep the upstream read paths
+  unchanged for repositories without adoption.
+- Both domain-modeling notes share the artifact placement rule with the tracker notes.
   Without a declared knowledge layout, keep existing glossary map links or
   glossary homes and use root `GLOSSARY.md` and `docs/adr/` as defaults.
   Preserve existing decision bodies and numbers and use the numbering sequence
   in the resolved directory. New documents have no managed-region markers.
   Require approval for the proposed batch and preserve existing content,
   customizations and incomplete placeholders.
-- Run `tests/scripts/test_candidate.py -k 'restores_grill_with_docs_workflow or self_contained_interview or restores_domain_knowledge_contracts'`
+- Run `tests/scripts/test_candidate.py -k 'restores_grill_with_docs_workflow or self_contained_interview or restores_domain_knowledge_contracts or domain_reader'`
   for fresh upstream restoration, stale-note replacement, publication parity,
   preserved neighboring content and invocation policy, and repeat-run
   stability. Then run the full native sync suite. These tests establish

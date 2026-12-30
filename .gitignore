@@ -16,13 +16,14 @@ env/
 .DS_Store
 ._*
 
-# Graphify official upstream output and temporary root artifacts
-/graphify-out/
+# Graphify output and temporary root artifacts
+graphify-out/
 /.graphify_*
+/docs/.obsidian/*
+!/docs/.obsidian/app.json
 .codex/hooks.json
 .opencode/*
 !.opencode/agents/
-.github/scripts/graphify-out/*
 tmp/
 tmp/superpowers/specs/
 .superpowers
