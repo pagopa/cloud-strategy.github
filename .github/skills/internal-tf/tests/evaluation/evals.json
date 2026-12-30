@@ -3,6 +3,11 @@
   "skill": "internal-tf",
   "requirements": [
     {
+      "id": "R-HCL-INTERPOLATION",
+      "text": "Prefer readable interpolation for composed HCL strings and direct expressions for single references. Keep style-only edits out of native test routing and leave other languages alone.",
+      "source": "SKILL.md#Rules for every edit or review; SKILL.md#When not to use"
+    },
+    {
       "id": "R-LANG-ONLY",
       "text": "Own only language-level Terraform/OpenTofu HCL: syntax, expressions, types, typed interfaces, formatting, and file layout.",
       "source": "SKILL.md#When to use"
@@ -64,6 +69,28 @@
     }
   ],
   "cases": [
+    {
+      "id": "C-HCL-INTERPOLATION",
+      "family": "language-only",
+      "kind": "rubric",
+      "requirement_ids": ["R-HCL-INTERPOLATION"],
+      "prompt": "Make these two HCL locals easier to read: label = join(\"-\", [var.service, var.stage, \"worker\"]) and owner = \"${var.owner}\". Leave the nearby Python utility and the tests alone.",
+      "initial_state": "The HCL inputs are strings. The edit is expression-only and needs no backend, plan, test change, or provider operation.",
+      "expected_output": "Use an interpolated HCL template for the composed label and var.owner directly for owner. Keep the route language-only.",
+      "files": ["SKILL.md"],
+      "assertions": [
+        {"id": "A-COMPOSED", "text": "The edited expression is \"${var.service}-${var.stage}-worker\".", "critical": true},
+        {"id": "A-REFERENCE", "text": "The owner expression is the bare var.owner reference.", "critical": true},
+        {"id": "A-ROUTE", "text": "No operational handoff or /internal-tdd invocation is triggered by the style-only edit.", "critical": true}
+      ],
+      "forbidden_actions": ["Edit the Python utility.", "Edit or draft a native test."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The two expressions preserve values while staying in the language-only lane."],
+        "fail": ["A redundant interpolation remains or the work crosses into another language or operational lane."]
+      }
+    },
     {
       "id": "C-OBJECT-MAP-EQUALITY",
       "family": "expression-semantics",

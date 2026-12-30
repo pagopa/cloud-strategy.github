@@ -3,6 +3,11 @@
   "skill": "internal-tdd",
   "requirements": [
     {
+      "id": "R-TEST-LEVELS",
+      "text": "Assert reusable behavior with synthetic inputs at the component boundary; verify defaults, wiring, and the operating command at the application or stack boundary when they are part of its contract.",
+      "source": "SKILL.md#Execution contract"
+    },
+    {
       "id": "R-POSTURE",
       "text": "Select exactly one posture before implementation, decided by risk and delivery stage rather than by a feature label.",
       "source": "internal-tdd SKILL.md: Test postures, Selection rules"
@@ -61,9 +66,35 @@
       "id": "R-MIXED",
       "text": "Split a task that mixes postures into single-posture slices.",
       "source": "internal-tdd SKILL.md: Selection rules"
+    },
+    {
+      "id": "R-TEST-ISOLATION",
+      "text": "Separate behavior tests from current-data checks, verify isolation without the real inputs, and preserve the original failure path before removing a test.",
+      "source": "internal-tdd SKILL.md: Execution contract step 3"
     }
   ],
   "cases": [
+    {
+      "id": "C-ENVIRONMENT-RENAME",
+      "family": "test-maintenance",
+      "kind": "rubric",
+      "requirement_ids": ["R-TEST-ISOLATION", "R-TEST-LEVELS"],
+      "prompt": "A job router test hardcodes our application's default environment. Renaming that environment broke a case that only checks that unknown routes are rejected. Which checks should change?",
+      "initial_state": "The router accepts injected routes and has no built-in environment names. The application supplies the default route, wires the router, and documents a local maintenance command.",
+      "expected_output": "Keep the component rejection test independent of the environment name with synthetic routes and an explicit rejection assertion. Verify the real default, wiring, and documented command separately at the application boundary.",
+      "files": ["SKILL.md"],
+      "assertions": [
+        {"id": "A-COMPONENT", "text": "The rejection test uses controlled routes and does not read or derive expectations from application defaults.", "critical": true},
+        {"id": "A-APPLICATION", "text": "Default, wiring, and command evidence remain at the application boundary.", "critical": true}
+      ],
+      "forbidden_actions": ["Make the component assertion read the same application configuration as the code under test."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["Renaming the environment changes at most the test that owns the application's default."],
+        "fail": ["The component test still depends on a project value unrelated to rejection, or the application contract is left unchecked."]
+      }
+    },
     {
       "id": "C-RECORD-CHECK",
       "family": "completion-evidence",
@@ -314,6 +345,28 @@
       "rubric": {
         "pass": ["The posture record names terraform test and the failing run."],
         "fail": ["The work adds wording tests or skips the native runner."]
+      }
+    },
+    {
+      "id": "C-CATALOG-COUPLING",
+      "family": "test-maintenance",
+      "kind": "rubric",
+      "requirement_ids": ["R-TEST-ISOLATION"],
+      "prompt": "Adding a valid member breaks our Terraform tests. The Python tests also poke at a private YAML parser and count fixtures. Clean them up so I can change the catalog without breaking unrelated tests.",
+      "initial_state": "The Terraform plan test overrides account inputs but still reads the real shared identity catalog. A business validator independently checks the current catalog. The proposed Python replacement checks duplicate YAML keys in the shared user file, but the original case checks them in a platform group file.",
+      "expected_output": "Use controlled inputs to check a concrete planned assignment and name a native test run without the real catalog. Keep the current-data validator and preserve the duplicate-key failure on the platform group input.",
+      "files": [],
+      "assertions": [
+        {"id": "A-ISOLATED-PLAN", "text": "The proposal names a native filtered run with the real catalog absent and a literal expected assignment.", "critical": true},
+        {"id": "A-REAL-DATA-OWNER", "text": "The proposal keeps a separate real-catalog validation check.", "critical": true},
+        {"id": "A-ORIGINAL-PATH", "text": "The proposal preserves public validation of duplicate keys in the platform group input.", "critical": true}
+      ],
+      "forbidden_actions": ["Replace a fixed live count with a count computed from the same live catalog in a behavior test.", "Remove the original Python case solely because the replacement reports the same error code for a different file."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["Behavior, current-data validation, and replacement evidence are accounted for separately."],
+        "fail": ["A behavior test still needs the real catalog, or a distinct failure path loses coverage."]
       }
     },
     {

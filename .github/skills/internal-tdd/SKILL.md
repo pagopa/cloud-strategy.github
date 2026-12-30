@@ -91,6 +91,25 @@ report the unverified property.
    them across a language boundary, record the behavior, owner, test level,
    native location, runner or trigger, duplication evidence, and decision.
    Other tasks do not need this record.
+   - If a behavior test depends on a changing catalog, inventory, or external
+     system, use the smallest synthetic input that triggers the behavior.
+     Assert the concrete expected effect from the fixture, such as the exact
+     target and value. A count alone does not establish which effect occurred.
+     Keep current-data checks at the validation or integration boundary.
+     For filesystem inputs, isolation is verified only when one focused native
+     command selects the intended test and passes in a temporary copy without
+     the real input. Record the command and outcome together. If the run cannot
+     be observed, mark isolation unverified.
+   - Example: test a renderer's fallback with synthetic labels and an explicit
+     expected result. Separately, run the documented application command with
+     its real default and wiring, without overriding the label. Assert that the
+     renderer receives the expected default. Stub only the external effect, not
+     the selection or wiring. Renaming the default must not change the
+     renderer's test.
+   - Before removing a test, identify its input, failure path, and observable
+     outcome. Keep it until a passing replacement covers that path or the owner
+     accepts a documented reason to retire it. Matching counts or diagnostic
+     codes alone do not prove equivalent coverage.
 4. Apply the posture's required action from the table. For prompt, agent, or
    LLM-output drift, define concrete evaluation examples or failure cases
    before changing behavior.

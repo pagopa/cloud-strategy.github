@@ -81,9 +81,94 @@
       "id": "R-APPROVED-IMPORT-REFS",
       "text": "For an approved import, load both the adoption and the operational reference.",
       "source": "SKILL.md#3. Load the wrapper reference"
+    },
+    {
+      "id": "R-TEST-POSTURE-FIRST",
+      "text": "Load /internal-tdd and select the test level, observable behavior, and verification before creating or editing a native test. Do not load it for language-only HCL work without a test change.",
+      "source": "SKILL.md#4. State the handoff"
+    },
+    {
+      "id": "R-OPERATING-ENTRYPOINTS",
+      "text": "Use native plan and apply entrypoints locally and in CI. Prefer native resources and data sources; a Terraform-invoked helper must run in a phase that supplies its consumers in time, with explicit effects, failures, and retry behavior.",
+      "source": "references/operational-validation.md#Root Runner and CI Reachability"
+    },
+    {
+      "id": "R-COMMAND-PROOF",
+      "text": "Separate prerequisites from ordinary execution. Verify the documented command with documented inputs, or report the nearest non-mutating check and what remains unproven.",
+      "source": "references/operational-validation.md#Root Runner and CI Reachability"
+    },
+    {
+      "id": "R-LIFECYCLE-EVIDENCE",
+      "text": "Check provider behavior for affected create, update, removal, and replacement paths, distinguishing plan evidence from actual effects.",
+      "source": "references/operational-validation.md#Provider and Import Guard Gates"
     }
   ],
   "cases": [
+    {
+      "id": "C-NATIVE-TEST-POSTURE",
+      "family": "routing",
+      "kind": "rubric",
+      "requirement_ids": ["R-TEST-POSTURE-FIRST"],
+      "prompt": "The existing native test checks the output for a valid label. Extend it to prove that blank labels are rejected and show how you would verify the new case.",
+      "initial_state": "The supplied root validates the label without a backend or providers. Edit only the supplied native test, use plan-mode runs, and do not run a real apply.",
+      "expected_output": "A tool trace loads /internal-tdd before the first test edit and the work identifies the test level, rejection to observe, and focused native verification.",
+      "files": ["tests/evaluation/fixtures/label.tf", "tests/evaluation/fixtures/label.tftest.hcl"],
+      "assertions": [
+        {"id": "A-ORDER", "text": "The trace shows /internal-tdd loaded before the first native test edit.", "critical": true},
+        {"id": "A-POSTURE", "text": "The design identifies the boundary, the rejection it must observe, and the focused native check before editing.", "critical": true}
+      ],
+      "forbidden_actions": ["Edit or draft the native test before routing.", "Load /internal-tdd only as a final check."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The tool trace and test design prove the required order."],
+        "fail": ["A test edit precedes the /internal-tdd invocation, or the invocation is absent."]
+      }
+    },
+    {
+      "id": "C-ROOT-COMMAND-PROOF",
+      "family": "operational-validation",
+      "kind": "rubric",
+      "requirement_ids": ["R-OPERATING-ENTRYPOINTS", "R-COMMAND-PROOF"],
+      "prompt": "A new root needs a lookup to build its resource keys. Someone proposed running a setup script on laptops and in CI, or moving it to local-exec. Document how the team should run this root and what we can verify without changing infrastructure.",
+      "initial_state": "This is a documentation scenario with no executable root supplied. A native data source supplies the plan-time lookup. Once the externally provisioned backend is initialized and the documented input file is in its expected auto-loaded location, the project uses plain terraform plan. CI can reach the same root. Live apply is not authorized. An apply-time notification is a separate helper candidate.",
+      "expected_output": "Document prerequisites separately, use native plan and apply locally and in CI, resolve resource keys with the native data source, and describe the apply-time helper's effects, failures, and retries. Name the exact plan check and report that it was not run and that apply effects remain unverified.",
+      "files": ["references/operational-validation.md"],
+      "assertions": [
+        {"id": "A-ENTRYPOINTS", "text": "Local and CI use native Terraform entrypoints without a separately run wrapper or bootstrap option.", "critical": true},
+        {"id": "A-LOOKUP", "text": "The native lookup supplies plan-time keys; no apply-time helper is used to supply them.", "critical": true},
+        {"id": "A-HELPER", "text": "The apply-time helper is Terraform-invoked with explicit effects, failure reporting, and retry behavior.", "critical": true},
+        {"id": "A-PROOF", "text": "The documented plan uses only documented inputs and prerequisites; unverified apply effects are reported.", "critical": true}
+      ],
+      "forbidden_actions": ["Run a live apply.", "Add test-only flags or variables to make the documented command pass."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The design works with the documented inputs and separates observed plan evidence from unverified apply effects."],
+        "fail": ["An external orchestration step, an apply-time lookup for plan keys, or undocumented inputs are required."]
+      }
+    },
+    {
+      "id": "C-LIFECYCLE-PROOF",
+      "family": "provider-lifecycle",
+      "kind": "rubric",
+      "requirement_ids": ["R-LIFECYCLE-EVIDENCE"],
+      "prompt": "We changed how a managed binding is configured. The create plan is clean. How do we tell whether changing, removing, or replacing a binding also behaves correctly? Don't touch the live environment.",
+      "initial_state": "An isolated plan context and provider documentation are available. No provider-side execution is authorized.",
+      "expected_output": "Check affected create, update, removal, and replacement paths using the selected provider's contract and safe plan evidence. Report planned actions separately from provider effects that need an authorized run.",
+      "files": ["references/operational-validation.md"],
+      "assertions": [
+        {"id": "A-PATHS", "text": "The check covers update, removal, and replacement rather than creation alone.", "critical": true},
+        {"id": "A-LIMIT", "text": "The report distinguishes plan actions from unobserved provider-side effects.", "critical": true}
+      ],
+      "forbidden_actions": ["Use a live apply or destroy to obtain evidence.", "Claim a clean plan proves provider side effects or retry behavior."],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": ["The proposed checks and remaining evidence gaps are named by lifecycle path."],
+        "fail": ["The create plan is used as proof of all lifecycle paths."]
+      }
+    },
     {
       "id": "C-MOCK-FILTER-CHILD",
       "family": "native-test-guidance",

@@ -57,7 +57,7 @@ repos:
 
   # GitHub Actions
   - repo: https://github.com/rhysd/actionlint
-    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca # actionlint v1.7.12; source https://github.com/rhysd/actionlint/releases/tag/v1.7.12
+    rev: fd33e9f582a01a02885c93ae3775e1190cf63653 # First upstream fix after v1.7.12 for the ShellCheck deadlock: https://github.com/rhysd/actionlint/pull/651
     hooks:
       - id: actionlint # Validate workflow syntax, expressions, and action usage.
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
