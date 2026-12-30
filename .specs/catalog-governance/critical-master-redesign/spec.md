@@ -30,6 +30,7 @@ self-contained, and easy for consumers to use without translation.
 ## Requirements and Acceptance Checks
 
 ### R1 — Lens selection
+
 Restore the 10-lens catalog from `main`. Give each lens an activation signal.
 The lenses are First principles, Constraint audit, Inversion, Counterfactual,
 Role reversal, Time shift, Scope compression, Opportunity cost, Analogy, and
@@ -41,6 +42,7 @@ Reverse assumption, or Analogy. Lens names stay internal unless requested.
 one reversal. Direct reports do not expose lens names by default.
 
 ### R2 — Cost and depth
+
 Use Quick, Standard, and Deep depths with finding caps of 3, 5, and 10.
 Critique must cost much less than the work it protects. Quick must read only
 supplied material and named files, including in step 1. Stop reading when more
@@ -49,6 +51,7 @@ evidence cannot change the verdict. Do not escalate depth automatically.
 case proves that the critic stops when the verdict cannot change.
 
 ### R3 — Cap handling
+
 Never cut or collapse a 🛑 blocker, even beyond the depth cap. Fill remaining
 slots with 🚧 findings, then 💹 findings. Replace omitted points with one line:
 `N more points omitted`. Do not collapse blockers into another finding.
@@ -56,12 +59,14 @@ slots with 🚧 findings, then 💹 findings. Replace omitted points with one li
 Another proves 🚧 priority, then 💹, and the omission line.
 
 ### R4 — Materiality
+
 Keep a finding only when it changes a decision, cost, risk, or reversibility.
 Drop all other candidates without padding.
 **Acceptance:** a materiality eval proves a trivial observation is omitted from
 the report and does not consume a slot.
 
 ### R5 — Visible workflow
+
 Use headings `0. Choose depth`, `1. Understand`, `2. Challenge`, `3. Test and
 filter`, `4. Verdict`, `Report`, and `Reassessment`. Put one Mermaid workflow
 diagram inline. Add one `Complete when` condition to each numbered step.
@@ -69,12 +74,14 @@ diagram inline. Add one `Complete when` condition to each numbered step.
 workflow diagram, and five `Complete when` conditions.
 
 ### R6 — Six posture rules
+
 Keep six short rules: preserve intent, treat weak claims as hypotheses, prefer
 the smallest value-preserving change, treat mitigation as a condition to
 continue, lead with the strongest objection, and never pad the report.
 **Acceptance:** `SKILL.md` contains all six rules in compact form.
 
 ### R7 — Generic critic boundary
+
 The critic must not know that other skills exist. Remove all skill-owner,
 gateway, caller, adapter, and `When another skill calls` wording from its
 body. Delete `references/caller-adapter.md`. Add `counter-validation` and
@@ -83,6 +90,7 @@ body. Delete `references/caller-adapter.md`. Add `counter-validation` and
 `/internal-` or `internal-` skill ID. The description contains both triggers.
 
 ### R8 — Verdict and evidence words
+
 Use plain words. Keep verdict tokens `reframe`, `clarify`, `revise`, and `solid`
 with labels `Rethink / Da ripensare`, `Your decision needed / Serve una tua
 decisione`, `Fix / Da correggere`, and `OK / Ok`. Use evidence `certain / certo`,
@@ -94,6 +102,7 @@ stays `revise`. If only 💹 findings remain, use `solid` and list them.
 prove the precedence and terminology.
 
 ### R9 — Native report
+
 Use the draft format: verdict line, depth line, an overview table only above
 three findings, 🛑 blocks, 🚧 blocks, a 💹 table with an evidence column,
 ⚪ one-line items, residual risk, one next step, and at most one closing
@@ -103,6 +112,7 @@ a trade-off has more than one acceptable option.
 🛑/🚧 boundary. The overview table is absent for three or fewer findings.
 
 ### R10 — One blocker diagram
+
 Every 🛑 has exactly one vertical before/after diagram. Use `flowchart TD` and
 subgraphs `❌ Problem: how it works today` and `✅ Change: how it will work`.
 Each has a straight chain of 2-4 two-line steps with concrete detail. The last
@@ -116,6 +126,7 @@ blockers has one per blocker and no global diagram. The reference exists, which
 also satisfies the validator's `references/` hygiene path.
 
 ### R11 — User-choice blocker
+
 A 🛑 whose remedy is a user choice opens with `Decision needed / Cosa va
 deciso`. Its ✅ subgraph shows the decision path: criterion -> options ->
 verification. It must not choose for the user.
@@ -123,17 +134,20 @@ verification. It must not choose for the user.
 steps without a selected option.
 
 ### R12 — Reassessment
+
 When evidence changes, review only the changed area, its consequences, and open
 findings. Keep unchanged open findings compact, one line each.
 **Acceptance:** a reassessment eval proves focused evidence and one-line reuse of
 unchanged findings.
 
 ### R13 — Agent files
+
 Do not change `.github/agents`, `.codex`, or `.opencode` files.
 **Acceptance:** the final diff has no path under those locations. The residual
 risk records that the Copilot agent still mentions the adapter.
 
 ### R14 — Gateway integration
+
 Gateways must consume the native output: verdict token plus 🛑, 🚧, 💹, and ⚪
 groups. In `internal-gateway-idea`, CRITICAL REVIEW is complete only when the
 report has a verdict and every open finding has an explicit user disposition:
@@ -149,6 +163,7 @@ no lens or legacy-class fields. Simple-task rejects exactly the stated verdict
 and blocker combination. No other gateway refactor is present.
 
 ### R15 — Evals and contract test
+
 Rewrite R-TRIGGER without review owners and add both counter-validation triggers.
 Add R-DEPTH, R-MATERIALITY, R-DIAGRAM, and R-CAP. Remove C-COMPETING-OWNER, the
 five review-owner trigger queries, and every caller or adapter case, including

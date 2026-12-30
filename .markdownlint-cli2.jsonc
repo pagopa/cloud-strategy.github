@@ -26,6 +26,8 @@
     ".github/skills/internal-markdown/fixtures/invalid/*.md",
     // Terraform docs fixtures contain intentional generated HTML anchors.
     ".github/skills/internal-tf/tests/evaluation/fixtures/README.md",
+    // Synthetic upstream excerpts used as sync evaluation inputs.
+    ".github/skills/local-agent-sync-external-resources/tests/evaluation/fixtures/upstream-*.md",
     // Ignore local OpenCode runtime artifacts.
     ".opencode/**",
     // Preserve imported support skill families verbatim by default; lint only repo-owned Markdown.

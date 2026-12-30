@@ -8,18 +8,11 @@ Source repository for reusable GitHub Copilot governance and customization asset
 
 ## Knowledge vault
 
-The repository root is the knowledge-vault map.
-
-### Domains
-
-- [AI Factory](domains/ai-factory/README.md) - active standalone work unit for
-  AI Factory knowledge.
+Use the [knowledge map](docs/README.md) to find repository knowledge by domain.
 
 ## Validation
 
 Run `make docs-lint` to validate repository Markdown. Run
 `make github-catalog-validation` to validate the GitHub catalog.
-
-No diagram is provided because this entry point routes readers to policy and
-catalog documentation; current component and flow relationships belong in
-[docs/architecture.md](docs/architecture.md).
+Run `python3 docs/.knowledge/knowledge.py check --root .` with Python 3.13 or
+newer to check the knowledge layout and its links.

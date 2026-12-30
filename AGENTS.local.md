@@ -47,22 +47,17 @@
 
 ### Triage labels
 
-Use the default canonical triage labels for local issues. See `docs/agents/triage-labels.md`.
+Use the default canonical triage labels for local issues.
 
 ### Knowledge vault
 
-Use the [root map](README.md) to select a domain, then read that domain's
-`README.md` and active `NOW.md`.
+Knowledge layout: internal-v2-knowledge
 
-Keep root-wide knowledge at the repository root and domain or project knowledge
-below `domains/`. A domain without `projects/` is the work unit. Keep native code,
-tests, generators, scripts, `.github/`, and tracker configuration in their
-existing locations.
+Use the [knowledge map](docs/README.md) to select the responsible scope.
+Keep native code, tests, generators, scripts, `.github/`, and tracker
+configuration in their existing locations.
 
-Follow [Artifact placement](.github/skills/internal-v2-knowledge/SKILL.md#artifact-placement).
-Durable specifications and incoming issues use visible work-unit folders.
-Temporary implementation tickets use the `tmp/.issues/` structure defined by
-the placement contract.
+Follow [Artifact placement](docs/knowledge-guide.md#artifact-placement).
 
 This file applies only to this standards repository. Do not treat these rules
 as consumer-repository defaults without an explicit sync contract change.

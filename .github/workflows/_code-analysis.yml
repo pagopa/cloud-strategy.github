@@ -347,6 +347,12 @@ jobs:
           "${PYTHON_BIN}" .github/tools/skills/validate-skill-change-scope.py \
             --root . --base-ref "${BASE_SHA}" --check eval-packs --format compact
 
+      - name: 📝 Lint Markdown
+        run: |
+          # `make docs-lint` skips without npx, so fail here if it is missing.
+          npx --version
+          make docs-lint
+
   code-analysis:
     name: code-analysis
     if: ${{ always() }}

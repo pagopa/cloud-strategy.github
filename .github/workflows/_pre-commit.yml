@@ -67,7 +67,7 @@ jobs:
           docker run --rm \
             -e USERID="$(id -u):$(id -g)" \
             -e PRE_COMMIT_HOME=/pre-commit-cache \
-            -e SKIP=gitleaks \
+            -e SKIP=gitleaks,knowledge-check \
             -e TF_INPUT \
             -e TF_IN_AUTOMATION \
             -v "${PRE_COMMIT_CACHE_DIR}:/pre-commit-cache" \
@@ -86,6 +86,19 @@ jobs:
             -v "${PWD}:/lint:ro" \
             -w /lint \
             "${GITLEAKS_IMAGE}" dir --redact --no-banner .
+
+      # Nothing is staged in CI, so the knowledge-check hook would check nothing.
+      - name: Set up Python for the knowledge check
+        if: ${{ hashFiles('docs/.knowledge/knowledge.py') != '' }}
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0 https://github.com/actions/setup-python/releases/tag/v6.2.0
+        with:
+          python-version: ${{ hashFiles('.python-version') == '' && '3.13' || '' }}
+          python-version-file: ${{ hashFiles('.python-version') != '' && '.python-version' || '' }}
+
+      - name: Check repository knowledge
+        if: ${{ hashFiles('docs/.knowledge/knowledge.py') != '' }}
+        run: |
+          python docs/.knowledge/knowledge.py check --root .
 
       - name: Save pre-commit cache
         if: ${{ always() && steps.pre-commit-run.outcome != 'skipped' && steps.pre-commit-cache.outputs.cache-hit != 'true' }}

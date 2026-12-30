@@ -1,4 +1,7 @@
 /graphify-out/
+/docs/domains/
+/docs/.knowledge/
+/docs/.obsidian/
 /.github/retired/
 tmp/*
 !/tmp/
