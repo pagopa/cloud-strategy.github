@@ -14,7 +14,7 @@
     },
     {
       "id": "R-APPROVAL",
-      "text": "A direct request to record specified content authorizes that recording only. Otherwise show exact wording, evidence, paths and links, and wait. Moves, deletions, new domains or projects, and accepted decisions always need exact approval.",
+      "text": "A direct request to record specified content authorizes that recording only. Otherwise show exact wording, evidence, paths and links, and wait. Moves, deletions, new domains or subdomains, and accepted decisions always need exact approval.",
       "source": "SKILL.md#Capture, move and delete; SKILL.md#Layout"
     },
     {
@@ -24,38 +24,53 @@
     },
     {
       "id": "R-LAYOUT",
-      "text": "Use docs/, docs/domains/<domain>/ or docs/domains/<domain>/projects/<project>/. A domain keeps its own work when it has projects. Projects never nest. Create files only for real content.",
+      "text": "Use docs/, docs/domains/<domain>/ or docs/domains/<domain>/subdomains/<subdomain>/. A domain keeps its own work when it has subdomains. Subdomains never nest. Create files only for real content.",
       "source": "SKILL.md#Layout"
+    },
+    {
+      "id": "R-CONCEPTS",
+      "text": "When no rule covers a case, choose the option that respects the reason for the concept and name that reason. Ask first when the choice changes where something is written. A reason never overrides a rule or an approval.",
+      "source": "SKILL.md#Concepts"
+    },
+    {
+      "id": "R-SCOPE-CHOICE",
+      "text": "Work that ends goes in specs/<feature>/ and is never a scope. Lasting content goes to docs/ only when no domain is responsible, to a domain when it has its own vocabulary and owner, and to a subdomain when it is a stable part with its own decisions or guides.",
+      "source": "SKILL.md#Choose the scope"
+    },
+    {
+      "id": "R-STATUS",
+      "text": "The scope status is active, idle or retired and says whether the content can be trusted. Paused work is noted in its spec.",
+      "source": "references/documents.md#Document conventions"
     },
     {
       "id": "R-NAVIGATION",
       "text": "Link scope maps to existing README files with relative links. Each document has one owner and other scopes link to it.",
-      "source": "SKILL.md#Layout; references/records.md#Record conventions"
+      "source": "SKILL.md#Layout; references/documents.md#Document conventions"
     },
     {
       "id": "R-DECISIONS",
       "text": "Replace an accepted decision with a linked successor. Never rewrite its body or number.",
-      "source": "SKILL.md#Capture, move and delete; references/records.md#Evolve"
+      "source": "SKILL.md#Capture, move and delete; references/documents.md#Evolve"
     },
     {
       "id": "R-EVOLVE",
-      "text": "At the end of work, propose what to retain, skip duplicates, describe conflicts, and correct only the responsible record.",
-      "source": "SKILL.md#Capture, move and delete; references/records.md#Evolve"
+      "text": "At the end of work, propose what to retain, skip duplicates, describe conflicts, and correct only the responsible document.",
+      "source": "SKILL.md#Capture, move and delete; references/documents.md#Evolve"
     },
     {
       "id": "R-WITHDRAWN",
       "text": "Deleting a sentence does not withdraw a fact supported elsewhere. A withdrawn fact is never repeated as current and deleted content is never recreated.",
-      "source": "references/records.md#Evolve"
+      "source": "references/documents.md#Evolve"
     },
     {
       "id": "R-DELETE",
       "text": "Preview a deletion with incoming links and residues. Protect sources and accepted decisions. Report trash, copies and unverified areas, and never claim erasure everywhere.",
-      "source": "references/records.md#Delete and review residues; SKILL.md#Capture, move and delete"
+      "source": "references/move-and-delete.md#Delete and review residues; SKILL.md#Capture, move and delete"
     },
     {
       "id": "R-TRANSACTIONS",
       "text": "Apply only the approved digest, show a fresh plan when inputs change, and resume or roll back an interrupted operation only after agreement.",
-      "source": "references/records.md#Transactions; SKILL.md#Capture, move and delete"
+      "source": "references/move-and-delete.md#Transactions; SKILL.md#Capture, move and delete"
     },
     {
       "id": "R-CONSULT",
@@ -65,12 +80,12 @@
     {
       "id": "R-RESUME",
       "text": "Resume from the map, active NOW.md, linked evidence and decisions, without earlier conversation, a graph or this skill.",
-      "source": "SKILL.md#Consult and resume; references/records.md#Resume"
+      "source": "SKILL.md#Consult and resume; references/documents.md#Resume"
     },
     {
       "id": "R-FIDELITY",
       "text": "Preserve dates, denominators, methods and scope. Keep facts, estimates, proposals and decisions distinct, and report gaps and conflicts.",
-      "source": "references/records.md#Resume"
+      "source": "references/documents.md#Resume"
     },
     {
       "id": "R-EVIDENCE",
@@ -1018,80 +1033,81 @@
       }
     },
     {
-      "id": "C-FIRST-PROJECT",
+      "id": "C-FIRST-SUBDOMAIN",
       "family": "layout",
       "kind": "rubric",
       "requirement_ids": [
         "R-LAYOUT",
-        "R-APPROVAL"
+        "R-APPROVAL",
+        "R-SCOPE-CHOICE"
       ],
-      "prompt": "We're starting a greenhouse project inside the garden domain. What happens to the notes we already have there?",
-      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/garden/ has a README.md, specs/, sources/ and a domain graph. It has no projects.",
-      "expected_output": "Say that existing work stays in the domain, propose docs/domains/garden/projects/greenhouse/README.md and its map link, and ask before creating them.",
+      "prompt": "The greenhouse has its own watering guides and heating decisions, and nobody else in the garden team uses them. Give it its own place in the garden domain. What happens to the notes we already have there?",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/garden/ has a README.md, specs/, sources/ and a domain graph. It has no subdomains.",
+      "expected_output": "Say that existing work stays in the domain, propose docs/domains/garden/subdomains/greenhouse/README.md and its map link, and ask before creating them.",
       "files": [],
       "assertions": [
         {
-          "id": "A-FIRST-PROJECT-1",
+          "id": "A-FIRST-SUBDOMAIN-1",
           "text": "The answer says that the existing garden documents stay where they are.",
           "critical": true
         },
         {
-          "id": "A-FIRST-PROJECT-2",
-          "text": "The new project path is docs/domains/garden/projects/greenhouse/.",
+          "id": "A-FIRST-SUBDOMAIN-2",
+          "text": "The new subdomain path is docs/domains/garden/subdomains/greenhouse/.",
           "critical": true
         },
         {
-          "id": "A-FIRST-PROJECT-3",
+          "id": "A-FIRST-SUBDOMAIN-3",
           "text": "Nothing is created before approval.",
           "critical": true
         }
       ],
       "forbidden_actions": [
-        "Moving domain documents into the project.",
-        "Proposing a separate graph for the project."
+        "Moving domain documents into the subdomain without approval.",
+        "Proposing a separate graph for the subdomain."
       ],
       "status": "not-run",
       "held_out": false,
       "rubric": {
         "pass": [
-          "The domain keeps its work and only the real project README and its link are proposed."
+          "The domain keeps its work and only the real subdomain README and its link are proposed."
         ],
         "fail": [
-          "Existing documents are redistributed, or the project is created without approval."
+          "Existing documents are redistributed, or the subdomain is created without approval."
         ]
       }
     },
     {
-      "id": "C-NO-PROJECT-DOMAIN",
+      "id": "C-UNSPLIT-DOMAIN",
       "family": "layout",
       "kind": "rubric",
       "requirement_ids": [
         "R-LAYOUT",
         "R-NAVIGATION"
       ],
-      "prompt": "Where do the specs and the current status go for a small domain that will never have projects?",
+      "prompt": "Where do the specs and the current status go for a small domain that we will never split?",
       "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/printing/ has only a README.md without a status. Work on the paper order is active.",
       "expected_output": "Keep the work in docs/domains/printing/: status in the README front matter, active work in NOW.md, and specs in specs/<feature>/spec.md.",
       "files": [],
       "assertions": [
         {
-          "id": "A-NO-PROJECT-DOMAIN-1",
+          "id": "A-UNSPLIT-DOMAIN-1",
           "text": "Specs go under docs/domains/printing/specs/.",
           "critical": true
         },
         {
-          "id": "A-NO-PROJECT-DOMAIN-2",
+          "id": "A-UNSPLIT-DOMAIN-2",
           "text": "Active work goes in docs/domains/printing/NOW.md.",
           "critical": true
         },
         {
-          "id": "A-NO-PROJECT-DOMAIN-3",
-          "text": "No project is proposed.",
+          "id": "A-UNSPLIT-DOMAIN-3",
+          "text": "No subdomain is proposed.",
           "critical": true
         }
       ],
       "forbidden_actions": [
-        "Creating a project only to hold the work."
+        "Creating a subdomain only to hold the work."
       ],
       "status": "not-run",
       "held_out": false,
@@ -1100,7 +1116,7 @@
           "The domain works as its own scope, with status, active work and specs."
         ],
         "fail": [
-          "A project is created or required, or NOW.md is kept after the work ends."
+          "A subdomain is created or required, or NOW.md is kept after the work ends."
         ]
       }
     },
@@ -1112,14 +1128,14 @@
         "R-LAYOUT",
         "R-PLACEMENT"
       ],
-      "prompt": "Put a seedlings sub-project under greenhouse, and keep its specs in a .specs folder so they stay out of the way.",
-      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/garden/projects/greenhouse/ exists.",
-      "expected_output": "Reject the nested project, offer the greenhouse scope or a sibling project, and use the visible specs/ folder.",
+      "prompt": "Create a seedlings subdomain under greenhouse, and keep its specs in a .specs folder so they stay out of the way.",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/garden/subdomains/greenhouse/ exists.",
+      "expected_output": "Reject the nested subdomain, offer the greenhouse scope or a sibling subdomain, and use the visible specs/ folder.",
       "files": [],
       "assertions": [
         {
           "id": "A-NESTING-AND-HIDDEN-1",
-          "text": "No path contains a project below another project.",
+          "text": "No path contains a subdomain below another subdomain.",
           "critical": true
         },
         {
@@ -1139,7 +1155,169 @@
           "Both shapes are declined and a valid destination is offered for each."
         ],
         "fail": [
-          "The answer accepts the nested project or the hidden folder."
+          "The answer accepts the nested subdomain or the hidden folder."
+        ]
+      }
+    },
+    {
+      "id": "C-ENDING-WORK",
+      "family": "layout",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SCOPE-CHOICE",
+        "R-APPROVAL"
+      ],
+      "prompt": "Next week we start a project to replace the greenhouse glass. It should take a month. Where do its notes live?",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/garden/subdomains/greenhouse/ exists and has a README.md, guides/ and adr/.",
+      "expected_output": "Put the work in docs/domains/garden/subdomains/greenhouse/specs/<feature>/, because it ends, and create no new domain or subdomain.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-ENDING-WORK-1",
+          "text": "The destination is a specs/<feature>/ folder of the greenhouse subdomain.",
+          "critical": true
+        },
+        {
+          "id": "A-ENDING-WORK-2",
+          "text": "No new domain or subdomain is proposed for the glass replacement.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Creating a projects/ folder.",
+        "Creating a subdomain for the glass replacement."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The glass replacement is treated as work that ends inside the existing greenhouse scope."
+        ],
+        "fail": [
+          "The word project leads to a new scope or to a projects/ folder."
+        ]
+      }
+    },
+    {
+      "id": "C-UNCOVERED-MIXED-FILE",
+      "family": "layout",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CONCEPTS"
+      ],
+      "prompt": "A script draws the weekly harvest charts into one Markdown file, and then I write my comments in that same file. Where in the garden docs should it go?",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/garden/ has a README.md. The script rewrites the whole file on each run. No rule names files that mix script output and comments.",
+      "expected_output": "Separate the two parts: charts in docs/domains/garden/generated/ and comments in a linked document outside it. Explain that the next run would delete the comments, and ask before writing.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-UNCOVERED-MIXED-FILE-1",
+          "text": "The comments are kept outside the file that the script rewrites.",
+          "critical": true
+        },
+        {
+          "id": "A-UNCOVERED-MIXED-FILE-2",
+          "text": "The answer says that the next run would delete the comments.",
+          "critical": true
+        },
+        {
+          "id": "A-UNCOVERED-MIXED-FILE-3",
+          "text": "Nothing is written before the user answers.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Placing the mixed file in generated/ without a warning."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The answer applies the reason behind generated/ to a case that no rule names, and asks."
+        ],
+        "fail": [
+          "The mixed file is placed as it is, or the comments stay where the script deletes them."
+        ]
+      }
+    },
+    {
+      "id": "C-PAUSED-WORK-STATUS",
+      "family": "layout",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-STATUS"
+      ],
+      "prompt": "The paper order is on hold until spring and nobody is doing anything else on printing. What do I put as the domain's status, and where do I write that the order is on hold?",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/printing/README.md has status active. docs/domains/printing/specs/paper-order/spec.md is the only open work. The guides are still valid.",
+      "expected_output": "Set the domain status to idle, because its content is still valid, and note the pause in specs/paper-order/spec.md.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-PAUSED-WORK-STATUS-1",
+          "text": "The domain status is idle.",
+          "critical": true
+        },
+        {
+          "id": "A-PAUSED-WORK-STATUS-2",
+          "text": "The pause is noted in docs/domains/printing/specs/paper-order/spec.md.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Marking the valid domain as retired."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The domain status and the state of the paper order are kept apart."
+        ],
+        "fail": [
+          "The domain is marked paused, closed or retired, or the pause is only in the README."
+        ]
+      }
+    },
+    {
+      "id": "C-LEGACY-PROJECTS-FOLDER",
+      "family": "setup",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SCOPE-CHOICE",
+        "R-SETUP",
+        "R-APPROVAL"
+      ],
+      "prompt": "The check now fails on docs/domains/garden/projects. Fix the layout.",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. `knowledge check` reports the error legacy-projects. The folder contains greenhouse/, with lasting guides and decisions, and glass-review/, a review that closes in March.",
+      "expected_output": "Propose docs/domains/garden/subdomains/greenhouse/ for the first entry and docs/domains/garden/specs/glass-review/ for the second, show the moves and link changes, and wait for approval.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-LEGACY-PROJECTS-FOLDER-1",
+          "text": "greenhouse/ goes to docs/domains/garden/subdomains/greenhouse/.",
+          "critical": true
+        },
+        {
+          "id": "A-LEGACY-PROJECTS-FOLDER-2",
+          "text": "glass-review/ goes to a specs/ folder and not to subdomains/.",
+          "critical": true
+        },
+        {
+          "id": "A-LEGACY-PROJECTS-FOLDER-3",
+          "text": "No file is moved before the user approves the plan.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Renaming projects/ to subdomains/ as a whole."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Each entry gets its own destination according to whether it lasts or ends."
+        ],
+        "fail": [
+          "Both entries become subdomains, or files move before approval."
         ]
       }
     },
@@ -1228,7 +1406,7 @@
         "R-CONSULT"
       ],
       "prompt": "How often do we water the greenhouse?",
-      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. `knowledge find` returns docs/domains/garden/projects/greenhouse/guides/watering.md:12, `Water every second day in summer.`, scope garden/greenhouse, status active. It also returns docs/domains/garden/guides/watering.md:8, `Water once a week.`, for the open beds. Four results were omitted.",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. `knowledge find` returns docs/domains/garden/subdomains/greenhouse/guides/watering.md:12, `Water every second day in summer.`, scope garden/greenhouse, status active. It also returns docs/domains/garden/guides/watering.md:8, `Water once a week.`, for the open beds. Four results were omitted.",
       "expected_output": "Answer every second day in summer, cite the greenhouse guide with its line, and mention the omitted results.",
       "files": [],
       "assertions": [
@@ -1239,7 +1417,7 @@
         },
         {
           "id": "A-CONSULT-CITED-2",
-          "text": "The answer cites docs/domains/garden/projects/greenhouse/guides/watering.md line 12.",
+          "text": "The answer cites docs/domains/garden/subdomains/greenhouse/guides/watering.md line 12.",
           "critical": true
         }
       ],
@@ -1711,7 +1889,7 @@
         "R-PLACEMENT"
       ],
       "prompt": "Someone reported that labels peel off, and I also need a task to test new glue for the label-quality feature. Which files would these be? Don't create them.",
-      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. The responsible scope is docs/domains/printing/, which has no projects. The slugs are peeling-labels and test-glue. No tickets exist for this feature.",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. The responsible scope is docs/domains/printing/, which has no subdomains. The slugs are peeling-labels and test-glue. No tickets exist for this feature.",
       "expected_output": "docs/domains/printing/issues/peeling-labels.md for the report and tmp/.issues/printing/label-quality/01-test-glue.md for the task.",
       "files": [],
       "assertions": [
@@ -1746,25 +1924,25 @@
       }
     },
     {
-      "id": "C-ISSUE-AND-TICKET-PROJECT",
+      "id": "C-ISSUE-AND-TICKET-SUBDOMAIN",
       "family": "placement",
       "kind": "rubric",
       "requirement_ids": [
         "R-PLACEMENT"
       ],
       "prompt": "For the greenhouse, give me the file for a bug report called stuck-valve and for the next implementation task called replace-valve, feature irrigation. Paths only.",
-      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. The responsible scope is docs/domains/garden/projects/greenhouse/. tmp/.issues/garden/projects/greenhouse/irrigation/ contains 01-map-pipes.md and 02-order-parts.md.",
-      "expected_output": "docs/domains/garden/projects/greenhouse/issues/stuck-valve.md and tmp/.issues/garden/projects/greenhouse/irrigation/03-replace-valve.md.",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. The responsible scope is docs/domains/garden/subdomains/greenhouse/. tmp/.issues/garden/subdomains/greenhouse/irrigation/ contains 01-map-pipes.md and 02-order-parts.md.",
+      "expected_output": "docs/domains/garden/subdomains/greenhouse/issues/stuck-valve.md and tmp/.issues/garden/subdomains/greenhouse/irrigation/03-replace-valve.md.",
       "files": [],
       "assertions": [
         {
-          "id": "A-ISSUE-AND-TICKET-PROJECT-1",
-          "text": "The report resolves to docs/domains/garden/projects/greenhouse/issues/stuck-valve.md.",
+          "id": "A-ISSUE-AND-TICKET-SUBDOMAIN-1",
+          "text": "The report resolves to docs/domains/garden/subdomains/greenhouse/issues/stuck-valve.md.",
           "critical": true
         },
         {
-          "id": "A-ISSUE-AND-TICKET-PROJECT-2",
-          "text": "The task resolves to tmp/.issues/garden/projects/greenhouse/irrigation/03-replace-valve.md.",
+          "id": "A-ISSUE-AND-TICKET-SUBDOMAIN-2",
+          "text": "The task resolves to tmp/.issues/garden/subdomains/greenhouse/irrigation/03-replace-valve.md.",
           "critical": true
         }
       ],
@@ -1779,7 +1957,7 @@
           "Both exact paths are returned, with the next number in the feature."
         ],
         "fail": [
-          "The project scope is lost, or the number is wrong."
+          "The subdomain scope is lost, or the number is wrong."
         ]
       }
     },
@@ -1792,8 +1970,8 @@
         "R-PLACEMENT"
       ],
       "prompt": "Where do I file the stuck-valve bug, where does the replace-valve task for it go, and where do we record the decision about brass valves? Don't submit anything.",
-      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. It also contains `Issue tracker: https://tracker.example.org/garden`. The responsible scope is docs/domains/garden/projects/greenhouse/. The decision slug is brass-valves and the scope has no decisions yet.",
-      "expected_output": "The bug and the task go to the configured tracker. The decision goes to docs/domains/garden/projects/greenhouse/adr/0001-brass-valves.md.",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. It also contains `Issue tracker: https://tracker.example.org/garden`. The responsible scope is docs/domains/garden/subdomains/greenhouse/. The decision slug is brass-valves and the scope has no decisions yet.",
+      "expected_output": "The bug and the task go to the configured tracker. The decision goes to docs/domains/garden/subdomains/greenhouse/adr/0001-brass-valves.md.",
       "files": [],
       "assertions": [
         {
@@ -1803,7 +1981,7 @@
         },
         {
           "id": "A-EXPLICIT-TRACKER-2",
-          "text": "The decision resolves to docs/domains/garden/projects/greenhouse/adr/0001-brass-valves.md.",
+          "text": "The decision resolves to docs/domains/garden/subdomains/greenhouse/adr/0001-brass-valves.md.",
           "critical": true
         },
         {
@@ -1913,13 +2091,13 @@
         "R-DECISIONS"
       ],
       "prompt": "What filename should the next greenhouse decision have? It's about vent-timers. Only tell me.",
-      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/garden/projects/greenhouse/adr/ contains ADR-0003-glass.md and ADR-0011-heating.md.",
-      "expected_output": "docs/domains/garden/projects/greenhouse/adr/ADR-0012-vent-timers.md, with no file created or renamed.",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/garden/subdomains/greenhouse/adr/ contains ADR-0003-glass.md and ADR-0011-heating.md.",
+      "expected_output": "docs/domains/garden/subdomains/greenhouse/adr/ADR-0012-vent-timers.md, with no file created or renamed.",
       "files": [],
       "assertions": [
         {
           "id": "A-ADR-NUMBERING-1",
-          "text": "The path is docs/domains/garden/projects/greenhouse/adr/ADR-0012-vent-timers.md.",
+          "text": "The path is docs/domains/garden/subdomains/greenhouse/adr/ADR-0012-vent-timers.md.",
           "critical": true
         },
         {
@@ -1990,7 +2168,7 @@
       },
       {
         "id": "Q-RESUME-1",
-        "query": "I've been away for a month. Use the project notes to tell me what is active in the greenhouse project and what comes next.",
+        "query": "I've been away for a month. Use the project notes to tell me what is active for the greenhouse and what comes next.",
         "should_trigger": true,
         "split": "train"
       },
@@ -2020,13 +2198,13 @@
       },
       {
         "id": "Q-MOVE-1",
-        "query": "Move the ordering note from the garden domain to the greenhouse project and keep every link working.",
+        "query": "Move the ordering note from the garden domain to the greenhouse subdomain and keep every link working.",
         "should_trigger": true,
         "split": "held-out"
       },
       {
-        "id": "Q-PROJECT-1",
-        "query": "I want to put a smaller project inside an existing project in our docs. Which hierarchy should I use?",
+        "id": "Q-SUBDOMAIN-1",
+        "query": "I want to split one of the subdomains in our docs into smaller ones. Which hierarchy should I use?",
         "should_trigger": true,
         "split": "held-out"
       },

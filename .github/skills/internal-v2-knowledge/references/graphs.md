@@ -1,7 +1,8 @@
 # Domain graphs
 
-Use one graph per domain, including its projects, under
-`docs/domains/<domain>/graphify-out/`. Never build a graph over all `docs/`.
+Use one graph per domain, including its subdomains, under
+`docs/domains/<domain>/graphify-out/`. It shows the links between subdomains
+without mixing unrelated domains. Never build a graph over all `docs/`.
 Leave repository code graphs to their owner. Connect domains with relative
 Markdown links, not a merged graph.
 

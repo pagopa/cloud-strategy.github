@@ -276,12 +276,14 @@ def checks(snapshot):
     for path in sorted(directories | {DOCS}):
         parts = path.parts
         if path == DOCS or (parts[:2] == ("docs", "domains") and (
-            len(parts) == 3 or (len(parts) == 5 and parts[3] == "projects")
+            len(parts) == 3 or (len(parts) == 5 and parts[3] == "subdomains")
         )):
             if len(parts) > 1 and not snapshot.exists(path / "README.md"):
                 errors.append(diagnostic("missing-readme", path / "README.md"))
-        elif len(parts) >= 7 and parts[3] == "projects" and parts[-2] == "projects":
-            errors.append(diagnostic("nested-project", path))
+        elif len(parts) >= 7 and parts[3] == "subdomains" and parts[-2] == "subdomains":
+            errors.append(diagnostic("nested-subdomain", path))
+        elif len(parts) == 4 and parts[:2] == ("docs", "domains") and parts[3] == "projects":
+            errors.append(diagnostic("legacy-projects", path))
     if snapshot.exists(Path("domains")):
         errors.append(diagnostic("legacy-domains", Path("domains")))
     for path in sorted(snapshot.paths):

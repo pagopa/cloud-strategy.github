@@ -53,25 +53,25 @@ def test_place_preserves_prefixed_adr_convention(repo):
     assert result["destination"] == "docs/adr/ADR-0010-alternative.md"
 
 
-def test_place_lists_all_duplicate_project_owners_without_domain(repo):
+def test_place_lists_all_duplicate_subdomain_owners_without_domain(repo):
     for domain in ("gardens", "printing"):
-        write(repo, f"docs/domains/{domain}/projects/spring/README.md", "# Spring\n")
-    result = run(repo, "place", "--artifact", "glossary", "--project", "spring", status=1)
+        write(repo, f"docs/domains/{domain}/subdomains/spring/README.md", "# Spring\n")
+    result = run(repo, "place", "--artifact", "glossary", "--subdomain", "spring", status=1)
     assert result["status"] == "ambiguous"
     assert result["candidates"] == [
-        "docs/domains/gardens/projects/spring",
-        "docs/domains/printing/projects/spring",
+        "docs/domains/gardens/subdomains/spring",
+        "docs/domains/printing/subdomains/spring",
     ]
 
 
 @pytest.mark.parametrize(("scope", "docs", "tickets"), [
     (("--scope", "repository"), "docs", "tmp/.issues"),
     (("--domain", "gardens"), "docs/domains/gardens", "tmp/.issues/gardens"),
-    (("--domain", "gardens", "--project", "spring"), "docs/domains/gardens/projects/spring",
-     "tmp/.issues/gardens/projects/spring"),
+    (("--domain", "gardens", "--subdomain", "spring"), "docs/domains/gardens/subdomains/spring",
+     "tmp/.issues/gardens/subdomains/spring"),
 ])
 def test_place_resolves_every_artifact_in_each_scope(repo, scope, docs, tickets):
-    write(repo, "docs/domains/gardens/projects/spring/README.md", "# Spring\n")
+    write(repo, "docs/domains/gardens/subdomains/spring/README.md", "# Spring\n")
     for kind, options, expected in (
         ("spec", ("--feature", "beds"), f"{docs}/specs/beds/spec.md"),
         ("issue", ("--slug", "frost"), f"{docs}/issues/frost.md"),
@@ -96,8 +96,8 @@ def test_place_asks_for_the_scope_when_domains_exist(repo):
         assert (result["status"], result["candidates"]) == ("ambiguous", ["docs/domains/gardens"])
 
 
-def test_place_keeps_domain_scope_when_projects_exist(repo):
-    write(repo, "docs/domains/gardens/projects/spring/README.md", "# Spring\n")
+def test_place_keeps_domain_scope_when_subdomains_exist(repo):
+    write(repo, "docs/domains/gardens/subdomains/spring/README.md", "# Spring\n")
     result = run(repo, "place", "--artifact", "ticket", "--domain", "gardens",
                  "--feature", "beds", "--slug", "prepare")
     assert result["destination"] == "tmp/.issues/gardens/beds/01-prepare.md"
@@ -345,16 +345,25 @@ def test_move_does_not_confirm_a_different_inventory_decision(repo):
     assert result["unlisted"] == ["docs/plans/elsewhere.md"]
 
 
-def test_check_reports_nested_projects_and_missing_scope_map(repo):
+def test_check_reports_nested_subdomains_and_missing_scope_map(repo):
     write(repo, "docs/domains/gardens/README.md", "# Gardens\n")
-    project = "docs/domains/gardens/projects/spring"
-    write(repo, f"{project}/notes.md", "# Spring\n")
-    write(repo, f"{project}/projects/beds/README.md", "# Beds\n")
+    subdomain = "docs/domains/gardens/subdomains/spring"
+    write(repo, f"{subdomain}/notes.md", "# Spring\n")
+    write(repo, f"{subdomain}/subdomains/beds/README.md", "# Beds\n")
     result = run(repo, "check", status=1)
     assert {(d["code"], d["path"]) for d in result["errors"]} == {
-        ("missing-readme", f"{project}/README.md"),
-        ("nested-project", f"{project}/projects/beds"),
+        ("missing-readme", f"{subdomain}/README.md"),
+        ("nested-subdomain", f"{subdomain}/subdomains/beds"),
     }
+
+
+def test_check_reports_legacy_projects_folder(repo):
+    write(repo, "docs/domains/gardens/README.md", "# Gardens\n")
+    write(repo, "docs/domains/gardens/projects/spring/README.md", "# Spring\n")
+    result = run(repo, "check", status=1)
+    assert [(d["code"], d["path"]) for d in result["errors"]] == [
+        ("legacy-projects", "docs/domains/gardens/projects"),
+    ]
 
 
 def test_check_warns_on_stale_now_and_source_without_failing(repo):

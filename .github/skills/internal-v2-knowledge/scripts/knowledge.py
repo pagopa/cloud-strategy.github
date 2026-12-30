@@ -27,7 +27,7 @@ def main():
         command.add_argument("--root", action="append" if name == "find" else "store")
     sub["place"].add_argument("--artifact", required=True,
                               choices=("spec", "issue", "ticket", "glossary", "adr"))
-    for option in ("slug", "feature", "domain", "project", "path"):
+    for option in ("slug", "feature", "domain", "subdomain", "path"):
         sub["place"].add_argument(f"--{option}")
     sub["place"].add_argument("--scope", choices=("repository",))
     sub["find"].add_argument("query")

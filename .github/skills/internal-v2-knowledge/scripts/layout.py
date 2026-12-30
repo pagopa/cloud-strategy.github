@@ -88,7 +88,7 @@ def policy_on_disk(root):
 
 def scope_for(path):
     parts = path.parts
-    if len(parts) >= 6 and parts[:2] == ("docs", "domains") and parts[3] == "projects":
+    if len(parts) >= 6 and parts[:2] == ("docs", "domains") and parts[3] == "subdomains":
         return Path(*parts[:5])
     if len(parts) >= 4 and parts[:2] == ("docs", "domains"):
         return Path(*parts[:3])
@@ -130,9 +130,9 @@ def numbered(root, folder, slug, width, adr=False):
 def place(root, args):
     result = {"status": "ok", "destination": None, "warnings": []}
     domain = component(args.domain, "domain") if args.domain is not None else None
-    project = component(args.project, "project") if args.project is not None else None
-    if args.scope == "repository" and (domain or project):
-        raise InputError("repository scope conflicts with a domain or project")
+    subdomain = component(args.subdomain, "subdomain") if args.subdomain is not None else None
+    if args.scope == "repository" and (domain or subdomain):
+        raise InputError("repository scope conflicts with a domain or subdomain")
     kind = args.artifact
     policy = policy_on_disk(root)
     configured = re.findall(rf"(?im)^{re.escape(kind)} path:\s*([^\r\n]+)", policy)
@@ -160,23 +160,24 @@ def place(root, args):
                          "warnings": ["No exact knowledge layout declaration."]}, 1
     else:
         domains = dirs(root, DOCS / "domains")
-        if not domain and (project or (domains and args.scope != "repository")):
+        if not domain and (subdomain or (domains and args.scope != "repository")):
             candidates = [
-                (DOCS / "domains" / owner / "projects" / project).as_posix()
-                for owner in domains if project in dirs(root, DOCS / "domains" / owner / "projects")
-            ] if project else [(DOCS / "domains" / owner).as_posix() for owner in domains]
+                (DOCS / "domains" / owner / "subdomains" / subdomain).as_posix()
+                for owner in domains
+                if subdomain in dirs(root, DOCS / "domains" / owner / "subdomains")
+            ] if subdomain else [(DOCS / "domains" / owner).as_posix() for owner in domains]
             return result | {"status": "ambiguous", "candidates": candidates}, 1
         unit = Path("domains") / domain if domain else Path()
-        if project:
-            unit /= Path("projects") / project
+        if subdomain:
+            unit /= Path("subdomains") / subdomain
         scope = DOCS / unit
         feature = (component(args.feature or (args.slug if kind == "spec" else None),
                              "feature", slug=True) if kind in {"spec", "ticket"} else None)
         slug = component(args.slug, "slug", slug=True) if kind in {"issue", "ticket", "adr"} else None
         if kind == "ticket":
             ticket_scope = Path(domain) if domain else Path()
-            if project:
-                ticket_scope /= Path("projects") / project
+            if subdomain:
+                ticket_scope /= Path("subdomains") / subdomain
             target = numbered(root, Path("tmp/.issues") / ticket_scope / feature, slug, 2)
         elif kind == "adr":
             target = numbered(root, scope / "adr", slug, 4, adr=True)

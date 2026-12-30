@@ -1,7 +1,7 @@
 # Setup and verification
 
 Inventory before proposing adoption. Keep code, tests, native configuration
-and tracker records in their original homes.
+and tracker items in their original homes.
 
 1. Run `knowledge inventory --root <repo>` to write
    `tmp/knowledge-inventory.tsv`. Use `--exclude-root <path>` for known
@@ -14,8 +14,12 @@ and tracker records in their original homes.
    `undecided`. Present exact paths, exclusions, issues and link repairs.
    A merge is a separately approved editorial change, not a `move` option.
    No placeholders, migrations or configuration changes before approval.
+   For a legacy `docs/domains/<domain>/projects/` folder,
+   [choose the scope](../SKILL.md#choose-the-scope) of each entry: work that
+   ends becomes a spec, and a stable part becomes a subdomain. Do not rename
+   the folder as a whole.
 3. In the approved batch, add the adoption line to the applicable policy,
-   add the map and only approved real records, and apply move/deletion plans
+   add the map and only approved real documents, and apply move/deletion plans
    individually. `move` also updates the recorded hashes in the default
    inventory for the links it corrects; the plan lists that file. It never
    changes a disposition. After any other edit, rerun `inventory` and decide
@@ -30,7 +34,8 @@ Run `knowledge install --root <repo>` from the original skill to preview
 copying the tool and manifest to `docs/.knowledge/`. Review obsolete files
 and get approval for the plan. Repeat with `--apply --expect <digest>` only
 after approval. Update only on request. If interrupted, use `install --resume`
-or `install --rollback` as described in [records](records.md#transactions).
+or `install --rollback` as described in
+[transactions](move-and-delete.md#transactions).
 
 Use the original to verify the installed bytes with `check`. A standalone
 copy can detect accidental changes against its manifest, but it must report
@@ -52,10 +57,11 @@ from its root input; see [graphs](graphs.md) for the domain graph.
 ## Checks and hooks
 
 Full `check` reports broken links and anchors to or from `docs/`, missing
-scope README files, nested projects, legacy root `domains/` and altered tool
-copies as errors. It reports stale notes, missing archive replacements,
-provenance and disconnected notes as warnings. It also warns about documents
-older than the sources they cite and `NOW.md` files idle for over 30 days.
+scope README files, nested subdomains, legacy root `domains/`, legacy
+`projects/` inside a domain and altered tool copies as errors. It reports
+stale notes, missing archive replacements, provenance and disconnected notes as
+warnings. It also warns about documents older than the sources they cite and
+`NOW.md` files idle for over 30 days.
 Report where each date comes from (`last_verified`, Git or file time) and how
 reliable it is.
 

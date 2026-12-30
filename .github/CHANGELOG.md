@@ -30,6 +30,15 @@ Use this format for new updates:
 - Fixed three edge cases in `internal-v2-knowledge`: `inventory` refuses to run
   during an interrupted operation, equivalent destination spellings match, and a
   status that spans lines keeps its protection.
+- Renamed the second level of `internal-v2-knowledge` from `projects/` to
+  `subdomains/`, a stable part of a domain. Work that ends goes in
+  `specs/<feature>/`. `knowledge place` takes `--subdomain` instead of
+  `--project`, and `check` reports `docs/domains/<domain>/projects/` as the error
+  `legacy-projects`.
+- `internal-v2-knowledge` now defines each concept with the reason it exists and
+  gives an ordered test to choose a scope. Scope status is `active`, `idle` or
+  `retired`. `references/records.md` is split into `documents.md` and
+  `move-and-delete.md`.
 - Fixed `internal-skill-tester`: task files whose names match, ignoring case, no longer
   overwrite each other. Such cases keep their folders under `inputs/`.
 - Grading sheets from `internal-skill-tester` now state when an answer left files

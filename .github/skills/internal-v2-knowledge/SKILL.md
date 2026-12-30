@@ -1,6 +1,6 @@
 ---
 name: internal-v2-knowledge
-description: "Use when setting up a repository knowledge layout, finding or resuming knowledge, placing artifacts, checking or changing records, or reviewing a domain's Graphify file list."
+description: "Use when setting up a repository knowledge layout, finding or resuming knowledge, placing artifacts, checking or changing documents, or reviewing a domain's Graphify file list."
 ---
 
 # Internal V2 Knowledge
@@ -42,31 +42,74 @@ with possible warnings, 1 means a problem or incomplete check, and 2 means
 invalid input. Read the result and report the actual problem; do not infer
 success from an empty result or suppress warnings.
 
+## Concepts
+
+Each concept exists for a reason. Use the reason to handle cases that the rules
+do not cover.
+
+| Concept | Meaning | Why it exists |
+| --- | --- | --- |
+| Domain | A stable subject with its own vocabulary and a responsible owner. It stays valid when the current work ends. | People look for knowledge by subject, and work changes faster than subjects. |
+| Subdomain | A stable part of one domain, with decisions or guides that the rest of the domain does not need. | It keeps local detail out of the domain's shared documents. |
+| Scope | The repository, one domain or one subdomain. | One scope owns each document, because two copies end up contradicting each other. |
+| Map | The `README.md` of a scope. | Readers find content without opening every file. |
+| `NOW.md` | The state of work that is under way. | An old status looks current and misleads, so it exists only while work is active. |
+| Spec | The durable requirements of work that ends. | The reasons for a change stay useful after the work closes. |
+| Issue | A durable report of a problem, kept in `docs/`. | The problem must be remembered. |
+| Ticket | A temporary work step, kept in `tmp/`. | The steps have no value after the work closes. |
+| Decision | An ADR: one choice and its reasons. | Readers must see what applied before and why it changed, so a decision is replaced, never rewritten. |
+| `sources/` | Original input, never edited. | It is the evidence behind the conclusions. |
+| `generated/` | Script output, never edited by hand. | The next regeneration deletes manual edits. |
+| `archive/` | Superseded documents, left out of normal search. | Old content must not look valid. |
+
+When no rule covers a case, choose the option that respects the reason, and tell
+the user which reason you used. If the choice changes where something is
+written, ask first. A reason never overrides a stated rule or a required
+approval.
+
 ## Layout
 
 The scope is `docs/`, `docs/domains/<domain>/`, or
-`docs/domains/<domain>/projects/<project>/`. A domain owns its own work even
-when it has projects. Never nest projects or move existing work just because a
-project is added. Ask before creating a domain or project.
+`docs/domains/<domain>/subdomains/<subdomain>/`. A domain owns its own work even
+when it has subdomains. Use one subdomain level only: short paths leave less
+doubt about where to look. Do not move existing work just because a subdomain
+is added. Ask before creating a domain or subdomain.
 
 Each scope has a `README.md`. Link the root repository README to
 `docs/README.md` and link scope maps to existing README files. Keep `NOW.md`
-only for active work. Other scope artifacts include `GLOSSARY.md`,
+only for active work. Other scope content includes `GLOSSARY.md`,
 `architecture.md`, `adr/`, `guides/`, `specs/`, `issues/`, `sources/`,
 `generated/` and `archive/`. Other folders are allowed. Create files and folders
 only for real content. Reserve `docs/agents/` for the repository's agent
 configuration. Each document has one owner; other scopes link to it.
 
 Use relative Markdown links. Cite originals without editing them. Keep
-generated output reproducible and archived records linked to their replacement.
-For record fields and protections, read [records](references/records.md)
-before creating or changing documents.
+generated output reproducible and archived documents linked to their
+replacement. Before creating or changing documents, read
+[documents](references/documents.md) for metadata and protections.
+
+### Choose the scope
+
+Work that ends, such as a review or a migration, is never a scope. Put it in
+`specs/<feature>/` of the scope it concerns. To choose a scope for lasting
+content, take the first match:
+
+1. It concerns several domains and none of them is responsible for it: use
+   `docs/`. If that is unclear, name the candidates and ask.
+2. It has its own vocabulary and a responsible owner: use a domain.
+3. It is a stable part of one domain, with decisions or guides that the rest
+   does not need: use a subdomain.
+4. Otherwise, keep it in the domain.
+
+One document alone does not justify a subdomain. If a subdomain gains its own
+vocabulary and owner, propose making it a domain.
 
 ## Artifact placement
 
 Read `AGENTS.local.md` if present; read `AGENTS.md` only when the local file
 is absent. Only the exact line `Knowledge layout: internal-v2-knowledge`
-declares adoption. Report a mention without the declaration as not adopted.
+declares adoption, because a `docs/` folder alone does not prove a choice.
+Report a mention without the declaration as not adopted.
 
 Honor explicit paths and configured trackers first, only for the artifacts
 they govern. An `Issue tracker:` line governs issues and tickets; a
@@ -75,10 +118,11 @@ repository configuration, including a declared tracker file. Ask if explicit
 destinations conflict. Without adoption or an explicit destination, report
 `not-adopted` and leave local defaults to the caller.
 
-Use the maps to find one responsible scope. Run
+Use the maps to find one responsible scope. If none matches,
+[choose the scope](#choose-the-scope). Run
 `knowledge place --root <repo> --artifact <kind>` with the applicable
-`--feature`, `--slug`, `--domain`, `--project` or explicit `--path`. Use
-`--scope repository` for repository-wide work. A project requires its domain.
+`--feature`, `--slug`, `--domain`, `--subdomain` or explicit `--path`. Use
+`--scope repository` for repository-wide work. A subdomain requires its domain.
 If the scope is ambiguous, list the candidates and ask. If `place` reports a
 collision or invalid input, stop and resolve it before writing.
 
@@ -88,7 +132,7 @@ collision or invalid input, stop and resolve it before writing.
 | `issue` | `<scope>/issues/<slug>.md` |
 | `ticket` | `tmp/.issues/<feature>/<NN>-<slug>.md` at repository scope |
 | `ticket` | `tmp/.issues/<domain>/<feature>/<NN>-<slug>.md` at domain scope |
-| `ticket` | `tmp/.issues/<domain>/projects/<project>/<feature>/<NN>-<slug>.md` at project scope |
+| `ticket` | `tmp/.issues/<domain>/subdomains/<subdomain>/<feature>/<NN>-<slug>.md` at subdomain scope |
 | `glossary` | `<scope>/GLOSSARY.md` |
 | `adr` | `<scope>/adr/<NNNN>-<slug>.md` |
 
@@ -101,8 +145,8 @@ the caller owns content, publication and approval.
 
 1. Read the map and active `NOW.md` for the responsible scope. Follow explicit
    links to decisions and original evidence; treat stale or withdrawn material
-   as historical. Read [resume rules](references/records.md#resume) when
-   recovering work or reconciling records.
+   as historical. Read [resume rules](references/documents.md#resume) when
+   recovering work or reconciling documents.
 2. Run `knowledge find "<query>" --root <repo>` for a bounded literal search
    across titles and text. Repeat `--root` only for roots the user named. Use
    `--archive` only on request. Report source path and line, scope, status and
@@ -127,8 +171,10 @@ standalone installed version is verified.
 At the end of work, propose what to retain. A direct request to record specified
 content authorizes that recording, not unrelated changes. Otherwise show the
 exact wording, evidence, file paths and link changes and wait. Silence or refusal
-leaves no note, queue or checkpoint. Read [records](references/records.md)
-before a revision, move, deletion or residue review.
+leaves no note, queue or checkpoint. Read
+[documents](references/documents.md#evolve) before a revision, and
+[move and delete](references/move-and-delete.md) before a move, deletion or
+residue review.
 
 Always get exact approval before a move, deletion, or change to an accepted
 decision. Replace an accepted decision with a linked successor; never rewrite
@@ -138,9 +184,10 @@ must show them separately.
 Run `knowledge move <source> <destination> --root <repo>` or
 `knowledge delete <path> --root <repo>` to preview. Show the plan, link impact,
 unverified areas and recovery options. Use `--apply --expect <digest>` only for
-the approved plan. If inputs changed, show a fresh plan and ask again. If an
-operation was interrupted, use the matching command with `--resume` or
-`--rollback` only after agreeing which recovery action to take.
+the approved plan: the digest ties the approval to that exact plan. If inputs
+changed, show a fresh plan and ask again. If an operation was interrupted, use
+the matching command with `--resume` or `--rollback` only after agreeing which
+recovery action to take.
 
 Report changed paths, verification evidence, remaining copies or references,
 and pending approval. Never claim that content was erased everywhere.
