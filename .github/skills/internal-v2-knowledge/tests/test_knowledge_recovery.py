@@ -256,6 +256,28 @@ def test_apply_keeps_journal_if_result_changes_before_final_verification(repo, c
     assert (repo / "tmp/.knowledge-state/operation.json").exists()
 
 
+@pytest.mark.parametrize("recovery", ["--resume", "--rollback"])
+def test_inventory_refuses_to_refresh_during_an_interrupted_move(repo, cli, monkeypatch, recovery):
+    write(repo, "docs/README.md", "[A](../notes/a.md)\n")
+    write(repo, "notes/a.md", "# A\n")
+    decide(repo, {"notes/a.md": ("move", "docs/a.md")})
+    plan = run(repo, "move", "notes/a.md", "docs/a.md")
+    replace = os.replace
+
+    def interrupt(source, target):
+        if str(target).endswith("/knowledge-inventory.tsv"):
+            raise OSError(errno.EIO, "interrupted")
+        replace(source, target)
+
+    monkeypatch.setattr(os, "replace", interrupt)
+    assert cli(repo, "move", "notes/a.md", "docs/a.md", "--apply", "--expect", plan["digest"])[0] == 1
+    monkeypatch.setattr(os, "replace", replace)
+    assert "interrupted" in run(repo, "inventory", status=2)
+    run(repo, "move", recovery)
+    status, expected = {"--resume": (0, "complete"), "--rollback": (1, "pending-application")}[recovery]
+    assert run(repo, "check", "--inventory", status=status)["inventory"]["status"] == expected
+
+
 @pytest.mark.parametrize("command", ["move", "delete", "install"])
 def test_restart_removes_unpublished_journal_after_process_death(repo, command):
     source = "docs/old.md"

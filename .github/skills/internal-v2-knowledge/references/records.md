@@ -36,6 +36,17 @@ back to the old decision, and add an explicit supersession link outside the
 old accepted body. Change only the affected decision; preserve evidence and
 unchanged clauses. Include the active `NOW.md` update when current work changes.
 
+Declare a status in every new decision record. Use the repository's ADR format
+if it has one. Otherwise write `status:` in the frontmatter, the only place the
+tool reads it: `accepted` if the user has made the decision, `proposed` if it is
+still open.
+
+- If the successor replaces the whole decision, set the old status to
+  `superseded by ADR-<NNNN>`.
+- If it replaces only some clauses, keep the old status `accepted` and name the
+  replaced clauses in the supersession link. The other clauses still apply, and
+  a superseded record is no longer protected from deletion.
+
 ## Transactions
 
 Review the preview and obtain consent before applying its exact digest. Show

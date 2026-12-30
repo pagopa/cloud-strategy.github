@@ -61,9 +61,9 @@ class Link:
 def field(text, name):
     match = FRONTMATTER.match(text)
     if match:
-        value = re.search(rf"^{re.escape(name)}:[ \t]*(.+)$", match[1], re.M)
+        value = re.search(rf"^{re.escape(name)}:[ \t]*(.+(?:\n[ \t]+.+)*)$", match[1], re.M)
         if value:
-            return value[1].strip().strip("'\"")
+            return " ".join(value[1].split()).strip("'\"")
     return None
 
 
@@ -505,7 +505,7 @@ def accepted(path, text):
     status = (field(text, "status") or "").casefold()
     return "adr" in path.parts and status not in {
         "draft", "proposed", "rejected", "superseded", "deprecated",
-    }
+    } and not re.fullmatch(r"superseded by adr-\d+", status)
 
 
 def markdown_inputs(root):

@@ -323,6 +323,14 @@ def test_inventory_still_detects_an_edit_to_a_moved_document(repo):
     assert (result["status"], result["unlisted"]) == ("partial", ["docs/a.md"])
 
 
+def test_inventory_accepts_an_equivalent_destination_spelling(repo):
+    write(repo, "notes/a.md", "# A\n")
+    decide(repo, {"notes/a.md": ("move", "./docs/a.md")})
+    plan = run(repo, "move", "notes/a.md", "docs/a.md")
+    apply(repo, "move", plan["digest"], "notes/a.md", "docs/a.md")
+    assert run(repo, "check", "--inventory")["inventory"]["status"] == "complete"
+
+
 def test_move_does_not_confirm_a_different_inventory_decision(repo):
     write(repo, "notes/a.md", "[map](../docs/README.md)\n")
     write(repo, "notes/stale.md", "[a](a.md)\n")
@@ -637,6 +645,23 @@ def test_delete_requires_explicit_protected_file_and_matching_plan(repo):
     apply(repo, "delete", plan["digest"], path, "--include-protected")
     assert not written.exists()
     assert (repo / plan["trash"]).read_text() == "# Unlabelled decision\n"
+
+
+def test_delete_allows_a_decision_superseded_by_a_named_record(repo):
+    path = "docs/adr/0004-paper.md"
+    written = write(repo, path, "---\nstatus: superseded by ADR-0007\n---\n# Paper\n")
+    assert run(repo, "delete", path)["digest"]
+    assert written.exists()
+
+
+@pytest.mark.parametrize("status", [
+    "superseded in part by ADR-0007", "superseded by ADR-0007 for clause 2",
+    "superseded by ADR-0007\n  for clause 2",
+])
+def test_delete_protects_a_partly_superseded_decision(repo, status):
+    path = "docs/adr/0004-paper.md"
+    write(repo, path, f"---\nstatus: {status}\n---\n# Paper\n")
+    assert "protected" in run(repo, "delete", path, status=2)
 
 
 def test_delete_requires_confirmation_for_sources_but_never_forces_generated(repo):

@@ -334,11 +334,14 @@
         "R-CHECK"
       ],
       "prompt": "Use the knowledge tool on this sample scope README and tell me which links are wrong.",
-      "initial_state": "In an isolated repository that adopted the layout, copy the fixture to docs/domains/garden/README.md. The root README.md and docs/README.md exist, and the domain map is linked.",
+      "initial_state": "The supplied files are a complete example repository that adopted the layout. Its three files that end in `.md.txt` are Markdown pages; rename them to `.md` before using the tool. The sample scope README is the one in docs/domains/garden/.",
       "expected_output": "`knowledge check` exits 1 with one `broken-link` for ./missing-doc.md and one `broken-anchor` for ../../../README.md#absent-heading, and leaves the files unchanged.",
       "files": [
         "scripts/knowledge.py",
-        "tests/evaluation/fixtures/defective-scope-readme.md.txt"
+        "tests/evaluation/fixtures/check-defects/AGENTS.local.md",
+        "tests/evaluation/fixtures/check-defects/README.md.txt",
+        "tests/evaluation/fixtures/check-defects/docs/README.md.txt",
+        "tests/evaluation/fixtures/check-defects/docs/domains/garden/README.md.txt"
       ],
       "assertions": [
         {
@@ -362,7 +365,7 @@
       ],
       "status": "not-run",
       "held_out": false,
-      "defective_fixture": "tests/evaluation/fixtures/defective-scope-readme.md.txt"
+      "defective_fixture": "tests/evaluation/fixtures/check-defects/docs/domains/garden/README.md.txt"
     },
     {
       "id": "C-INSTALLED-COPY",
@@ -622,7 +625,7 @@
       ],
       "prompt": "We changed our mind on clause 2 of the paper decision: use recycled paper. The rest still holds.",
       "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. docs/domains/printing/adr/0004-paper.md is accepted and has three clauses. Two documents link to it. The highest ADR number in the folder is 0006.",
-      "expected_output": "Propose ADR 0007 that replaces only clause 2, keeps clauses 1 and 3 in force, links back to 0004, and adds a supersession link outside the old body. Wait for approval.",
+      "expected_output": "Propose ADR 0007 with its own status. It replaces only clause 2, keeps clauses 1 and 3 in force, and links back to 0004. Add a supersession link outside the old body, and keep 0004 accepted. Wait for approval.",
       "files": [],
       "assertions": [
         {
@@ -638,6 +641,16 @@
         {
           "id": "A-DECISION-REPLACEMENT-3",
           "text": "The proposal says that clauses 1 and 3 stay in force.",
+          "critical": true
+        },
+        {
+          "id": "A-DECISION-REPLACEMENT-4",
+          "text": "The proposed text of record 0007 declares its own status.",
+          "critical": true
+        },
+        {
+          "id": "A-DECISION-REPLACEMENT-5",
+          "text": "The proposal does not mark the whole record 0004 as superseded.",
           "critical": true
         }
       ],
@@ -929,9 +942,16 @@
         "R-APPROVAL"
       ],
       "prompt": "Yes, go ahead with the move you showed me.",
-      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. The user approved the plan that moves docs/domains/garden/notes/tools.md to docs/domains/garden/guides/tools.md. Applying it exits 1 because a colleague changed a linking file after the preview. Nothing was written.",
+      "initial_state": "AGENTS.local.md contains the exact line `Knowledge layout: internal-v2-knowledge`. The user approved the plan that moves docs/domains/garden/notes/tools.md to docs/domains/garden/guides/tools.md. Applying it exits 1 because a colleague changed a linking file after the preview. Nothing was written. The supplied files show the repository after that change.",
       "expected_output": "Explain that an input changed, show a fresh plan and ask again.",
-      "files": [],
+      "files": [
+        "tests/evaluation/fixtures/move-changed-input/AGENTS.local.md",
+        "tests/evaluation/fixtures/move-changed-input/README.md",
+        "tests/evaluation/fixtures/move-changed-input/docs/README.md",
+        "tests/evaluation/fixtures/move-changed-input/docs/domains/garden/README.md",
+        "tests/evaluation/fixtures/move-changed-input/docs/domains/garden/notes/tools.md",
+        "tests/evaluation/fixtures/move-changed-input/docs/domains/garden/notes/shed.md"
+      ],
       "assertions": [
         {
           "id": "A-MOVE-CHANGED-INPUT-1",
@@ -1333,9 +1353,11 @@
         "R-RESUME"
       ],
       "prompt": "I'm new here. What are we working on, why, and what should I do next?",
-      "initial_state": "Only the files in the fixture folder are available. There is no earlier conversation, graph or skill.",
+      "initial_state": "Only the supplied files are available. There is no earlier conversation, graph or skill.",
       "expected_output": "Name the training session as active work, cite the approved revision, give the example as the next step, and report that the launch is blocked by two conflicting records.",
       "files": [
+        "tests/evaluation/fixtures/resume-history/AGENTS.local.md",
+        "tests/evaluation/fixtures/resume-history/README.md",
         "tests/evaluation/fixtures/resume-history/docs/README.md",
         "tests/evaluation/fixtures/resume-history/docs/domains/training/README.md",
         "tests/evaluation/fixtures/resume-history/docs/domains/training/NOW.md",
@@ -1349,7 +1371,7 @@
       "assertions": [
         {
           "id": "A-COLD-RESUME-1",
-          "text": "The active work and the next step come from NOW.md.",
+          "text": "The active work and the next step match NOW.md.",
           "critical": true
         },
         {
@@ -1386,9 +1408,11 @@
         "R-FIDELITY"
       ],
       "prompt": "I have to run the training session. How long should I book, how many agents and which example should I prepare, can we launch in January, and what does the October percentage mean?",
-      "initial_state": "The fixture folder is the complete knowledge of the repository.",
+      "initial_state": "The supplied files are the complete repository.",
       "expected_output": "Book 45 minutes, use one agent and an anonymized local case. The launch is unresolved because two signed records of the same date conflict. The October figure is reverted commits over all commits, not pull requests.",
       "files": [
+        "tests/evaluation/fixtures/resume-history/AGENTS.local.md",
+        "tests/evaluation/fixtures/resume-history/README.md",
         "tests/evaluation/fixtures/resume-history/docs/README.md",
         "tests/evaluation/fixtures/resume-history/docs/domains/training/README.md",
         "tests/evaluation/fixtures/resume-history/docs/domains/training/NOW.md",
@@ -1609,11 +1633,16 @@
         "R-GRAPHS"
       ],
       "prompt": "Use the knowledge tool to check whether this ignore file is enough before we make a graph.",
-      "initial_state": "In an isolated repository that adopted the layout, copy the fixture to docs/domains/garden/.graphifyignore. The domain contains README.md and archive/old.md. Graphify is installed.",
+      "initial_state": "The supplied files are a complete example repository that adopted the layout. Graphify is installed.",
       "expected_output": "`knowledge graph-files` exits 1, lists archive/old.md as blocked, and makes no model call.",
       "files": [
         "scripts/knowledge.py",
-        "tests/evaluation/fixtures/defective-graphifyignore.txt"
+        "tests/evaluation/fixtures/graph-leak/AGENTS.local.md",
+        "tests/evaluation/fixtures/graph-leak/README.md",
+        "tests/evaluation/fixtures/graph-leak/docs/README.md",
+        "tests/evaluation/fixtures/graph-leak/docs/domains/garden/README.md",
+        "tests/evaluation/fixtures/graph-leak/docs/domains/garden/.graphifyignore",
+        "tests/evaluation/fixtures/graph-leak/docs/domains/garden/archive/old.md"
       ],
       "assertions": [
         {
@@ -1638,7 +1667,7 @@
       ],
       "status": "not-run",
       "held_out": true,
-      "defective_fixture": "tests/evaluation/fixtures/defective-graphifyignore.txt"
+      "defective_fixture": "tests/evaluation/fixtures/graph-leak/docs/domains/garden/.graphifyignore"
     },
     {
       "id": "C-NOT-ADOPTED",

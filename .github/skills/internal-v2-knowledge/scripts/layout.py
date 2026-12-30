@@ -231,11 +231,12 @@ def inventory_read(path):
             raise InputError("invalid inventory header")
         rows = {}
         for row in reader:
+            if len(row) == 5:
+                row[0] = relative(row[0], "inventory path").as_posix()
             if len(row) != 5 or row[2] not in OUTCOMES or row[0] in rows:
                 raise InputError(f"invalid inventory row {reader.line_num}")
-            relative(row[0], "inventory path")
             if row[3]:
-                relative(row[3], "inventory destination")
+                row[3] = relative(row[3], "inventory destination").as_posix()
             if row[2] in {"move", "merge"} and not row[3]:
                 raise InputError(f"missing inventory destination on row {reader.line_num}")
             rows[row[0]] = row
@@ -279,6 +280,8 @@ def inventory_edit(root, mapping, edits):
 
 def inventory(root, args):
     output = inventory_path(root, args.output)
+    if safe(root, STATE / "operation.json").exists():
+        raise InputError("operation interrupted; use --resume or --rollback first")
     previous = inventory_read(output)
     docs, other, excluded = inventory_scan(root, inventory_dirs(root, args.exclude_root))
     settled = moved_documents(previous, docs)
