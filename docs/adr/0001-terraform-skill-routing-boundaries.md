@@ -12,6 +12,9 @@ which owns the portable import runner and provider identity adapters. Mixed or
 ambiguous requests keep `internal-terraform` as the single primary owner; a
 separable language finding may be delegated to `internal-tf`.
 
+The wrapper hands off native test design to `internal-tdd` before authoring.
+See the [wrapper handoff](../../.github/skills/internal-terraform/SKILL.md#4-state-the-handoff).
+
 This layering preserves the public entrypoint, prevents unrelated preloading,
 keeps adoption and operational references conditional and bundle-relative, and
 separates import execution from adoption policy. The benchmark reports a
