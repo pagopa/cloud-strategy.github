@@ -366,6 +366,7 @@ def _run_cell(
             return f"exit {done.returncode}: {detail}"
         if _opened_installed_copy(f"{done.stdout}\n{done.stderr}", answer, skill):
             return "the model opened an installed copy of the skill; see transcript.log"
+        shutil.rmtree(folder / "artifacts", ignore_errors=True)
         _collect_artifacts(workspace, folder / "ws", folder / "artifacts")
     (folder / "response.md").write_text(answer, encoding="utf-8")
     return None
@@ -377,7 +378,7 @@ def run(args: argparse.Namespace) -> int:
         cell
         for cell in plan["cells"]
         if cell["host"] != "manual"
-        and not (args.run_dir / "cells" / cell["id"] / "response.md").exists()
+        and _response(args.run_dir, cell) is None
     ]
     for name in {cell["host"] for cell in cells}:
         if name not in HOSTS:
@@ -404,7 +405,8 @@ def run(args: argparse.Namespace) -> int:
 
 def _response(run_dir: Path, cell: dict[str, Any]) -> str | None:
     path = run_dir / "cells" / cell["id"] / "response.md"
-    return path.read_text(encoding="utf-8") if path.is_file() else None
+    answer = path.read_text(encoding="utf-8") if path.is_file() else ""
+    return answer if answer.strip() else None
 
 
 def _bullets(items: list[str]) -> str:

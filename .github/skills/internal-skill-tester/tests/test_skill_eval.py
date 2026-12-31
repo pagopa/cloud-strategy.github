@@ -320,12 +320,18 @@ def test_run_saves_the_answer_and_new_files(skills, tmp_path, monkeypatch):
         "pathlib.Path(sys.argv[1]).write_text('done')",
     )
     _prepare_fake(skills, tmp_path / "run")
+    blank = _plan(tmp_path / "run")["cells"][0]["id"]
+    (tmp_path / "run/cells" / blank / "response.md").write_text(" \n")
+    stale = tmp_path / "run/cells" / blank / "artifacts/stale.txt"
+    stale.parent.mkdir(exist_ok=True)
+    stale.write_text("old")
     assert EVAL.main(["run", "--run-dir", str(tmp_path / "run")]) == 0
     for cell in _plan(tmp_path / "run")["cells"]:
         folder = tmp_path / "run/cells" / cell["id"]
         assert (folder / "response.md").read_text() == "done"
         assert (folder / "artifacts/made.txt").read_text() == "hi"
         assert not (folder / "artifacts/skill").exists()
+    assert not stale.exists()
 
 
 def test_failed_host_call_is_blocked_and_never_replaced(
@@ -759,6 +765,19 @@ def test_compatibility_is_unverified_without_economy_answers(skills, tmp_path, c
     assert summary["effect"] == "incomplete"
     assert len(summary["not_run"]) == 4
     assert EVAL.main(["compare", "--run-dir", str(run_dir)]) == 1
+
+
+def test_an_empty_answer_is_blocked_and_never_graded(skills, tmp_path):
+    run_dir = tmp_path / "run"
+    _prepare(skills, run_dir)
+    _answer_all(run_dir)
+    empty = _plan(run_dir)["cells"][0]
+    (run_dir / "cells" / empty["id"] / "response.md").write_text("\n")
+    EVAL.main(["sheets", "--run-dir", str(run_dir)])
+    _grade(run_dir, lambda cell: set())
+    assert EVAL.main(["record", "--run-dir", str(run_dir)]) == 0
+    statuses = [c["status"] for r in _records(run_dir) for c in r["case_results"]]
+    assert sorted(statuses) == ["blocked"] + ["passed"] * 7
 
 
 def test_compare_fails_when_both_versions_miss_a_critical_check(skills, tmp_path):
