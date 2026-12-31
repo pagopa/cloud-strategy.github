@@ -1,9 +1,46 @@
 [tool.ruff]
 line-length = 88
 target-version = "py313"
-exclude = [
-    ".github/tools/.venv",
+extend-exclude = [
+    # Imported skills. Repository-owned skills start with internal- or local-.
+    ".github/skills/[!il]*",
+    ".github/skills/i[!n]*",
+    ".github/skills/l[!o]*",
+    # Test inputs, some with intentional defects.
+    "fixtures",
 ]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I"]
+select = [
+    "E4",
+    "E7",
+    "E9",
+    "F",
+    "I",
+    # Failures that nobody sees.
+    "B015",
+    "B017",
+    "B018",
+    "E722",
+    "PLW0133",
+    "PLW1510",
+    "S110",
+    "S112",
+    # State shared between calls.
+    "B006",
+    "B012",
+    # Unsafe calls.
+    "S113",
+    "S301",
+    "S307",
+    "S506",
+    "S602",
+    "S604",
+    "S605",
+    # Suppressions must name a valid rule. RUF100 is missing because the shared
+    # pre-commit hook ignores E402, so valid E402 comments would look unused.
+    "PGH003",
+    "PGH004",
+    "RUF102",
+    "RUF103",
+]
