@@ -93,6 +93,19 @@ def test_terraform_benchmark_excludes_forbidden_references_from_the_proxy() -> N
         )
 
 
+def test_gateway_benchmark_measures_only_live_skills() -> None:
+    module = _load_benchmark_module()
+    scenarios = module.build_gateway_report(REPO_ROOT)["required_context_scenarios"]
+
+    assert scenarios
+    for scenario in scenarios:
+        skill_paths = [
+            SKILLS_ROOT / name / "SKILL.md" for name in scenario["required_skills"]
+        ]
+        assert all(path.is_file() for path in skill_paths), scenario["scenario"]
+        assert scenario["bytes"] == sum(path.stat().st_size for path in skill_paths)
+
+
 def test_benchmark_output_labels_static_proxy_and_runtime_gap(capsys: Any) -> None:
     module = _load_benchmark_module()
 

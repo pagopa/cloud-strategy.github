@@ -66,9 +66,9 @@
   ],
   "triggers": {"queries": [
     {"id": "Q-01", "query": "Execute the approved plan", "should_trigger": true, "split": "train"},
-    {"id": "Q-02", "query": "+plan", "should_trigger": false, "split": "train", "competing_owner": "internal-gateway-writing-plans"},
+    {"id": "Q-02", "query": "Write the plan for the design we approved", "should_trigger": false, "split": "train", "competing_owner": "internal-gateway-writing-plans"},
     {"id": "Q-03", "query": "Resume the approved task", "should_trigger": true, "split": "held-out"},
-    {"id": "Q-04", "query": "Help me decide whether to do this change", "should_trigger": false, "split": "held-out", "competing_owner": "internal-gateway-idea"},
+    {"id": "Q-04", "query": "Help me decide whether to do this change", "should_trigger": false, "split": "held-out", "competing_owner": "internal-gateway-critical-master"},
     {"id": "Q-05", "query": "Use execute plans for the active plan and finish all tasks", "should_trigger": true, "split": "train"},
     {"id": "Q-06", "query": "Resume this current plan from task 3, preserving my edits", "should_trigger": true, "split": "held-out"},
     {"id": "Q-07", "query": "Create only a plan, do not implement", "should_trigger": false, "split": "train", "competing_owner": "internal-gateway-writing-plans"},

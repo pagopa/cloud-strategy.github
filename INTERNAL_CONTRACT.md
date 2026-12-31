@@ -88,7 +88,6 @@ Treat the current skill-first architecture as the source of truth. Do not infer 
 - Goal: keep owner selection deterministic and visible without creating a hidden router.
 - Scope:
   - `AGENTS.md`
-  - `.github/skills/internal-gateway-idea/**`
   - `.github/skills/internal-review-high-level/**`
   - `.github/skills/internal-gateway-simple-task/**`
   - `.github/skills/internal-gateway-execute-plans/**`
@@ -122,7 +121,7 @@ Treat the current skill-first architecture as the source of truth. Do not infer 
   - `docs/repository-context.md`, `docs/architecture.md`, `docs/tech.md`, and `docs/structure.md` are mandatory consumer-local knowledge documents scaffolded only when missing and preserved after creation
   - `docs/README.md` explains knowledge-document roles and routing without becoming a policy owner
   - each knowledge document remains descriptive and cannot override binding policy
-  - runtime workflow and context-loading guidance lives in relevant skills, especially `internal-gateway-idea`, `internal-review-high-level`, `internal-gateway-simple-task`, and `internal-gateway-execute-plans`
+  - runtime workflow and context-loading guidance lives in relevant skills, especially `internal-review-high-level`, `internal-gateway-simple-task`, and `internal-gateway-execute-plans`
   - the retired `docs/03-local-ai-runtime-operating-model.md` file is not recreated or synchronized into consumers
   - sync automation preserves existing consumer-local knowledge documents after initial scaffold creation and blocks ambiguous legacy coexistence
   - `.github/templates/` remains source-side scaffold material and is not mirrored as a target catalog family
@@ -297,10 +296,10 @@ Treat the current skill-first architecture as the source of truth. Do not infer 
 - Scope:
   - shared operating-model skills
 - Expected behavior:
-  - `internal-gateway-idea`, `internal-gateway-simple-task`, and `internal-gateway-critical-master` remain the canonical repository-owned skill-first gateway core
+  - `internal-gateway-simple-task` and `internal-gateway-critical-master` remain the canonical repository-owned skill-first gateway core
   - the default operational model uses direct owner selection or user-selected skills with visible phases instead of a hidden repository-owned front-door router
   - retained execution stays separate: approved retained plans are executed by `internal-gateway-execute-plans`
-  - ambiguous or mixed-shape entry fails safe to `internal-gateway-idea`
+  - ambiguous or mixed-shape entry follows `AGENTS.md`: ask one specific question before any affected edit; the user can call `grill-me` for a longer interview, and `internal-gateway-simple-task` keeps its own bounded `/grill-me` step
   - unclear target state and multiple credible paths are explicit planning triggers
   - `internal-gateway-codebase-improvement` is a manual-only specialist gateway outside the canonical gateway core; it must not become an implicit fallback, peer-dispatch target, or replacement for an existing gateway owner
   - critical challenge keeps its owner-defined outcomes explicit: `solid`, `revise`, `reframe`, or `clarify`

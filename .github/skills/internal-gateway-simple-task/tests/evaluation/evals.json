@@ -121,7 +121,7 @@
       {"id": "Q-03", "query": "The inventory test fails after my change; diagnose and fix it.", "should_trigger": true, "split": "train"},
       {"id": "Q-04", "query": "Add the missing description field to this skill's openai.yaml and validate the catalog.", "should_trigger": true, "split": "held-out"},
       {"id": "Q-05", "query": "Update the Makefile help text to list the new target and run make help.", "should_trigger": true, "split": "held-out"},
-      {"id": "Q-06", "query": "Help me decide whether we should split the repository in two.", "should_trigger": false, "split": "train", "competing_owner": "internal-gateway-idea"},
+      {"id": "Q-06", "query": "Help me decide whether we should split the repository in two.", "should_trigger": false, "split": "train", "competing_owner": "internal-github-platform"},
       {"id": "Q-07", "query": "Write an implementation plan for the approved catalog migration.", "should_trigger": false, "split": "train", "competing_owner": "internal-gateway-writing-plans"},
       {"id": "Q-08", "query": "Execute the approved plan in tmp/superpowers/plans.", "should_trigger": false, "split": "train", "competing_owner": "internal-gateway-execute-plans"},
       {"id": "Q-09", "query": "Roll out the new branch protection to all 40 org repositories this week.", "should_trigger": false, "split": "held-out"},

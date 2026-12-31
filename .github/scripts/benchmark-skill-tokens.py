@@ -290,39 +290,19 @@ def build_terraform_scenario_report(root: Path) -> list[dict[str, Any]]:
     return reports
 
 
-GATEWAY_SKILL = "internal-gateway-idea"
 REVIEW_COUNTERCHECK_SKILL = "internal-gateway-critical-master"
 
 GATEWAY_REQUIRED_CONTEXT_SCENARIOS: dict[str, list[str]] = {
-    "Direct execute": [GATEWAY_SKILL, "internal-gateway-simple-task"],
-    "Define Gate 0": [GATEWAY_SKILL, "grill-me"],
-    "Define idea and critical": [
-        GATEWAY_SKILL,
-        "grill-me",
-        "internal-gateway-critical-master",
-    ],
-    "Plan handoff": [GATEWAY_SKILL, "internal-gateway-writing-plans"],
-    "Approved apply-plan": [GATEWAY_SKILL, "internal-gateway-execute-plans"],
+    "Direct execute": ["internal-gateway-simple-task"],
+    "Plan handoff": ["internal-gateway-writing-plans"],
+    "Approved apply-plan": ["internal-gateway-execute-plans"],
     "Review counter-check": [
         REVIEW_COUNTERCHECK_SKILL,
     ],
 }
 
-IDEA_GATEWAY_SKILL = "internal-gateway-idea"
-
-IDEA_GATEWAY_SCENARIOS: dict[str, list[str]] = {
-    "Idea core entry": [IDEA_GATEWAY_SKILL],
-    "Interview support": [IDEA_GATEWAY_SKILL, "grill-me"],
-    "Mandatory critical pass": [
-        IDEA_GATEWAY_SKILL,
-        "internal-gateway-critical-master",
-    ],
-    "Visible handoff": [IDEA_GATEWAY_SKILL],
-}
-
 GATEWAY_OUTPUT_FIELD_SCENARIOS: dict[str, list[str]] = {
     "Terminal direct execute": ["result", "evidence", "risk"],
-    "Define checkpoint": ["gate", "brief", "validation", "risk", "checkpoint"],
     "Plan checkpoint": ["decision", "validation", "risk", "checkpoint"],
     "Non-terminal apply-plan stop": [
         "state",
@@ -336,14 +316,6 @@ GATEWAY_OUTPUT_FIELD_SCENARIOS: dict[str, list[str]] = {
 
 
 def build_gateway_report(root: Path) -> dict[str, Any]:
-    core_bytes = len(
-        (root / ".github" / "skills" / GATEWAY_SKILL / "SKILL.md").read_bytes()
-    )
-    bundle_dir = root / ".github" / "skills" / GATEWAY_SKILL
-    bundle_bytes = sum(
-        len(p.read_bytes()) for p in bundle_dir.rglob("*") if p.is_file()
-    )
-
     context_scenarios: list[dict[str, Any]] = []
     for name, skills in GATEWAY_REQUIRED_CONTEXT_SCENARIOS.items():
         total_bytes = 0
@@ -375,53 +347,8 @@ def build_gateway_report(root: Path) -> dict[str, Any]:
         )
 
     return {
-        "core_bytes": core_bytes,
-        "core_estimated_tokens": (core_bytes + ESTIMATED_TOKEN_BYTES - 1)
-        // ESTIMATED_TOKEN_BYTES,
-        "bundle_bytes": bundle_bytes,
-        "bundle_estimated_tokens": (bundle_bytes + ESTIMATED_TOKEN_BYTES - 1)
-        // ESTIMATED_TOKEN_BYTES,
         "required_context_scenarios": context_scenarios,
         "output_field_scenarios": output_scenarios,
-    }
-
-
-def build_idea_gateway_report(root: Path) -> dict[str, Any]:
-    core_path = root / ".github" / "skills" / IDEA_GATEWAY_SKILL / "SKILL.md"
-    core_bytes = len(core_path.read_bytes()) if core_path.exists() else 0
-    bundle_dir = root / ".github" / "skills" / IDEA_GATEWAY_SKILL
-    bundle_bytes = (
-        sum(len(p.read_bytes()) for p in bundle_dir.rglob("*") if p.is_file())
-        if bundle_dir.exists()
-        else 0
-    )
-
-    context_scenarios: list[dict[str, Any]] = []
-    for name, skills in IDEA_GATEWAY_SCENARIOS.items():
-        total_bytes = 0
-        deduped = list(dict.fromkeys(skills))
-        for skill_name in deduped:
-            skill_path = root / ".github" / "skills" / skill_name / "SKILL.md"
-            if skill_path.exists():
-                total_bytes += len(skill_path.read_bytes())
-        context_scenarios.append(
-            {
-                "scenario": name,
-                "required_skills": deduped,
-                "bytes": total_bytes,
-                "estimated_tokens": (total_bytes + ESTIMATED_TOKEN_BYTES - 1)
-                // ESTIMATED_TOKEN_BYTES,
-            }
-        )
-
-    return {
-        "core_bytes": core_bytes,
-        "core_estimated_tokens": (core_bytes + ESTIMATED_TOKEN_BYTES - 1)
-        // ESTIMATED_TOKEN_BYTES,
-        "bundle_bytes": bundle_bytes,
-        "bundle_estimated_tokens": (bundle_bytes + ESTIMATED_TOKEN_BYTES - 1)
-        // ESTIMATED_TOKEN_BYTES,
-        "context_scenarios": context_scenarios,
     }
 
 
@@ -480,7 +407,6 @@ def main(argv: list[str] | None = None) -> int:
     terraform_scenario_reports = build_terraform_scenario_report(root)
     description_reports = build_description_report(root)
     gateway_report = build_gateway_report(root)
-    idea_gateway_report = build_idea_gateway_report(root)
 
     description_reports.sort(key=lambda r: r["description_tokens"], reverse=True)
 
@@ -493,7 +419,6 @@ def main(argv: list[str] | None = None) -> int:
         "terraform_scenarios": terraform_scenario_reports,
         "descriptions": description_reports,
         "gateway": gateway_report,
-        "idea_gateway": idea_gateway_report,
         "summary": {
             "total_scenarios": len(scenario_reports) + len(terraform_scenario_reports),
             "total_skills_measured": len(description_reports),
@@ -507,8 +432,6 @@ def main(argv: list[str] | None = None) -> int:
                 ],
                 default=0,
             ),
-            "gateway_core_bytes": gateway_report["core_bytes"],
-            "gateway_bundle_bytes": gateway_report["bundle_bytes"],
         },
     }
 

@@ -11,13 +11,13 @@ scope, checks, and boundary between planning and execution.
 
 ## When to use
 
-- An explicit `+plan` selection arrives from `/internal-gateway-idea`.
 - The user explicitly requests a plan from an approved design, reviewed spec,
   concrete direct requirements, or a legacy plan for re-authoring.
 
 ## When not to use
 
-- Early analysis: route to `/internal-gateway-idea`.
+- Unclear idea: write no plan. Ask one specific question with your recommendation.
+  For a longer interview, the user can call `grill-me`; do not start it.
 - One-session implementation: route to `/internal-gateway-simple-task`.
 - Execution: when the user asks to execute the identified plan, route to
   `/internal-gateway-execute-plans` without another confirmation.
@@ -37,16 +37,33 @@ scope, checks, and boundary between planning and execution.
 
 Require a plan request, readable source, target, and anti-scope.
 
-- A verified idea spec with `plan_authoring_ready: true` needs no new discovery
-  round. Readiness and `implementation_permission: false` grant no implementation
+- An approved design, reviewed spec, or concrete requirements with no open decision
+  need no new discovery round. Approval of the source grants no implementation
   authority.
 - Compare the source with accepted requirements, using its version when
   available. Resolve missing content or material differences. State where the
   user's latest explicit requirements supersede the source.
 - A legacy `## Execution Manifest` plan is read-only conversion input. Write a new
   plan only on explicit re-authoring, and inherit no legacy authority.
+- If the request suggests a solution, state the need apart from it in the plan. Do
+  not replace the suggested solution without the user's decision.
+- If people could read a term in two ways, take its meaning from the source. If the
+  source does not settle it, ask the user. State that one meaning in the plan and
+  use the term only with it.
+- If the work is high-risk and nothing shows that the source had a critical review,
+  offer one by `/internal-gateway-critical-master` before you write the plan. An
+  approval is not a critical review. High-risk work is hard to reverse, crosses teams
+  or systems, has a high blast radius, or carries governance or regulatory risk. Do
+  not offer the review for other work.
+  - The review is optional. If the user declines, write the plan without it. Do not
+    offer it again for the same source.
+  - If the review runs, the user decides each open finding (🛑, 🚧, 💹) before you
+    write the plan: integrate, reject, accept the risk, or route it to another
+    owner. Integrate no finding on your own.
 
-**Complete when:** all four inputs are present and no material difference is open.
+**Complete when:** all four inputs are present, each ambiguous term has one meaning,
+the user has answered any review offer, and no material difference or review finding
+is open.
 
 ### 2. Set the output path
 
@@ -83,9 +100,10 @@ it.
 
 ### 4. Hand off to the planner
 
-Pass to `/addyosmani-planning-and-task-breakdown` the accepted requirements,
-relevant local evidence, target, anti-scope, exact output path, and the executor's
-applicable workspace, operation, authority, and verification constraints.
+Pass to `/addyosmani-planning-and-task-breakdown` the need, accepted requirements,
+settled terms, relevant local evidence, target, anti-scope, exact output path, and
+the executor's applicable workspace, operation, authority, and verification
+constraints.
 
 Override its defaults:
 

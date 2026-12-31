@@ -42,8 +42,8 @@ the condition below is proved by local evidence.
 - `/superpowers-verification-before-completion`: required before any
   completion, passing, fixed, or no-gap claim.
 - `/addyosmani-code-simplification`: explicit simplification work only.
-- `/internal-gateway-idea` and `/internal-gateway-writing-plans`: handoff owners
-  when this route stops or the work is promoted.
+- `/internal-gateway-writing-plans`: handoff owner when the work is promoted to a
+  retained plan.
 
 ## Internal Execution Brief
 
@@ -82,8 +82,7 @@ Brief lifecycle and ownership:
 - When promotion creates a retained implementation plan, authority transfers
   to `/internal-gateway-writing-plans` and the brief retires as authority.
 - Supporting skills may contribute evidence, but may not create competing
-  briefs. `/internal-gateway-idea` owns conversation-first idea analysis and
-  `/internal-gateway-writing-plans` owns retained-plan work.
+  briefs. `/internal-gateway-writing-plans` owns retained-plan work.
 
 Authority and closeout:
 

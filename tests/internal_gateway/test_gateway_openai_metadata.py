@@ -10,7 +10,6 @@ SKILLS_ROOT = REPO_ROOT / ".github" / "skills"
 GATEWAYS = (
     "internal-gateway-critical-master",
     "internal-gateway-execute-plans",
-    "internal-gateway-idea",
     "internal-gateway-simple-task",
     "internal-gateway-writing-plans",
 )
@@ -27,15 +26,10 @@ def _prompt(name: str) -> str:
     return _metadata(name)["interface"]["default_prompt"]
 
 
-@pytest.mark.parametrize(
-    ("name", "allowed"),
-    [
-        ("internal-gateway-execute-plans", True),
-        ("internal-gateway-idea", False),
-    ],
-)
-def test_gateway_implicit_invocation_policy(name: str, allowed: bool) -> None:
-    assert _metadata(name)["policy"] == {"allow_implicit_invocation": allowed}
+def test_executor_implicit_invocation_policy() -> None:
+    assert _metadata("internal-gateway-execute-plans")["policy"] == {
+        "allow_implicit_invocation": True
+    }
 
 
 @pytest.mark.parametrize("name", GATEWAYS)
@@ -56,7 +50,3 @@ def test_executor_prompt_names_its_implementer_as_a_cross_skill_route() -> None:
 )
 def test_other_gateway_prompts_never_mention_the_executor(name: str) -> None:
     assert "$internal-gateway-execute-plans" not in _prompt(name)
-
-
-def test_idea_prompt_loads_the_spec_owner_only_on_demand() -> None:
-    assert "$mattpocock-to-spec" not in _prompt("internal-gateway-idea")

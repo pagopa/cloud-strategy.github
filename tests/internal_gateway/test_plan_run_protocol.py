@@ -7,7 +7,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILLS_ROOT = REPO_ROOT / ".github" / "skills"
-IDEA_ROOT = SKILLS_ROOT / "internal-gateway-idea"
+SIMPLE_TASK_ROOT = SKILLS_ROOT / "internal-gateway-simple-task"
 WRITER_ROOT = SKILLS_ROOT / "internal-gateway-writing-plans"
 EXECUTOR_ROOT = SKILLS_ROOT / "internal-gateway-execute-plans"
 
@@ -29,18 +29,6 @@ def _cases(pack: dict[str, object]) -> dict[str, dict[str, object]]:
 
 
 def test_public_route_metadata_has_one_explicit_owner_per_handoff() -> None:
-    assert _metadata(IDEA_ROOT)["route_contract"] == {
-        "owner": "/internal-gateway-idea",
-        "mode": "analysis-only",
-        "spec_handoff": "/mattpocock-to-spec",
-        "plan_handoff": "/internal-gateway-writing-plans",
-        "execution_handoff": "/internal-gateway-execute-plans",
-        "forbidden_pre_acceptance_routes": [
-            "/internal-tdd",
-            "/internal-gateway-writing-plans",
-            "/internal-gateway-execute-plans",
-        ],
-    }
     writer_prompt = _metadata(WRITER_ROOT)["interface"]["default_prompt"]
     executor_prompt = _metadata(EXECUTOR_ROOT)["interface"]["default_prompt"]
     assert "$internal-gateway-writing-plans" in writer_prompt
@@ -49,28 +37,19 @@ def test_public_route_metadata_has_one_explicit_owner_per_handoff() -> None:
 
 
 def test_gateway_routes_match_invocation_and_eval_contracts() -> None:
-    routes = _metadata(IDEA_ROOT)["route_contract"]
     contracts = {
-        "owner": (
-            False,
-            {"C-SETUP-GRILL": "R-EXPLICIT", "C-PLAN-ROUTE": "R-PLAN-ROUTE"},
-        ),
-        "plan_handoff": (True, {"C-SINGLE-OUTPUT": "R-OUTPUT-AUTHORITY"}),
-        "execution_handoff": (
-            True,
-            {
-                "C-NATURAL-LANGUAGE-EXECUTION": "R-APPROVAL",
-                "C-INTERNAL-CALL-NO-AUTHORITY": "R-APPROVAL",
-                "C-AMBIGUOUS-PLAN": "R-SELECTION",
-            },
-        ),
+        WRITER_ROOT: {"C-SINGLE-OUTPUT": "R-OUTPUT-AUTHORITY"},
+        EXECUTOR_ROOT: {
+            "C-NATURAL-LANGUAGE-EXECUTION": "R-APPROVAL",
+            "C-INTERNAL-CALL-NO-AUTHORITY": "R-APPROVAL",
+            "C-AMBIGUOUS-PLAN": "R-SELECTION",
+        },
     }
     triggers = {}
-    for route, (implicit, bindings) in contracts.items():
-        name = routes[route].removeprefix("/")
-        root = SKILLS_ROOT / name
+    for root, bindings in contracts.items():
+        name = root.name
         policy = _metadata(root).get("policy", {})
-        assert policy.get("allow_implicit_invocation", True) is implicit, name
+        assert policy.get("allow_implicit_invocation", True) is True, name
         pack = _eval_pack(root)
         assert pack["skill"] == name
         requirements = {item["id"] for item in pack["requirements"]}
@@ -78,13 +57,14 @@ def test_gateway_routes_match_invocation_and_eval_contracts() -> None:
         for case_id, requirement in bindings.items():
             assert requirement in requirements, name
             assert requirement in cases[case_id]["requirement_ids"], case_id
-        triggers[route] = {q["id"]: q for q in pack["triggers"]["queries"]}
+        triggers[root] = {q["id"]: q for q in pack["triggers"]["queries"]}
 
+    simple_task_queries = _eval_pack(SIMPLE_TASK_ROOT)["triggers"]["queries"]
     for target, other in (
-        ("plan_handoff", "execution_handoff"),
-        ("execution_handoff", "plan_handoff"),
+        (WRITER_ROOT, EXECUTOR_ROOT),
+        (EXECUTOR_ROOT, WRITER_ROOT),
     ):
-        owner = routes[target].removeprefix("/")
+        owner = target.name
         accepted = triggers[target]["Q-01"]
         rejected = triggers[other]["Q-02"]
         assert accepted["should_trigger"] is True, owner
@@ -93,21 +73,13 @@ def test_gateway_routes_match_invocation_and_eval_contracts() -> None:
         assert rejected["competing_owner"] == owner
         assert any(
             q["should_trigger"] is False and q.get("competing_owner") == owner
-            for q in triggers["owner"].values()
+            for q in simple_task_queries
         ), owner
 
 
 def test_f1_and_f2_cases_bind_the_new_authoring_contracts() -> None:
-    idea_cases = _cases(_eval_pack(IDEA_ROOT))
     writer_cases = _cases(_eval_pack(WRITER_ROOT))
     executor_cases = _cases(_eval_pack(EXECUTOR_ROOT))
-    assert {
-        "C-SPEC-DIRECT",
-        "C-SPEC-COHERENCE",
-        "C-SPEC-CONTENT-COMPARISON",
-        "C-SPEC-NEW-TEST-DECISION",
-        "C-PLAN-ROUTE",
-    } <= idea_cases.keys()
     assert {
         "C-F1-CONTENT-COMPARISON",
         "C-F2-MULTI-TARGET",
@@ -121,7 +93,7 @@ def test_f1_and_f2_cases_bind_the_new_authoring_contracts() -> None:
         "C-HISTORICAL-RUN",
         "C-CURRENT-RESUME",
     } <= executor_cases.keys()
-    for cases in (idea_cases, writer_cases, executor_cases):
+    for cases in (writer_cases, executor_cases):
         for case in cases.values():
             assert case["kind"] == "rubric"
             assert case["status"] == "not-run"

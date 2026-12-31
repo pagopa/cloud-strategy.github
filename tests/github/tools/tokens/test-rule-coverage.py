@@ -21,7 +21,6 @@ from tokens.rules import (  # noqa: E402
     check_agents_operational_procedure_markers,
     check_copilot_review_budget,
     check_duplicate_markdown_bodies,
-    check_gateway_core_budget,
     check_imported_skill_description_budget,
     check_internal_agent_skill_list_size,
     check_internal_root_policy_overlap,
@@ -171,11 +170,6 @@ def _paired_agent_skill_overlap(root: Path) -> list[Finding]:
     return check_paired_agent_skill_overlap(root)
 
 
-def _gateway_core_budget(root: Path) -> list[Finding]:
-    _write(root, ".github/skills/internal-gateway-idea/SKILL.md", "x" * 16287)
-    return check_gateway_core_budget(root)
-
-
 TOKEN_RULE_CASES: list[tuple[str, RuleCase]] = [
     ("root-always-on-budget", _root_always_on_budget),
     ("copilot-review-over-budget", _copilot_review_budget),
@@ -190,7 +184,6 @@ TOKEN_RULE_CASES: list[tuple[str, RuleCase]] = [
     ("duplicate-skill-entry", _duplicate_skill_entry),
     ("internal-root-policy-overlap", _internal_root_policy_overlap),
     ("paired-agent-skill-overlap", _paired_agent_skill_overlap),
-    ("gateway-core-byte-budget", _gateway_core_budget),
 ]
 
 

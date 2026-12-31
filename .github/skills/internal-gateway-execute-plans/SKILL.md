@@ -18,7 +18,9 @@ progress, checks, and one final execution review.
 
 ## When not to use
 
-- Unclear idea: route to `/internal-gateway-idea`.
+- Unclear idea: execute nothing. Ask one specific question with your
+  recommendation. For a longer interview, the user can call `grill-me`; do not
+  start it.
 - Missing plan: route to `/internal-gateway-writing-plans`.
 - Legacy `## Execution Manifest` plan or historical run file: keep it read-only.
   It grants no current authority and does not block a normal resume of a current
