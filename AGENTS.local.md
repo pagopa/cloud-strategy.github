@@ -74,6 +74,9 @@ as consumer-repository defaults without an explicit sync contract change.
 
 ## Standards Repository Validation
 
+- For one test path, run `.github/tools/.venv/bin/python -m pytest -q <path>`.
+  The system Python has no PyYAML, and Ruff is in the same `bin` folder. For the
+  full suite, run `make test`: it is parallel, and plain `pytest` is serial.
 - Run `make token-risks` or
   `./.github/tools/run.sh detect-token-risks --root .` after changes that
   affect root policy or major AI assets in this repository.
