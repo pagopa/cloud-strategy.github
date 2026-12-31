@@ -2,6 +2,11 @@
 
 ## AWS SCP — Region restriction
 
+Global services answer from one Region, often `us-east-1`. `NotAction` keeps
+them reachable. Add the other
+[global services](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_examples_aws_deny-requested-region.html)
+that you use.
+
 ```json
 {
   "Version": "2012-10-17",
@@ -9,7 +14,15 @@
     {
       "Sid": "DenyUnapprovedRegions",
       "Effect": "Deny",
-      "Action": "*",
+      "NotAction": [
+        "budgets:*",
+        "cloudfront:*",
+        "iam:*",
+        "organizations:*",
+        "route53:*",
+        "sts:*",
+        "support:*"
+      ],
       "Resource": "*",
       "Condition": {
         "StringNotEquals": {
@@ -21,14 +34,20 @@
 }
 ```
 
-## AWS SCP — Enforce encryption at rest
+## AWS SCP — Require SSE-KMS for S3 uploads
+
+S3 already encrypts every new object. This SCP requires SSE-KMS in general
+purpose buckets. Each upload must send the encryption header, even if the bucket
+default is SSE-KMS, because `StringNotEquals` also matches a missing key.
+Directory buckets need a separate rule, because they authorize uploads with
+`s3express:CreateSession`.
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "DenyUnencryptedS3",
+      "Sid": "DenyS3UploadsWithoutSseKms",
       "Effect": "Deny",
       "Action": "s3:PutObject",
       "Resource": "*",
@@ -44,6 +63,9 @@
 
 ## AWS SCP — Tag enforcement
 
+`ec2:RunInstances` also authorizes the image, subnet, and security group, which
+never carry the request tag. Name only the resources that the call creates.
+
 ```json
 {
   "Version": "2012-10-17",
@@ -56,7 +78,11 @@
         "rds:CreateDBInstance",
         "lambda:CreateFunction"
       ],
-      "Resource": "*",
+      "Resource": [
+        "arn:aws:ec2:*:*:instance/*",
+        "arn:aws:rds:*:*:db:*",
+        "arn:aws:lambda:*:*:function:*"
+      ],
       "Condition": {
         "Null": {
           "aws:RequestTag/CostCenter": "true"
@@ -69,27 +95,10 @@
 
 ## AWS SCP — Essential service exemptions
 
-Always include these exemptions in blanket deny SCPs:
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "AllowEssentialServices",
-      "Effect": "Allow",
-      "Action": [
-        "iam:*",
-        "organizations:*",
-        "support:*",
-        "sts:*",
-        "budgets:*"
-      ],
-      "Resource": "*"
-    }
-  ]
-}
-```
+In every blanket deny SCP, list `iam:*`, `organizations:*`, `support:*`, `sts:*`,
+and `budgets:*` in the `NotAction` of the Deny statement, as in the region
+restriction above. A separate `Allow` statement exempts nothing, because an
+explicit Deny always wins.
 
 ## Azure Policy — Deny public IP addresses
 
@@ -114,12 +123,15 @@ Always include these exemptions in blanket deny SCPs:
 
 ## Azure Policy — Enforce allowed locations
 
+`Indexed` mode skips resource types without a location, and also resource groups.
+Assign the built-in `Allowed locations for resource groups` policy for those.
+
 ```json
 {
   "properties": {
     "displayName": "Allowed locations",
     "description": "Restrict resource creation to approved regions",
-    "mode": "All",
+    "mode": "Indexed",
     "parameters": {
       "allowedLocations": {
         "type": "Array",
@@ -129,10 +141,10 @@ Always include these exemptions in blanket deny SCPs:
     },
     "policyRule": {
       "if": {
-        "not": {
-          "field": "location",
-          "in": "[parameters('allowedLocations')]"
-        }
+        "allOf": [
+          { "field": "location", "notIn": "[parameters('allowedLocations')]" },
+          { "field": "location", "notEquals": "global" }
+        ]
       },
       "then": {
         "effect": "deny"

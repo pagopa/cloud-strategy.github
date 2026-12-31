@@ -41,12 +41,10 @@ workflow-root `env` or `jobs.<job_id>.env`.
     path: ${{ runner.temp }}/pre-commit-cache
     key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
 
-- name: Use cached path in a shell step
+- name: Run pre-commit with the cache
   env:
-    PRE_COMMIT_CACHE_DIR: ${{ runner.temp }}/pre-commit-cache
-  run: |
-    mkdir -p "${PRE_COMMIT_CACHE_DIR}"
-    echo "Using cache at ${PRE_COMMIT_CACHE_DIR}"
+    PRE_COMMIT_HOME: ${{ runner.temp }}/pre-commit-cache
+  run: pre-commit run --all-files
 ```
 
 ## Artifact transfer example

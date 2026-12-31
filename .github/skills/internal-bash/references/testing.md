@@ -61,7 +61,7 @@ class HelperContractTests(unittest.TestCase):
 
     def test_sourcing_keeps_the_caller_options(self):
         result = subprocess.run(
-            [BASH, "-c", 'set +o; printf "%s\\n" "--"; . "$1"; set +o',
+            [BASH, "-c", 'set +o; shopt -p; printf "%s\\n" "--"; . "$1"; set +o; shopt -p',
              "helper-test", str(HELPER)],
             cwd=self.root, env=self.env, capture_output=True,
             text=True, check=False, timeout=5,

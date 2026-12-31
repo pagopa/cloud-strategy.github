@@ -23,7 +23,10 @@ export async function handler(event, context) {
     return json(200, item);
   } catch (error) {
     console.error("get-item-failed", { requestId, message: error.message });
-    return json(error.statusCode ?? 500, { error: "Internal server error" });
+    if (error.statusCode === 404) {
+      return json(404, { error: "Not found" });
+    }
+    return json(500, { error: "Internal server error" });
   }
 }
 
@@ -38,8 +41,9 @@ function json(statusCode, payload) {
 
 Node.js note:
 
-- Set `context.callbackWaitsForEmptyEventLoop = false` only when open handles
-  are intentional and understood.
+- An `async` handler returns without waiting for open handles.
+  `context.callbackWaitsForEmptyEventLoop = false` changes only callback-based
+  handlers, which need Node.js 22 or earlier.
 
 ## SQS batch consumer shape
 
@@ -61,8 +65,9 @@ def handler(event, context):
             process_message(message)
         except Exception as exc:
             logger.error(
-                "process-message-failed",
-                extra={"message_id": record["messageId"], "error": str(exc)},
+                "process-message-failed message_id=%s error=%s",
+                record["messageId"],
+                exc,
             )
             failures.append({"itemIdentifier": record["messageId"]})
 
@@ -72,6 +77,8 @@ def handler(event, context):
 Queue checklist:
 
 - Enable partial batch failure reporting when the event source supports it.
+- On a FIFO queue, stop at the first failure and return every failed and
+  unprocessed message ID. The loop above would break the message order.
 - Keep the queue visibility timeout comfortably above the Lambda timeout.
 - Attach a DLQ or another explicit failure path.
 - Make `process_message` idempotent.

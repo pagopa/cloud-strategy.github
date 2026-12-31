@@ -74,15 +74,16 @@ major dialect mismatch. Do not recommend Bash syntax to a POSIX `sh` target.
 #!/usr/bin/env bash
 # Bash branch: a sourced library. The caller owns the shell options.
 
-process_directory() {
+# The body is a subshell, so the caller keeps its directory and its shell.
+process_directory() (
   local base_dir="${1:?Missing base directory}"
   local name="${2:?Missing name}"
-  cd -- "$base_dir" || {
+  CDPATH='' cd -- "$base_dir" || {
     printf 'error: cannot enter %s\n' "$base_dir" >&2
     return 1
   }
   printf 'Processing %s\n' "$name"
-}
+)
 ```
 
 ```sh

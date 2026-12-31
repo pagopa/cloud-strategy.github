@@ -54,15 +54,22 @@ def test_missing_target_is_rejected():
     assert error.value.code == 2
 
 
-def test_direct_python_invocation_reports_missing_argument(tmp_path):
+@pytest.mark.parametrize(
+    ("argv", "expected", "message"),
+    [(["--target", "demo"], 0, ""), ([], 2, "--target"),
+     (["--target", ""], 1, "")],
+)
+def test_direct_python_invocation_returns_the_status(
+    tmp_path, argv, expected, message
+):
     script = Path(__file__).with_name("cli.py")
     result = subprocess.run(
-        [sys.executable, str(script)], cwd=tmp_path,
+        [sys.executable, str(script), *argv], cwd=tmp_path,
         env={"PATH": os.defpath, "HOME": str(tmp_path), "LC_ALL": "C"},
         capture_output=True, text=True, check=False, timeout=5,
     )
-    assert result.returncode == 2, (result.stdout, result.stderr)
-    assert "--target" in result.stderr
+    assert result.returncode == expected, (result.stdout, result.stderr)
+    assert message in result.stderr
     assert result.stdout == ""
 ```
 

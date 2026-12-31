@@ -245,19 +245,20 @@ trap 'exit 143' TERM
 ## Bash Bounded Excerpt
 
 ```bash
-# Print the first 500 bytes of a file, hide one secret, and say what was cut.
-# Read from a file: with pipefail, head can end the script when it closes a pipe.
+# Print the first 500 bytes of a small text file, hide one secret, and say what was cut.
 print_excerpt() {
-  local LC_ALL=C file="$1" secret="${2:-}" limit=500 size text read_size
-  size="$(wc -c <"$file")"
-  read_size=$((limit + ${#secret}))
-  text="$(head -c "$read_size" "$file" | tr -d '\000')"
-  if [[ -n "$secret" ]]; then
-    text="${text//"$secret"/[redacted]}"
-    # The read can end inside the secret: drop the tail that may hold a part.
-    [[ "$size" -le "$read_size" ]] || text="${text:0:${#text} - ${#secret} + 1}"
-  fi
-  printf '%s\n' "${text:0:limit}"
+  local LC_ALL=C file="$1" limit=500 cover=$'\002' secret size text mask
+  # Drop NUL, the cover byte, and final newlines from both, so that they still match.
+  secret="$(printf '%s' "${2:-}" | LC_ALL=C tr -d '\000\002')"
+  text="$(LC_ALL=C tr -d '\000\002' <"$file")"
+  size="${#text}"
+  text="${text:0:limit + ${#secret}}"
+  # Mask at the same length first: the cut then cannot leave a part of the secret.
+  mask="${secret//?/$cover}"
+  text="${text//"$secret"/$mask}"
+  text="${text:0:limit}"
+  text="${text//"$mask"/[redacted]}"
+  printf '%s\n' "${text//"$cover"/*}"
   [[ "$size" -le "$limit" ]] || printf '… omitted %s bytes\n' "$((size - limit))"
 }
 ```

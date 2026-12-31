@@ -39,6 +39,7 @@ Preserve an existing `--format compact` name, payload, and consumers as a public
 This example chooses two diagnostics and 4 KiB of raw output per unit. Those values belong to this example tool; they are not shared defaults.
 
 ```python
+import os
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
@@ -83,7 +84,12 @@ class ExecutionReporter:
         unicode_output: bool = True,
         no_color: bool = False,
     ) -> None:
-        self.console = console or Console(no_color=no_color)
+        # Rich keeps bold and italic without color: no color system means no ANSI style.
+        # An injected console keeps its own style settings.
+        plain = no_color or bool(os.environ.get("NO_COLOR"))
+        self.console = console or Console(
+            color_system=None if plain else "auto", emoji=False
+        )
         self.verbose = verbose
         self.unicode_output = unicode_output
 
@@ -109,7 +115,7 @@ class ExecutionReporter:
         position = f"[{index}/{total}] " if index is not None and total is not None else ""
         prefix = f"{marker} " if marker else ""
         self.console.print(
-            f"{prefix}{state} {position}· {escape(category)}/{escape(selector)}"
+            f"{prefix}{state} {position}- {escape(category)}/{escape(selector)}"
         )
 
     def detail(self, message: str) -> None:
@@ -126,7 +132,7 @@ class ExecutionReporter:
     ) -> None:
         visible = items[:MAX_DIAGNOSTICS_PER_UNIT]
         for item in visible:
-            self.console.print(f"• {escape(item)}")
+            self.console.print(f"- {escape(item)}")
 
         omitted = len(items) - len(visible)
         if omitted:
@@ -137,7 +143,9 @@ class ExecutionReporter:
 
         raw_preview = raw_output[:MAX_RAW_OUTPUT_BYTES_PER_UNIT]
         if raw_preview:
-            self.console.print(escape(raw_preview.decode("utf-8", errors="replace")))
+            encoding = "utf-8" if self.unicode_output else "ascii"
+            text = raw_preview.decode(encoding, errors="backslashreplace")
+            self.console.print(escape(text))
         omitted_bytes = len(raw_output) - len(raw_preview)
         if omitted_bytes:
             self.console.print(
@@ -179,7 +187,7 @@ class ExecutionReporter:
         if produced_files:
             self.console.print("Requested files:")
             for path in produced_files:
-                self.console.print(f"• {escape(path.as_posix())}")
+                self.console.print(f"- {escape(path.as_posix())}")
 ```
 
 Callers must sanitize diagnostic text and raw output before passing them to the reporter. The example's `--verbose` option controls additional narration; another tool may use a project-specific option or explicitly requested result path for full diagnostic detail. A verbose request does not alter unit selection, scheduling, exit codes, machine output, or the per-unit excerpt limits.

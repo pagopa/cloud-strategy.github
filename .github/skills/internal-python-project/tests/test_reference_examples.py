@@ -53,7 +53,9 @@ def test_account_example_rejects_blank_identifiers(value: str) -> None:
 
 
 @pytest.mark.parametrize("defect", [None, "locked", "validation"])
-def test_published_account_tests_detect_defects(tmp_path: Path, defect: str | None) -> None:
+def test_published_account_tests_detect_defects(
+    tmp_path: Path, defect: str | None
+) -> None:
     contract, tests = python_blocks(REFERENCES / "examples.md")
     if defect == "locked":
         contract += (
@@ -67,11 +69,20 @@ def test_published_account_tests_detect_defects(tmp_path: Path, defect: str | No
     result = subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "test_account.py"],
         cwd=tmp_path,
-        env={"PATH": os.defpath, "HOME": str(tmp_path), "LC_ALL": "C",
-             "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"},
-        capture_output=True, text=True, check=False, timeout=20,
+        env={
+            "PATH": os.defpath,
+            "HOME": str(tmp_path),
+            "LC_ALL": "C",
+            "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=20,
     )
-    assert result.returncode == (0 if defect is None else 1), result.stdout + result.stderr
+    assert result.returncode == (0 if defect is None else 1), (
+        result.stdout + result.stderr
+    )
     if defect is not None:
         assert "FAILED" in result.stdout, result.stdout
 

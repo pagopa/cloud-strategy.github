@@ -88,7 +88,7 @@ def test_posix_cleanup_keeps_the_exit_status(tmp_path: Path, status: int) -> Non
     script = tmp_path / "tool.sh"
     script.write_text(
         f"set -eu\n{template('POSIX sh Cleanup Helper')}"
-        f'printf \'%s\\n\' "$TMP_DIR"\nexit {status}\n',
+        f"printf '%s\\n' \"$TMP_DIR\"\nexit {status}\n",
         encoding="utf-8",
     )
 
@@ -145,7 +145,7 @@ def run_excerpt(tmp_path: Path, body: str, secret: str) -> str:
     script = tmp_path / "tool.sh"
     script.write_text(
         f"set -euo pipefail\n{template('Bash Bounded Excerpt')}"
-        'print_excerpt body "$SECRET"\nprintf \'%s\\n\' after\n',
+        "print_excerpt body \"$SECRET\"\nprintf '%s\\n' after\n",
         encoding="utf-8",
     )
     result = subprocess.run(
@@ -186,3 +186,39 @@ def test_excerpt_hides_a_partial_secret_after_other_redactions(tmp_path: Path) -
     body = secret * 3 + "y" * 410 + secret + "z" * 600
 
     assert "Tk" not in run_excerpt(tmp_path, body, secret)
+
+
+@pytest.mark.parametrize(
+    ("body", "secret", "expected"),
+    [
+        pytest.param(
+            "s3cret " * 70 + "FAILED",
+            "s3cret",
+            "[redacted] " * 70 + "FAILED\n",
+            id="redaction-grows-the-text",
+        ),
+        pytest.param(
+            "k" * 40 + "y" * 480,
+            "k" * 40,
+            "[redacted]" + "y" * 460 + "\n… omitted 20 bytes\n",
+            id="redaction-shrinks-the-text",
+        ),
+        pytest.param(
+            "q" * 3000,
+            "q" * 2000,
+            "*" * 500 + "\n… omitted 2500 bytes\n",
+            id="secret-longer-than-the-excerpt",
+        ),
+        pytest.param("xyz\n", "xyz\n", "[redacted]\n", id="secret-ends-with-newline"),
+        pytest.param("a[b]c", "a[b]c", "[redacted]\n", id="glob-characters"),
+        pytest.param("a\x02b", "a\x02b", "[redacted]\n", id="control-byte"),
+        pytest.param(
+            "\0".join("log s3cret end"), "s3cret", "log [redacted] end\n", id="utf-16"
+        ),
+        pytest.param("***\n", "xyz", "***\n", id="stars-are-not-a-secret"),
+    ],
+)
+def test_excerpt_shows_exactly_the_first_500_bytes(
+    tmp_path: Path, body: str, secret: str, expected: str
+) -> None:
+    assert run_excerpt(tmp_path, body, secret) == f"{expected}after\n"

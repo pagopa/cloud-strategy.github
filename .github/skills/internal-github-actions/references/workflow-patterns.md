@@ -106,7 +106,7 @@ on:
         default: .
     outputs:
       normalized-working-directory:
-        description: Sanitized directory forwarded to caller jobs
+        description: Workspace-relative path with symlinks resolved
         value: ${{ jobs.validate.outputs.working-directory }}
 
 permissions:
@@ -133,7 +133,13 @@ jobs:
             echo "working-directory does not exist: $WORKING_DIRECTORY" >&2
             exit 1
           fi
-          echo "working-directory=$WORKING_DIRECTORY" >> "$GITHUB_OUTPUT"
+          workspace="$(pwd -P)"
+          CDPATH='' cd -P -- "$WORKING_DIRECTORY"
+          if [[ "$PWD/" != "$workspace/"* || "$PWD" == *$'\n'* ]]; then
+            echo "working-directory is outside the workspace or has a newline" >&2
+            exit 1
+          fi
+          echo "working-directory=.${PWD#"$workspace"}" >> "$GITHUB_OUTPUT"
       - name: Run validation
         working-directory: ${{ steps.normalize.outputs.working-directory }}
         run: make test

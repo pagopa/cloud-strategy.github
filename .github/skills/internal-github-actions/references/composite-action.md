@@ -27,7 +27,7 @@ runs:
         TARGET: ${{ inputs.target }}
       run: |
         set -euo pipefail
-        if [[ -z "$TARGET" ]]; then
+        if [[ -z "${TARGET//[[:space:]]/}" ]]; then
           echo "target is required" >&2
           exit 1
         fi
@@ -59,7 +59,6 @@ runs:
           echo "source-directory does not exist: $SOURCE_DIRECTORY" >&2
           exit 1
         fi
-        echo "SOURCE_DIRECTORY=$SOURCE_DIRECTORY" >> "$GITHUB_ENV"
     - name: Define archive path
       id: bundle
       shell: bash
@@ -70,6 +69,8 @@ runs:
         echo "ARCHIVE_PATH=$archive_path" >> "$GITHUB_ENV"
     - name: Create archive
       shell: bash
+      env:
+        SOURCE_DIRECTORY: ${{ inputs.source-directory }}
       run: |
         set -euo pipefail
         tar -czf "$ARCHIVE_PATH" -C "$SOURCE_DIRECTORY" .
