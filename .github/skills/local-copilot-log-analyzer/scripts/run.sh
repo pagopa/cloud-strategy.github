@@ -94,6 +94,7 @@ main() {
         exec "$VENV_DIR/bin/python" -m analyze_copilot_debug_log "$@"
 }
 
+unset CDPATH
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENV_DIR="$SCRIPT_DIR/.venv"
 PYTHON_BIN="${PYTHON_BIN:-}"

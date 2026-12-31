@@ -302,3 +302,18 @@ def test_self_test_runs_bundled_fixtures(bin_dir: Path) -> None:
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert "self-test passed" in result.stdout.lower()
+
+
+@needs_shellcheck
+def test_self_test_finds_its_fixtures_when_cdpath_is_exported() -> None:
+    result = subprocess.run(
+        ["bash", CHECKER.relative_to(BUNDLE.parent), "--self-test"],
+        cwd=BUNDLE.parent,
+        env={**os.environ, "CDPATH": "."},
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr

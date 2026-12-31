@@ -2,6 +2,7 @@
 # Static Bash and POSIX sh checks; never executes the checked files.
 set -uo pipefail
 
+unset CDPATH
 script_path="${BASH_SOURCE[0]}"
 if [[ "$script_path" == */* ]]; then
   script_dir="$(cd -- "${script_path%/*}" && pwd)"

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # graphify-hook: managed delegate
 set -Eeuo pipefail
+unset CDPATH
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ORIGINAL_HOOK="$SCRIPT_DIR/post-merge.graphify-original"
 original_status=0

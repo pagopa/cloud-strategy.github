@@ -113,6 +113,7 @@ main() {
   exec "$VENV_DIR/bin/python" "$SCRIPT_DIR/sync_home_ai_resources.py" "$@"
 }
 
+unset CDPATH
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENV_DIR="$SCRIPT_DIR/.venv"
 PYTHON_BIN="${PYTHON_BIN:-python3}"

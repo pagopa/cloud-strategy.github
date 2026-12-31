@@ -1,6 +1,7 @@
 #!/bin/bash
 set -u
 
+unset CDPATH
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 required_version="checkmake version 0.3.2"
 max_findings=100

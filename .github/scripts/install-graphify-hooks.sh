@@ -6,6 +6,7 @@
 
 set -Eeuo pipefail
 
+unset CDPATH
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
@@ -46,6 +47,7 @@ install_hook() {
     printf '%s\n' '#!/usr/bin/env bash'
     printf '%s\n' "$HOOK_MARKER"
     printf '%s\n' 'set -Eeuo pipefail'
+    printf '%s\n' 'unset CDPATH'
     printf '%s\n' 'SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"'
     printf 'ORIGINAL_HOOK="$SCRIPT_DIR/%s.graphify-original"\n' "$hook_name"
     printf '%s\n' 'original_status=0'

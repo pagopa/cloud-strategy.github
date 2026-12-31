@@ -1,6 +1,7 @@
 #!/bin/bash
 set -u
 
+unset CDPATH
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 required_version="yamllint 1.38.0"
 max_findings=100

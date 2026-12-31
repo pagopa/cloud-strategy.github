@@ -8,6 +8,7 @@
 
 set -euo pipefail
 
+unset CDPATH
 SOURCE="${BASH_SOURCE[0]}"
 while [[ -h "${SOURCE}" ]]; do
   SOURCE_DIR="$(cd -- "$(dirname -- "${SOURCE}")" && pwd)"

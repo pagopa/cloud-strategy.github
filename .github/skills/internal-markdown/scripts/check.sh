@@ -1,6 +1,7 @@
 #!/bin/bash
 set -u
 
+unset CDPATH
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 required_version="markdownlint-cli2 v0.22.1"
 max_findings=100

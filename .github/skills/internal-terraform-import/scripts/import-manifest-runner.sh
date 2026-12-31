@@ -3,6 +3,7 @@
 set -Eeuo pipefail
 
 SCRIPT_NAME="$(basename "$0")"
+unset CDPATH
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd -P)"
 MANIFEST=""
 MODE="script"
