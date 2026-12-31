@@ -140,7 +140,7 @@ def _invoke_hcl(
     env = os.environ.copy()
     env["APPLIED_MARKER"] = str(root / "applied")
     return subprocess.run(
-        args, cwd=BUNDLE_ROOT, env=env, text=True, capture_output=True
+        args, cwd=BUNDLE_ROOT, env=env, text=True, capture_output=True, check=False
     )
 
 

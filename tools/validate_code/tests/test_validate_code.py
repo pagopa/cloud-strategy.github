@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -132,6 +133,33 @@ def test_shell_leaf_never_skips_shellcheck_silently(
     validate_code._shell(context)
 
     assert any(command[0] == "shellcheck" for command in commands)
+
+
+@pytest.mark.parametrize(
+    ("path", "fails"),
+    [
+        (".github/skills/internal-example/scripts/tool.py", True),
+        (".github/skills/local-example/scripts/tool.py", True),
+        ("docs/.knowledge/tool.py", True),
+        (".github/skills/imported-example/scripts/tool.py", False),
+        (".github/skills/vendor-example/scripts/tool.py", False),
+        (".github/skills/internal-example/fixtures/tool.py", False),
+    ],
+)
+def test_python_lint_reads_every_owned_file(
+    tmp_path: Path, path: str, fails: bool
+) -> None:
+    root = tmp_path / "repo"
+    for folder in (".github/scripts", ".github/tools", "tools", "tests"):
+        (root / folder).mkdir(parents=True)
+    shutil.copy(REPO_ROOT / "pyproject.toml", root)
+    (root / "tools/valid.py").write_text("VALUE = 1\n", encoding="utf-8")
+    defective = root / path
+    defective.parent.mkdir(parents=True, exist_ok=True)
+    defective.write_text("try:\n    print()\nexcept:\n    pass\n", encoding="utf-8")
+    context = validate_code.RunContext(root, tmp_path, False, True)
+
+    assert (validate_code._python_lint(context) != 0) is fails
 
 
 def test_entrypoint_smoke_does_not_bootstrap_the_tools_runner_venv(

@@ -27,7 +27,7 @@ def _run_cli(
             output_format,
         ],
         capture_output=True,
-        text=True,
+        text=True, check=False,
     )
 
 

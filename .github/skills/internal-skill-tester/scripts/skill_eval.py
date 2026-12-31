@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_run_record import (  # noqa: E402
+from check_run_record import (
     ROLES,
     RUN_SCHEMA,
     check_run_record,

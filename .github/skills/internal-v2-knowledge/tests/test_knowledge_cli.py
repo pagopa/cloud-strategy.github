@@ -24,7 +24,7 @@ def run(root, command, *args, status=0):
     result = subprocess.run(
         [sys.executable, "-B", str(SCRIPT), command, "--root", str(root), *args],
         capture_output=True,
-        text=True,
+        text=True, check=False,
     )
     assert result.returncode == status, (result.stdout, result.stderr)
     return json.loads(result.stdout) if result.stdout else result.stderr
@@ -951,7 +951,7 @@ def test_install_runs_without_skill_and_detects_modified_copy(repo):
     assert run(repo, "check", status=1)["installation"] == "modified"
     tampered = subprocess.run(
         [sys.executable, "-B", str(installed), "check", "--root", str(repo)],
-        capture_output=True, text=True,
+        capture_output=True, text=True, check=False,
     )
     assert tampered.returncode == 1
     assert json.loads(tampered.stdout)["installation"] == "modified"
@@ -981,12 +981,12 @@ def test_older_python_rejects_inventory_before_writing(repo):
     older = Path("/usr/bin/python3")
     if not older.is_file() or subprocess.run(
         [str(older), "-c", "import sys; sys.exit(sys.version_info >= (3, 13))"],
-        capture_output=True,
+        capture_output=True, check=False,
     ).returncode:
         pytest.skip("older Python interpreter unavailable")
     result = subprocess.run(
         [str(older), "-B", str(SCRIPT), "inventory", "--root", str(repo)],
-        capture_output=True, text=True,
+        capture_output=True, text=True, check=False,
     )
     assert result.returncode != 0
     assert "Python 3.13 or newer" in result.stderr

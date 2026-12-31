@@ -1234,8 +1234,8 @@ def test_invalid_manifest_emits_blocker_not_traceback(
 def test_prepare_tsv_metric_rows_use_status_column_for_status(
     tmp_path: Path, repo_root: Path
 ) -> None:
-    from source_prepare_core import PrepareSourceResult  # noqa: E402
-    from sync_external_resources import SyncOutcome  # noqa: E402
+    from source_prepare_core import PrepareSourceResult
+    from sync_external_resources import SyncOutcome
 
     outcome = SyncOutcome(
         mode="prepare",

@@ -152,7 +152,7 @@ def _invoke_runner(
         args.extend(["--handoff", str(handoff)])
     args.extend(extra)
     return subprocess.run(
-        args, cwd=BUNDLE_ROOT, env=env, text=True, capture_output=True
+        args, cwd=BUNDLE_ROOT, env=env, text=True, capture_output=True, check=False
     )
 
 
@@ -372,6 +372,41 @@ def test_live_script_mode_applies_exact_saved_plan_and_writes_receipt(
         ]["canonical_id"]
         == "store-1/group-missing"
     )
+
+
+def test_live_script_mode_fails_when_the_receipt_cannot_be_written(
+    tmp_path: Path, make_consumer: MakeConsumer, run_runner: RunRunner
+) -> None:
+    root, runner_adapter, resource_adapter = make_consumer(tmp_path)
+    missing_target = tmp_path / "missing" / "receipt.json"
+    runner_adapter.write_text(
+        runner_adapter.read_text(encoding="utf-8")
+        + "runner_plan_json() {\n"
+        + '  printf \'%s\\n\' \'{"actions":[{"address":"aws_identitystore_group.groups[\\"missing\\"]","action":"no-op"}]}\'\n'
+        + "}\n"
+        + "runner_plan_saved() {\n"
+        + "  printf '%s' 'script-saved-plan' > \"$4\"\n"
+        + '  printf \'%s\\n\' \'{"actions":[{"address":"aws_identitystore_group.groups[\\"missing\\"]","action":"import"}]}\'\n'
+        + "}\n"
+        + "runner_apply_saved() {\n"
+        + "  printf '%s\\t%s\\t%s\\n' 'interop' 'aws_identitystore_group.groups[\"missing\"]' 'store-1/group-missing' >> \"$STATE_FILE\"\n"
+        + f'  ln -s {missing_target} "$1/.terraform-import-adoption/run-1.receipt.json"\n'
+        + "}\n",
+        encoding="utf-8",
+    )
+    result = run_runner(
+        FIXTURE,
+        root=root,
+        runner_adapter=runner_adapter,
+        resource_adapter=resource_adapter,
+        handoff_data={"decision": "execute", "state_move": False},
+        extra=("--live",),
+    )
+
+    assert (root / ".terraform-import-adoption" / "run-1.evidence.json").is_file()
+    assert not missing_target.exists()
+    assert result.returncode != 0
+    assert "Imported: 1" not in result.stdout
 
 
 def test_live_script_reconfirms_identity_before_exact_apply(

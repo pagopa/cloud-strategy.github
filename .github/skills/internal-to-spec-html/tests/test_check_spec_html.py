@@ -71,7 +71,10 @@ def test_expanded_term_definition_site_and_code_are_accepted(body, tmp_path):
 
 def test_cli_exit_status_follows_findings():
     run = lambda path: subprocess.run(  # noqa: E731
-        [sys.executable, str(CHECKER_PATH), str(path)], capture_output=True, text=True
+        [sys.executable, str(CHECKER_PATH), str(path)],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     defective = run(DEFECTIVE)
     assert defective.returncode == 1

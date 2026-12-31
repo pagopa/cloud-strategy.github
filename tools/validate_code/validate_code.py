@@ -136,25 +136,7 @@ def _python_compile(context: RunContext) -> int:
 
 
 def _python_lint(context: RunContext) -> int:
-    skill_tests = sorted(
-        path.relative_to(context.root).as_posix()
-        for path in (context.root / ".github/skills").glob("*/tests")
-        if path.is_dir()
-    )
-    return run_command(
-        context,
-        [
-            sys.executable,
-            "-m",
-            "ruff",
-            "check",
-            ".github/scripts",
-            ".github/tools",
-            "tools",
-            "tests",
-            *skill_tests,
-        ],
-    )
+    return run_command(context, [sys.executable, "-m", "ruff", "check", "."])
 
 
 def _python_entrypoints(context: RunContext) -> int:

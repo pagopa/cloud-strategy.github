@@ -300,7 +300,7 @@ sys.exit(knowledge.main())
     proc = subprocess.run([
         sys.executable, "-B", "-c", child, str(SCRIPT.parent), command,
         "--root", str(repo), *arguments, "--apply", "--expect", plan["digest"],
-    ])
+    ], check=False)
     assert proc.returncode == 79
     assert original.read_text() == "# Original\n"
     draft = repo / "tmp/.knowledge-state/journal.tmp"
@@ -357,7 +357,7 @@ sys.exit(status)
         result = subprocess.run([
             sys.executable, "-B", "-c", child, str(SCRIPT.parent), str(stop), command,
             "--root", str(root), *arguments, "--apply", "--expect", plan["digest"],
-        ], capture_output=True, text=True)
+        ], capture_output=True, text=True, check=False)
         return root, plan, result
 
     _, _, complete = scenario(0)

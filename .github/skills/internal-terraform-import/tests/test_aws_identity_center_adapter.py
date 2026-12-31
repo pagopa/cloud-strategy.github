@@ -73,7 +73,7 @@ def _run_resolver(
         env=env,
         input=json.dumps(record) + "\n",
         text=True,
-        capture_output=True,
+        capture_output=True, check=False,
     )
     return result, log
 

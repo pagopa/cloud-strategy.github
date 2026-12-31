@@ -18,7 +18,6 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-
 CONTRACT_VERSION = "internal-subagent-contract/v1"
 MAX_ATTEMPTS = 2
 MAX_CONTEXT_REFILLS = 1

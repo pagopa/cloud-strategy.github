@@ -102,8 +102,8 @@ write_immutable_record() {
         cmp -s <(printf '%s\n' "$content") "$target" || fail "immutable record changed: $target"
         return 0
     fi
-    printf '%s\n' "$content" > "$target"
-    chmod 600 "$target"
+    printf '%s\n' "$content" > "$target" || fail "unable to write immutable record: $target"
+    chmod 600 "$target" || fail "unable to protect immutable record: $target"
 }
 
 record_failure() {
@@ -956,12 +956,9 @@ if [[ "$MODE" == "hcl" ]]; then
 fi
 
 if [[ "$LIVE_ALLOWED" -eq 1 ]]; then
-    if run_script_live_mode; then
-        exit 0
-    else
-        script_exit_code=$?
-        exit "$script_exit_code"
-    fi
+    # Call it plainly: inside a condition, Bash ignores set -e in the whole function.
+    run_script_live_mode
+    exit 0
 fi
 
 while IFS= read -r MANIFEST_LINE || [[ -n "$MANIFEST_LINE" ]]; do

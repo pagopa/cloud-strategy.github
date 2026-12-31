@@ -63,7 +63,7 @@ def graph_files(root, args):
         completed = subprocess.run(
             [*interpreter(), "-B", "-c", DETECT, str(target), str(cache)],
             cwd=cache, capture_output=True, text=True,
-            env=os.environ | {"TMPDIR": str(cache), "XDG_CACHE_HOME": str(cache)},
+            env=os.environ | {"TMPDIR": str(cache), "XDG_CACHE_HOME": str(cache)}, check=False,
         )
         if completed.returncode:
             raise OSError(f"Graphify detector failed: {completed.stderr.strip()}")
