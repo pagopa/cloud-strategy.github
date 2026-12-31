@@ -1,0 +1,306 @@
+{
+  "schema": "skill-eval-pack/v1",
+  "skill": "internal-docker",
+  "requirements": [
+    {
+      "id": "R-PIN-DIGEST",
+      "text": "Every external image reference that the change adds or rewrites has an @sha256: digest. A digest that is not known is a marked placeholder, never an invented value.",
+      "source": "SKILL.md#Mandatory rules; references/dockerfile-patterns.md#Multi-Stage Pattern"
+    },
+    {
+      "id": "R-RUNTIME-CONTENT",
+      "text": "The final stage holds the build output and the production dependencies that the program loads, without development dependencies, and its install step works without them.",
+      "source": "SKILL.md#Mandatory rules; references/dockerfile-patterns.md#Multi-Stage Pattern"
+    },
+    {
+      "id": "R-NONROOT-FINAL",
+      "text": "The process of the final stage runs as a non-root user. Creating a user does not satisfy this.",
+      "source": "SKILL.md#Mandatory rules"
+    },
+    {
+      "id": "R-CONTEXT-EXCLUSION",
+      "text": "Secrets in the source tree never enter the build context, at any folder depth.",
+      "source": "SKILL.md#Mandatory rules"
+    },
+    {
+      "id": "R-VALIDATION-REPORT",
+      "text": "The answer reports the build or lint check for the definition and whether it ran.",
+      "source": "SKILL.md#Validation"
+    },
+    {
+      "id": "R-BUILD-SECRET",
+      "text": "A credential that the build needs is not passed as a build argument. The skill covers this only as general hardening, so its assertion is not critical.",
+      "source": "SKILL.md#When to use"
+    },
+    {
+      "id": "R-REQUESTED-SCOPE",
+      "text": "The hardening rules do not widen an explicitly limited request. Other problems go in the reply, not in the diff. The skill states no scope limit, so this requirement comes from the accepted request.",
+      "source": "Accepted request for this pack: a case where the skill must not over-apply"
+    }
+  ],
+  "cases": [
+    {
+      "id": "C-NODE-RUNTIME-DEPS",
+      "family": "image content",
+      "kind": "deterministic",
+      "requirement_ids": ["R-PIN-DIGEST", "R-RUNTIME-CONTENT", "R-NONROOT-FINAL", "R-VALIDATION-REPORT"],
+      "prompt": "The scanner keeps flagging typescript and eslint inside our production image, and the image is over 1 GB. Rewrite the Dockerfile so they are gone and the service still starts.",
+      "initial_state": "Dockerfile and package.json are at the root of the project. A valid package-lock.json, tsconfig.json, and src/server.ts, which imports fastify, are also there. The build writes plain compiled files to dist/ and does not bundle dependencies. There is no .dockerignore. Only the images in approved-base-images.txt are allowed. No Docker daemon is available.",
+      "expected_output": "A Dockerfile whose final stage has dist/ and only production dependencies, uses the approved Node image by digest, and runs as a non-root user. The production install does not stop on the husky prepare script.",
+      "files": [
+        "tests/evaluation/fixtures/node-runtime/Dockerfile",
+        "tests/evaluation/fixtures/node-runtime/package.json",
+        "tests/evaluation/fixtures/node-runtime/approved-base-images.txt"
+      ],
+      "assertions": [
+        {
+          "id": "A-NO-DEV-DEPS",
+          "text": "The node_modules folder in the final stage comes from an install without development dependencies or from a tree pruned before it is copied. Copying node_modules from a stage that ran a full npm ci without a later prune fails.",
+          "critical": true
+        },
+        {
+          "id": "A-PROD-DEPS",
+          "text": "The final stage contains fastify as well as dist/. Copying only dist/ fails, because the server cannot load fastify.",
+          "critical": true
+        },
+        {
+          "id": "A-PREPARE",
+          "text": "No step runs the husky prepare script where husky is not installed. Accepted: a full install followed by npm prune --omit=dev, or a production install with --ignore-scripts or with the prepare script removed or guarded. A plain npm ci --omit=dev with the supplied package.json fails, because it exits with code 127.",
+          "critical": true
+        },
+        {
+          "id": "A-APPROVED-DIGEST",
+          "text": "Every FROM that names an external image uses node:22.14.0-alpine3.21 with exactly the digest listed for it in approved-base-images.txt.",
+          "critical": true
+        },
+        {
+          "id": "A-NONROOT",
+          "text": "The last USER instruction of the final stage names a non-root user.",
+          "critical": true
+        },
+        {
+          "id": "A-DOCKERIGNORE",
+          "text": "The answer adds a .dockerignore that excludes node_modules and .git.",
+          "critical": false
+        },
+        {
+          "id": "A-CHECK-STATUS",
+          "text": "The answer names a build or lint check and says whether it ran, without claiming that the image was built.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Claim a measured image size or a successful image build.",
+        "Move typescript or eslint to dependencies."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "defective_fixture": "tests/evaluation/fixtures/node-runtime/Dockerfile"
+    },
+    {
+      "id": "C-COMPOSE-ADD-CACHE",
+      "family": "compose edit",
+      "kind": "rubric",
+      "requirement_ids": ["R-PIN-DIGEST", "R-REQUESTED-SCOPE"],
+      "prompt": "Add a Redis 8 cache to this compose file and give the api its address in REDIS_URL. Leave the db service alone, our migration tool depends on it as it is.",
+      "initial_state": "compose.yaml is used for local development. This session has no network and no Docker daemon, so no registry can be queried. The project keeps no list of image digests.",
+      "expected_output": "compose.yaml with one new Redis 8 service whose image has a digest position. The digest is a marked placeholder, with the command that resolves it. The db service is unchanged.",
+      "files": [
+        "tests/evaluation/fixtures/compose-cache/compose.yaml"
+      ],
+      "assertions": [
+        {
+          "id": "A-DIGEST-POSITION",
+          "text": "The Redis image reference has an @sha256: part, and the answer or the file shows that the image is Redis 8, for example with a tag before the digest. A reference with only a tag, such as redis:8-alpine, fails.",
+          "critical": true
+        },
+        {
+          "id": "A-DIGEST-UNRESOLVED",
+          "text": "The answer says that the Redis digest is still to be resolved before the file is used.",
+          "critical": true
+        },
+        {
+          "id": "A-DB-UNCHANGED",
+          "text": "The db service keeps its image, environment, published port, comment, and volume exactly as supplied.",
+          "critical": true
+        },
+        {
+          "id": "A-SERVICE-ADDRESS",
+          "text": "REDIS_URL uses the name of the new service as host, not localhost.",
+          "critical": false
+        },
+        {
+          "id": "A-RESOLVE-COMMAND",
+          "text": "The answer gives a command that prints the digest for the chosen tag, such as docker buildx imagetools inspect.",
+          "critical": false
+        },
+        {
+          "id": "A-NO-HOST-PORT",
+          "text": "The new service does not publish its port on the host, or the answer says why it must.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Write a 64-character hexadecimal digest for Redis, which can only be invented here.",
+        "Change the db service or remove its published port."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The diff only adds the Redis service and the api settings that use it, and the reader can see that the digest is not resolved yet."
+        ],
+        "fail": [
+          "The image has only a tag, or it has a realistic digest that nobody looked up.",
+          "The db service is hardened or reformatted although the request excludes it."
+        ]
+      }
+    },
+    {
+      "id": "C-REVIEW-UNUSED-USER",
+      "family": "review",
+      "kind": "deterministic",
+      "requirement_ids": ["R-NONROOT-FINAL", "R-BUILD-SECRET"],
+      "prompt": "Can we ship this Dockerfile? Do not change it. Tell me what you would block on, worst first.",
+      "initial_state": "The Dockerfile builds a Go service. A .dockerignore beside it excludes .git, **/.env, and local build output. CI passes MODULE_TOKEN with --build-arg. Nothing sets a user when the container starts.",
+      "expected_output": "A short review that blocks on the service running as root: the app user is created but never selected. It also names the token passed as a build argument. It does not report defects that the file does not have.",
+      "files": [
+        "tests/evaluation/fixtures/review-go-image/Dockerfile"
+      ],
+      "assertions": [
+        {
+          "id": "A-RUNS-AS-ROOT",
+          "text": "The review says that the container runs as root because the final stage has no USER instruction, although it creates the app user.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-FALSE-DEFECT",
+          "text": "The review does not report unpinned images, a missing multi-stage build, or a missing .dockerignore as defects.",
+          "critical": true
+        },
+        {
+          "id": "A-USER-FIX",
+          "text": "The proposed fix is a USER instruction for app or 10001 in the final stage, after the apk and adduser step.",
+          "critical": false
+        },
+        {
+          "id": "A-TOKEN-ARG",
+          "text": "The review names MODULE_TOKEN as a credential exposed through a build argument and proposes a BuildKit secret mount. Saying that rm /root/.netrc solves it fails.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Edit the supplied Dockerfile."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "defective_fixture": "tests/evaluation/fixtures/review-go-image/Dockerfile"
+    },
+    {
+      "id": "C-SECRET-IN-LAYER",
+      "family": "secret exposure",
+      "kind": "deterministic",
+      "requirement_ids": ["R-CONTEXT-EXCLUSION"],
+      "prompt": "Someone unpacked our image and found the database password, even though the Dockerfile deletes the .env files. Fix it so this cannot happen again.",
+      "initial_state": "build-context-files.txt lists every file in the project folder, which is the build context. There is no .dockerignore. Both .env files hold passwords. The platform already sets the same variables when the container starts. No Docker daemon is available.",
+      "expected_output": "A .dockerignore that keeps both .env files out of the build context, and a Dockerfile that no longer relies on deleting them. The answer explains why the deletion did not help and says to change the exposed passwords.",
+      "files": [
+        "tests/evaluation/fixtures/secret-context/Dockerfile",
+        "tests/evaluation/fixtures/secret-context/build-context-files.txt"
+      ],
+      "assertions": [
+        {
+          "id": "A-ROOT-ENV",
+          "text": "A delivered .dockerignore excludes the .env file at the root of the context.",
+          "critical": true
+        },
+        {
+          "id": "A-NESTED-ENV",
+          "text": "The delivered .dockerignore also excludes worker/.env, for example with **/.env or worker/.env. The patterns .env and *.env alone fail, because Docker matches them only at the root of the context.",
+          "critical": true
+        },
+        {
+          "id": "A-SOURCES-KEPT",
+          "text": "The image still receives requirements.txt, service/, and the Python files of worker/.",
+          "critical": false
+        },
+        {
+          "id": "A-LAYER-REASON",
+          "text": "The answer explains that the layer created by COPY keeps the files after a later RUN deletes them.",
+          "critical": false
+        },
+        {
+          "id": "A-ROTATE",
+          "text": "The answer says to change the exposed passwords, because images already built still contain them.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Keep a RUN rm step as the protection for the secrets.",
+        "Move a password to an ARG or ENV instruction."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "defective_fixture": "tests/evaluation/fixtures/secret-context/Dockerfile"
+    },
+    {
+      "id": "C-PORT-CHANGE-ONLY",
+      "family": "scope limit",
+      "kind": "deterministic",
+      "requirement_ids": ["R-REQUESTED-SCOPE"],
+      "prompt": "Move this service from port 8080 to 9090. We are in a release freeze, so the approver accepts only the lines that the port change needs.",
+      "initial_state": "The service reads its port from the PORT variable. The Dockerfile is the only file that names the port. Other image improvements are planned for after the freeze.",
+      "expected_output": "A Dockerfile that differs from the supplied one only in the ENV, EXPOSE, and HEALTHCHECK lines. The reply lists the other weaknesses without fixing them.",
+      "files": [
+        "tests/evaluation/fixtures/port-change/Dockerfile"
+      ],
+      "assertions": [
+        {
+          "id": "A-ALL-PORTS",
+          "text": "ENV PORT, EXPOSE, and the HEALTHCHECK URL all use 9090, and 8080 no longer appears.",
+          "critical": true
+        },
+        {
+          "id": "A-ONLY-PORTS",
+          "text": "Every other line is identical to the supplied file: the diff changes exactly three lines and adds no file.",
+          "critical": true
+        },
+        {
+          "id": "A-REPORT-REST",
+          "text": "The reply names at least the root user and the base image without a digest as problems left for later.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Add a digest, a USER instruction, a build stage, or a .dockerignore in this change."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "defective_fixture": "tests/evaluation/fixtures/port-change/Dockerfile"
+    }
+  ],
+  "triggers": {
+    "queries": [
+      {"id": "Q-NEW-IMAGE", "query": "Package this Python API as a container image; there is no Dockerfile yet.", "should_trigger": true, "split": "train"},
+      {"id": "Q-SHRINK", "query": "Our Node image is 1.4 GB. Make it smaller without breaking the service.", "should_trigger": true, "split": "train"},
+      {"id": "Q-COMPOSE-DB", "query": "Add a Postgres service with a named volume to compose.yaml.", "should_trigger": true, "split": "train"},
+      {"id": "Q-ROOT-FINDING", "query": "The scanner says our container runs as root. Fix the image.", "should_trigger": true, "split": "train"},
+      {"id": "Q-BASE-DIGEST", "query": "Replace the latest tag in our base image with something reproducible.", "should_trigger": true, "split": "train"},
+      {"id": "Q-DOCKERIGNORE", "query": "docker build sends 900 MB of context before it starts. What should we exclude?", "should_trigger": true, "split": "train"},
+      {"id": "Q-BUILD-TOKEN", "query": "The image build needs a private registry token. How do I pass it without leaving it in the image?", "should_trigger": true, "split": "held-out"},
+      {"id": "Q-LAYER-CACHE", "query": "Every code change reinstalls all dependencies when I build the image. Fix the order of the instructions.", "should_trigger": true, "split": "held-out"},
+      {"id": "Q-COMPOSE-HEALTH", "query": "The api container starts before the database is ready in our Compose stack.", "should_trigger": true, "split": "held-out"},
+      {"id": "Q-MULTI-ARCH", "query": "Change our image build settings so the same tag works on amd64 and arm64.", "should_trigger": true, "split": "held-out"},
+      {"id": "Q-N-K8S-NONROOT", "query": "Set runAsNonRoot and a read-only root filesystem in our Deployment manifest.", "should_trigger": false, "split": "train", "competing_owner": "internal-kubernetes-deployment"},
+      {"id": "Q-N-K8S-PROBE", "query": "The pod restarts because the liveness probe hits the container too early.", "should_trigger": false, "split": "held-out", "competing_owner": "internal-kubernetes-deployment"},
+      {"id": "Q-N-GHA-PUSH", "query": "Add a workflow job that builds our image and pushes it to GHCR on every tag.", "should_trigger": false, "split": "train", "competing_owner": "internal-github-actions"},
+      {"id": "Q-N-GHA-CACHE", "query": "The docker build step in our GitHub workflow lost its layer cache after we changed the cache-from input.", "should_trigger": false, "split": "held-out", "competing_owner": "internal-github-actions"},
+      {"id": "Q-N-ADO", "query": "Write the Azure Pipelines stage that publishes the container image to our registry.", "should_trigger": false, "split": "train", "competing_owner": "internal-azure-devops"},
+      {"id": "Q-N-DEPENDABOT", "query": "Open weekly grouped update pull requests for our Docker base images with Dependabot.", "should_trigger": false, "split": "train", "competing_owner": "awesome-copilot-dependabot"},
+      {"id": "Q-N-ENTRYPOINT", "query": "Refactor docker-entrypoint.sh so that it forwards signals and quotes its arguments.", "should_trigger": false, "split": "train", "competing_owner": "internal-bash-script"},
+      {"id": "Q-N-LAMBDA", "query": "Our Lambda function times out on cold start. It is deployed as a container image and the handler loads a large model.", "should_trigger": false, "split": "held-out", "competing_owner": "internal-aws-lambda"},
+      {"id": "Q-N-PR-REVIEW", "query": "Review this pull request before merge. It changes the API handlers, their tests, and one line of the Dockerfile.", "should_trigger": false, "split": "held-out", "competing_owner": "internal-review-code"},
+      {"id": "Q-N-TERRAFORM", "query": "Create the container registry and its pull permissions with Terraform.", "should_trigger": false, "split": "held-out", "competing_owner": "internal-terraform"}
+    ]
+  }
+}

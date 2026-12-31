@@ -1,0 +1,22 @@
+services:
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgres://app@db:5432/app
+    depends_on:
+      - db
+    ports:
+      - "8080:8080"
+
+  db:
+    image: postgres:17.5-alpine3.22@sha256:6567bca8d7bc8c82c5922425a0baee57be8402df92bae5eacad5f01ae9544daa
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5432:5432"   # used by the local migration tool
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+volumes:
+  db-data:

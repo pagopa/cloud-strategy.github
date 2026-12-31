@@ -1,0 +1,9 @@
+.env
+.git/config
+Dockerfile
+requirements.txt
+service/__init__.py
+service/main.py
+worker/.env
+worker/__init__.py
+worker/main.py
