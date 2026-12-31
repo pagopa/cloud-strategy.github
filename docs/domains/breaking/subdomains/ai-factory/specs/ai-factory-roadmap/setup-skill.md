@@ -1,0 +1,146 @@
+---
+status: proposed
+---
+
+# Setup Skill
+
+This document describes the skill that installs the controls of the
+[anti-slop stack](../../guides/anti-slop-stack.md). It is a proposal. The skill does not
+exist. The [roadmap](spec.md#decisions) owns the decisions: D5, D11, and D12 are
+deferred, D7, D13, D14, and D17 are open, and D18 sets the order: the configuration of the
+checks comes before the skill that installs it. The
+[accepted requirements](spec.md#requirements) apply.
+
+## What The User Asked For
+
+One skill prepares the environment, both global and for each repository: pre-commit,
+other tools, and the rules and policies of each language that the user names.
+
+## Modes
+
+The working name is `internal-repo-controls`. The skill does not contain the rules. It
+selects, installs, and proves the tools that enforce them.
+
+| Mode | Result |
+| --- | --- |
+| `audit` | Read-only gap report by family, with the current tool or `missing` |
+| `apply` | Tool configuration, one verify command, and a CI job that calls it |
+| `prove` | For each control, one bad case that fails and one valid case that passes |
+
+- A script performs detection, installation, and proof. The skill keeps only
+  the choices that need judgment.
+- The skill is generic. Its core does not name a technology. Each recipe
+  follows the [stack recipe contract](#stack-recipes).
+- A new control on old code uses a ratchet. It compares single occurrences, not
+  totals, and blocks only new ones.
+- A failure message states the violation and how to correct it.
+- In Terraform repositories, `terraform plan` and `terraform apply` stay the
+  workflow entry points. The verify command does not wrap them.
+
+## Coverage By Family
+
+Recommendation for D13 and D14: assess each family, then install a piece or record why
+it does not apply.
+
+| Family | What the setup skill does |
+| --- | --- |
+| [1. Codebase shape](../../guides/anti-slop/1-codebase-shape.md) | Reports. Refactoring is normal work |
+| [2. Static analysis](../../guides/anti-slop/2-static-analysis.md) | Installs and proves |
+| [3. Testing](../../guides/anti-slop/3-testing.md) | Installs the runner and the templates. The tests need knowledge of the product |
+| [4. Formal methods](../../guides/anti-slop/4-formal-methods.md) | Reports a risk that can justify them |
+| [5. Runtime](../../guides/anti-slop/5-runtime.md) | Reports what is missing |
+| [6. Feedback loop](../../guides/anti-slop/6-feedback-loop.md) | Installs and proves |
+| [7. Agent judgment](../../guides/anti-slop/7-agent-judgment.md) | Changes no skill |
+
+## Global And Local Part
+
+Recommendation for D17:
+
+| Part | Contains | Does not contain |
+| --- | --- | --- |
+| Global, on the computer | The tools, such as pre-commit and the language runtimes | Rules and policies |
+| Local, in each repository | Rules, versions, hooks, the verify command, and the CI job | Anything that works on one computer only |
+
+CI repeats the local checks, so they also apply to a person who did not run the setup.
+The sources have no recipe for the global part. It is our own design.
+
+## Stack Recipes
+
+The core detects every stack in the repository and combines the matching
+recipes. Each recipe supplies the same six parts:
+
+1. Detection, from manifests and lockfiles.
+2. The tool for each control, by family.
+3. The fast and the full command.
+4. The ratchet method for existing violations.
+5. One bad case and one valid case for each control.
+6. The families that do not apply, with the reason.
+
+The table lists default candidates. Confirm current versions and support in the
+official documentation when each recipe is written. If the repository already
+has a working tool for a control, keep it. Use the default only to fill a gap.
+
+| Stack | Types | Lint and format | Boundaries and dead code | Tests | Native entry |
+| --- | --- | --- | --- | --- | --- |
+| Python | pyright | Ruff | import-linter, vulture | pytest | Project environment |
+| Node.js | `tsc --noEmit` | ESLint or Biome | dependency-cruiser, knip | Existing runner | Package manager from the lockfile |
+| Bun | `tsc --noEmit` | ESLint or Biome | dependency-cruiser, knip | `bun test` | `bun run` |
+| Bash | Does not apply | ShellCheck, shfmt | Does not apply | In conflict, see [below](#conflicts-to-resolve) | Script files |
+| Java | Compiler with warnings as errors, Error Prone | Spotless | ArchUnit | JUnit | Maven `verify` or Gradle `check` |
+| Terraform | `terraform validate` | `terraform fmt`, TFLint | Does not apply | `terraform test` | Terraform CLI |
+
+Workflow files, Dockerfiles, and YAML use one shared recipe, because they occur
+in every stack.
+
+## Verify Command
+
+Each repository has one verify command with the same name in all repositories.
+It only calls the native entry of each stack. Rules stay in native tool
+configuration, so editors and existing builds use them too. The agent, the
+user, and CI run the same command. It has a fast scope for the inner loop and a
+full scope for "done". A skipped tool is a failure, not a silent pass.
+
+A pre-commit hook gives an earlier answer on the same rules. It does not replace CI,
+because each person must install it.
+
+## Control Record
+
+Fill in one record for each control. It connects the setup skill to the
+[plan for the skills](skills-split.md).
+
+| Field | Content |
+| --- | --- |
+| Failure | One real example of the error |
+| Card and piece | Where it is in the stack |
+| Repository and language | Where the control runs |
+| Tool and configuration | Name, version, and file |
+| Owner | Who maintains the rule |
+| Prerequisites | What must exist first |
+| Bad case | Input, expected failure, and observed result |
+| Valid case | Input, expected pass, and observed result |
+| Existing violations | The list, and what happens to them |
+| Blocking | Yes or no, and since when |
+| Skill claim | The exact words that the control can replace, or `none` |
+| What stays in the skill | The judgment part, or `nothing` |
+| Coverage | Repositories that use the language, and which ones have the control |
+
+## Conflicts To Resolve
+
+- **Bash tests.** An earlier draft of the Bash recipe proposed Bats. `internal-bash`
+  and `internal-bash-script` forbid it and ask for tests in Python that run the script.
+  Recommendation: follow the skills, so the Bash recipe needs pytest.
+- **Pre-commit file.** `local-sync-repos` copies one identical
+  `.pre-commit-config.yaml` to other repositories. A configuration for each language
+  needs a different owner or a composed file. Recommendation: the setup skill owns the
+  file, and `local-sync-repos` stops copying it. Decide this after D14.
+- **Recipe coverage.** The recipes cover types, lint, boundaries, dead code, and
+  tests. They do not yet cover property, snapshot, and mutation tests, reproducible
+  builds, or proof in the running product.
+
+## Later Questions
+
+D18 answers where to start: static analysis, then verification in CI. Still open:
+
+1. Which language comes first?
+2. What happens to existing violations (D7), and what blocks a merge (D4)?
+3. How do we resolve the conflicts above?

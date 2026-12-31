@@ -68,6 +68,9 @@ as consumer-repository defaults without an explicit sync contract change.
   contracts, catalog automation, source-side sync tooling, and the source
   content used to generate the global home agent baseline.
 - Source-managed AI assets live mainly under `.github/`.
+- Before you change `AGENTS.md`, read the
+  [principles guide](docs/domains/breaking/subdomains/ai-factory/guides/agents-md-principles.md).
+  Name the principle that each new or changed rule serves.
 
 ## Standards Repository Validation
 
