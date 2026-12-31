@@ -14,7 +14,7 @@ wants and links one card for each family of the stack.
 
 ## Next Action
 
-Two lines of work are open. On 2026-12-31 the user asked to start with the
+Three lines of work are open. On 2026-12-31 the user asked to start with the
 checks.
 
 ### Setup Skill And Skills
@@ -37,46 +37,42 @@ are [applied here](specs/ai-factory-roadmap/rules-to-config.md#applied-here). Th
 [verification workflow](specs/ai-factory-roadmap/rules-to-config.md#verification-workflow)
 explains what runs and when.
 
-Do these steps in order:
+On 2026-12-31 the user asked to continue in parallel, and accepted that CI skips the hook
+`static-checks`. It is now in `SKIP` in `.github/workflows/_pre-commit.yml`, without a commit. The
+image of that job does not have Ruff, actionlint, or ShellCheck, and `_code-analysis.yml` already
+runs the same checks. The hook is in the local commit `6b98ad6`: push it only together with this
+change, and only when the user asks.
 
-1. Get the user's answers. These questions were asked on 2026-12-31 and have no answer:
-   - The [GitHub Actions selection](specs/ai-factory-roadmap/rules-to-config.md#github-actions-rules-proposed)
-     (D38) and the
-     [Terraform selection](specs/ai-factory-roadmap/rules-to-config.md#terraform-rules-proposed)
-     (D39). After the yes, apply them in the `eng-aws` trial branch, configuration only.
-   - The [Markdown, JSON, and YAML selection](specs/ai-factory-roadmap/rules-to-config.md#markdown-json-and-yaml-rules-proposed)
-     (D42). After the yes, apply it in both trial branches, configuration only.
-   - The strict check at commit in this repository (D33), described below.
-   - The blocked PR title check, described below.
-   - The model runs for the change to `local-sync-repos` (D40), with `/internal-skill-tester`.
-     The new case is `C-HOOKS-ALIGNMENT`. The old version is in commit `2bdc534`.
+The lines below do not wait for each other. Each one writes only in its own
+place. Only the coordinator changes the shared documents. All eight started on 2026-12-31. The
+column `State` says which ones are finished and checked by the coordinator.
 
-   D34 to D37, D40, and D41 are accepted. Create the setup skill only after an explicit yes.
-2. Do the accepted project corrections as separate work, not in the trial branches. Not started:
-   - finops: the 4 type errors in `check.test.ts` and the December CSV first, because they stop
-     the build. Then `src/theme.ts`, which imports mock data.
-   - `eng-aws`: make the code shared by the actions a real Python package, so that import-linter
-     reads it.
-3. Continue the catalog (D25). The
-   [missing parts](specs/ai-factory-roadmap/rules-to-config.md#what-each-other-language-needs)
-   of each language are listed. GitHub Actions, Terraform, Markdown, JSON, and YAML are
-   measured. Next: Dockerfile, Java, and Go, tried on temporary copies of the user's clones.
-4. Configure CI (D4), with one parallel job for each tool (D37). The finops npm
-   hooks need Node.js, which the current CI image does not install. Get explicit approval before you change a CI file.
+| Line | Work | Writes in | State |
+| --- | --- | --- | --- |
+| L1 | Extend the [comparison](specs/ai-factory-roadmap/rules-to-config.md#existing-violations) (D7) from Ruff to TFLint, yamllint, and zizmor. Until then, the trial hooks fail on old errors | `prototypes/compare_findings.py` and its cases | Running |
+| L2 | Dockerfile: inventory, selection of rules, and trial | Report, temporary copies | Running |
+| L3 | Java and Spring: selection of rules and trial | Report, temporary copies | Running |
+| L4 | Go: selection of rules and trial | Report, temporary copies | Running |
+| L5 | Python and Bash: complete the catalog with the three sources of D26 | Report | Running |
+| L6 | CI: design with one parallel job for each tool (D4, D37). The finops npm hooks need Node.js, which the current CI image does not install. Change no CI file | Report | Running |
+| L7 | finops corrections: the 4 type errors in `check.test.ts` and the December CSV, which stop the build. Then `src/theme.ts`, which imports mock data, and the quotes around the 13 account IDs in `platforms.yaml` | New worktree `anti-slop-fixes`, from `TCE-938-copilot-report-utilizzo-aziendale`: the dashboard is not on `main` | Done, without a commit. [Result](specs/ai-factory-roadmap/rules-to-config.md#corrections-in-the-anti-slop-fixes-worktrees) |
+| L8 | `eng-aws` corrections: make the code shared by the actions a real Python package, so that import-linter reads it. Put quotes around the 13 account IDs in `platforms.yaml`, and correct its generator, `tools/meta_platforms_creator` | New worktree `anti-slop-fixes`, from `main` | Running |
+
+When the lines end, ask the user in one round about the selections of L2 to L5 and the design of
+L6. Then write the proof that a tool read every file, the first check of the product. Create the
+setup skill, or change CI, only after an explicit yes.
 
 These questions are open. Ask the postponed ones again at the stated moment:
 
-- **Strict check at commit in this repository (D33).** Asked again on 2026-12-31. Do not change
-  `.pre-commit-config.yaml` before the answer. `local-sync-repos` no longer copies it, so a change
-  here does not reach the other repositories.
 - **Leftover workflow in finops.** Removed, with `README copy.md`, in
   `pagopa/cloud-strategy-finops#12`, which waits for the user's review. `aws-cost-report.yml`
   stays for now.
-- **Blocked PR title check.** Since 2026-12-02 GitHub blocks `pull_request_target` by default in
-  affected public repositories. Seven of ours use it, this one included. Recommendation: use
+- **Blocked PR title check.** Postponed by the user on 2026-12-31. Since 2026-12-02 GitHub blocks
+  `pull_request_target` by default in affected public repositories. Seven of ours use it, this one included. Recommendation: use
   `pull_request`. It is a CI change, so it needs a yes.
-- **Comparison of old and new errors (D7).** Ask when a repository with many old errors
-  receives the rules. Checkov has its own comparison. The prototype supports Ruff only.
+
+The change to `local-sync-repos` (D40) passed its model runs on 2026-12-31: `improved` and
+`compatible` on both models, with one case, one repeat, and no unseen case.
 
 These older pieces are proven, but they are not in the trial branches:
 
@@ -91,7 +87,7 @@ Before the Bash tests, solve the
 Return to D13, D14, and D17 when the first configuration works. D15 and D16 follow.
 
 The [resume prompt](specs/ai-factory-roadmap/spec.md#resume-in-another-chat) starts
-this line of work in another chat.
+these parallel lines in another chat.
 
 ### AGENTS.md
 
@@ -116,5 +112,27 @@ All decisions are in the
 [spec](specs/ai-factory-roadmap/spec.md#how-the-user-works-in-this-analysis) says
 how the user wants to work.
 
-Then analyze the internal skills, gateways first. Do not start phase P0 until the
-user ends the analysis.
+Do not start phase P0 until the user ends the analysis.
+
+### Skills Evolution
+
+The analysis of the internal skills is complete, and the user accepted decisions E1 to E9 on
+2026-12-31. Only the five examples of step A have changed. The
+[skills evolution](specs/ai-factory-roadmap/skills-evolution.md) holds the decisions, and the
+[coverage tables](specs/ai-factory-roadmap/skills-coverage.md) hold the evidence.
+
+The user accepted three pieces of work before the checks of D18. Do one, show the result, and
+wait for the review:
+
+1. Correct the [examples](specs/ai-factory-roadmap/skills-evolution.md#examples-to-correct-first).
+   Done on 2026-12-31, not committed. The next action is the review of the user.
+2. Remove [`internal-gateway-idea`](specs/ai-factory-roadmap/skills-evolution.md#removal-of-the-gateway)
+   with all its consumers.
+3. Create the [general skill](specs/ai-factory-roadmap/skills-evolution.md#where-the-rules-go) for
+   the coverage of a source.
+
+All other skill changes wait for D18. Two proposed rules, "Agree on the Goal Once" and "Cover
+the Source", go to the `AGENTS.md` line above for a test.
+
+The [resume prompt](specs/ai-factory-roadmap/skills-evolution.md#resume-in-another-chat) starts
+this line of work in another chat.

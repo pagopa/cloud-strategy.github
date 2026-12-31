@@ -6,7 +6,7 @@ status: proposed
 
 This document says how the `internal-*` skills should change to use the best parts of the
 [AI-DLC source](../../sources/2026-12-31-ai-dlc-space-manual-start.md). It is an analysis.
-No skill has changed.
+Only the five [examples](#examples-to-correct-first) have changed.
 
 It will be reviewed when static analysis exists, because the tools will take a part of
 this work. The [coverage tables](skills-coverage.md) say what to review for each
@@ -22,8 +22,8 @@ a tool replaces. This document owns what the skills must **gain**.
 3. Six practices close that gap. `internal-skill-creator` owns them. It adds to each code
    skill only the ones that are missing and that fit the language.
 4. `internal-tdd` becomes the only place that chooses the testing technique by risk.
-5. Two examples in our skills teach a proven defect. Three more need a label or a better
-   case. Correct them first.
+5. Two examples in our skills taught a proven defect. Three more needed a label or a better
+   case. They are corrected.
 6. The Delusional Prompt belongs where a piece of work starts, not in all skills.
 7. The second analysis lost practices too. A list of headings is not enough: see
    [second review](#second-review).
@@ -38,10 +38,11 @@ These IDs are local to this document. The [roadmap](spec.md#decisions) owns the 
 | E2 | The additions to `internal-skill-creator` are fixed now, and applied after the checks and CI (D18) | accepted |
 | E3 | `internal-skill-creator` owns the six practices. A code skill gets only the missing and suitable ones, in the words of its language | accepted |
 | E4 | `internal-tdd` is the only place that chooses the technique by risk. Language skills name the tool and keep the test decisions that depend on the language or framework | accepted. The part that names tools depends on D15, which is deferred: do not apply that part before D15 is decided |
-| E5 | Correct the two defects and improve the three examples, as separate work | accepted. The order against D18 is open |
-| E6 | Remove `internal-gateway-idea` only, with the [destinations](#removal-of-the-gateway) below. The loss of the saved permissions without a plan is accepted | accepted. The order against D18 is open |
-| E7 | One owner for each piece of work does the Delusional Prompt dialogue. Later skills receive the result | accepted. A short general rule in `AGENTS.md` is proposed: see [the proposal](#the-delusional-prompt) |
-| E8 | A general process prevents new omissions | accepted. The place is open: see [process](#process-improvements) |
+| E5 | Correct the two defects and improve the three examples, as separate work | accepted. Done on 2026-12-31, waits for the review of the user |
+| E6 | Remove `internal-gateway-idea` only, with the [destinations](#removal-of-the-gateway) below. The loss of the saved permissions without a plan is accepted | accepted, not started |
+| E7 | One owner for each piece of work does the Delusional Prompt dialogue. Later skills receive the result | accepted. The short general rule goes in `AGENTS.md`, after a test: see [the text](#the-delusional-prompt) |
+| E8 | A general process prevents new omissions: a short rule in `AGENTS.md`, after a test, and a small new skill | accepted, not started: see [process](#where-the-rules-go) |
+| E9 | Three pieces of work come before the checks of D18, one at a time: the examples, the removal of the gateway, the new skill. All other skill changes still wait for D18 | accepted on 2026-12-31 |
 
 ## The Six Practices For Code Skills
 
@@ -127,7 +128,7 @@ rule, then a test, then human judgment.
 
 The question was: does it make sense in all the skills?
 
-**Proposal: no.** The practice has three parts: ask for an ambitious result, let the agent
+**Decision: no.** The practice has three parts: ask for an ambitious result, let the agent
 restate the problem, and agree on the scope and the proof before the product changes. The
 three parts are one dialogue. It happens once, with **one owner: the skill that starts the
 work**. The skills that load later receive the goal, the counterexample, and the proof.
@@ -171,7 +172,7 @@ when an economy run shows no loss. It does not say how to do it.
 | Step | Addition | Coverage IDs |
 | --- | --- | --- |
 | 1 Preflight | Ask if a skill is needed. Rebuild one real case. If one command, a document, or a control is enough, stop there. Say where the case needed help, compare it with the five capabilities, and propose one intervention with a benefit and a measure. Record the cost before the change, the responsible team, and who updates the skill | G1, G2, G11, G12, G14, G15, G25 to G28, G35, F22, I5, I10, I14 |
-| 2 Requirements | Use the dialogue, if E7 is accepted. If the work derives from a source, list its practices with a state before writing | N8 to N12, E8 |
+| 2 Requirements | Use the dialogue (E7). If the work derives from a source, list its practices with a state before writing | N8 to N12, E8 |
 | 3 Author | A skill says when to use it, which data it needs, the essential steps, when to stop, and which evidence to return. Compare a code skill with the six practices, and add only what is missing and suitable | I6, I9 |
 | 3 Author | Treat each example as real code. It must obey the rules of the skill, and a check must run it when possible. Label an example that is only an illustration | P5, P6, F25 |
 | 3 Author | Create a script when the agent repeats the same mechanical steps. Say in which case | I8 |
@@ -232,14 +233,13 @@ accepted change.
 ## Removal Of The Gateway
 
 The user said that the gateway skill can be removed. The repository has five gateways.
-This document reads it as `internal-gateway-idea`, because it is the only gateway whose
-retirement was proposed. The rejected reading is the removal of all five gateways: that
-would also remove the retained plans and their receipts. **Confirm before the removal.**
+The user confirmed that it is `internal-gateway-idea` only. The other four stay, with the
+retained plans and their receipts.
 
-`internal-gateway-idea` has 1,356 words. It also gives guarantees. Decide each one before
-the removal, because a guarantee without a destination is lost.
+`internal-gateway-idea` has 1,356 words. It also gives guarantees. The user accepted
+these destinations and losses.
 
-| Guarantee or part | Proposed destination |
+| Guarantee or part | Destination |
 | --- | --- |
 | Analysis only: no code, plan, or test before the user asks | `AGENTS.md`: a request authorizes only the action that it names. Check with one eval that this is enough |
 | The user chooses explicitly when to write a spec or a plan | `internal-gateway-writing-plans` already needs an explicit request. `/mattpocock-to-spec` is called by the user |
@@ -248,7 +248,7 @@ the removal, because a guarantee without a destination is lost.
 | Recovery record of a conversation | **Lost.** Proposal: a short handoff in `NOW.md`, on request |
 | Question rounds, facts first | `grill-me` has several rounds and a final confirmation |
 | Need separate from the suggested solution, shared terms | `internal-gateway-simple-task` has the first. Add both to `internal-gateway-writing-plans` |
-| Ambitious result, restated problem, agreed proof | The owner that starts the work, if E7 is accepted |
+| Ambitious result, restated problem, agreed proof | The owner that starts the work (E7) |
 | `redesign-from-first-principles` | `internal-gateway-critical-master` proposes it. The plan applies it only on request |
 | Seven-option menu and continuation capsule | Not moved. No evidence shows a benefit |
 | Default route for an unclear request | See below |
@@ -282,7 +282,18 @@ Consumers to update in the same change:
 ## Examples To Correct First
 
 An agent copies an example that it finds nearby. The second review read the five examples
-again. Two have a proven defect. Three are not wrong, but they can teach a bad habit.
+again. Two had a proven defect. Three were not wrong, but they could teach a bad habit.
+
+All five are corrected. The table keeps the state before the correction, with its line
+numbers. Three choices were open:
+
+- The composite test extracts the archive and compares names and contents, not only the
+  list of files.
+- The logging example counts real records, instead of a label.
+- The Python example returns the ID and the state as two fields.
+
+The Dockerfile was not built, because no Docker daemon was available. Its npm commands ran
+on a small project.
 
 | Example | Kind | Problem | Correction |
 | --- | --- | --- | --- |
@@ -416,8 +427,8 @@ reverse.
 
 The user asked for a general fix. An earlier version of this section put the rules in
 `internal-gateway-writing-plans`. That was wrong: the skill starts only when the user asks
-for a plan, and the omissions happened in an analysis with no plan. The proposal has two
-places:
+for a plan, and the omissions happened in an analysis with no plan. The user accepted
+two places:
 
 - **`AGENTS.md`** holds the short rule. It is always loaded, in each synchronized
   repository.
@@ -454,14 +465,14 @@ section. The independent reader reduces that risk and does not remove it.
 
 ## Order Of Work
 
-D18 puts the static checks first. Steps A to C are small and separate. They are
-**proposals** that come before D18, and each one needs a yes.
+D18 puts the static checks first. Steps A to C are small and separate. The user accepted
+them before D18 (E9), one at a time. Step A is done and waits for the review.
 
 | Step | Work | Starts when |
 | --- | --- | --- |
-| A | Correct the two defects and improve the three examples | The user accepts the order (E5) |
-| B | Remove the gateway, with its guarantees and consumers | The user accepts the order (E6) |
-| C | Create the general skill with its script and eval. Propose the two rules to the work on `AGENTS.md` | The place is accepted (E8) |
+| A | Correct the two defects and improve the three examples | Now |
+| B | Remove the gateway, with its guarantees and consumers | Step A is reviewed by the user |
+| C | Create the general skill with its script and eval. Propose the two rules to the work on `AGENTS.md` | Step B is reviewed by the user |
 | 1 | Checks for Python and Bash, then CI | D18, already accepted |
 | 2 | Change `internal-skill-creator` and `internal-tdd` | After step 1 (E2). Naming tools in language skills needs D15 |
 | 3 | Bring the practices to one code skill, compare, then continue | After step 2 |
@@ -478,3 +489,60 @@ D18 puts the static checks first. Steps A to C are small and separate. They are
   external links of the source, the synchronized repositories, or the complete session log.
 - A third reader can still find missing practices. The number 222 is not a proof of
   completeness.
+
+## Resume In Another Chat
+
+Copy this prompt into a new chat. When a step ends, update the status in
+[Decisions](#decisions), the step in this prompt, and [Current Work](../../NOW.md).
+
+```text
+Riprendi l'evoluzione delle skill internal-* con il documento AI Factory.
+
+Leggi prima, in quest'ordine:
+1. docs/domains/breaking/subdomains/ai-factory/NOW.md, sezione "Skills Evolution"
+2. docs/domains/breaking/subdomains/ai-factory/specs/ai-factory-roadmap/skills-evolution.md
+3. skills-coverage.md, nella stessa cartella, solo per le righe che servono
+
+L'analisi è finita. Le decisioni E1-E9 sono accettate: non riaprirle. Il lavoro A è fatto e
+aspetta la mia revisione. Nessun'altra skill è cambiata.
+
+Lavori da fare, uno alla volta. Dopo ognuno fermati e mostrami il risultato:
+A. FATTO il 2026-12-31: corretti i 2 difetti e migliorati i 3 esempi.
+B. Togli solo internal-gateway-idea. Sezione "Removal Of The Gateway": rispetta le
+   destinazioni e aggiorna tutti i consumatori nella stessa modifica. Cerca di nuovo il nome
+   in tutto il repo, perché l'elenco può essere vecchio. Prima di cancellare mostrami
+   l'elenco dei file.
+C. Crea la piccola skill generica sulla copertura di un documento, nome proposto
+   internal-source-coverage, con metodo, script ed eval. Sezione "Process Improvements".
+   Lo script riceve come argomenti il documento e il file di copertura. La versione di
+   partenza, legata a un solo documento, è in
+   ~/.copilot/session-state/30b1d5f0-c4da-4c7c-9dbe-08d90f4e00d2/files/check_coverage.py
+   Se non c'è più, riscrivila dalla riga 3 della tabella.
+
+Le due regole per AGENTS.md, "Agree on the Goal Once" e "Cover the Source", sono solo
+testo proposto. Passano al lavoro separato su AGENTS.md, che le prova con e senza il testo.
+Non modificare AGENTS.md né le sue bozze.
+
+Aspettano i controlli statici e la CI (D18): internal-skill-creator, internal-tdd e le sei
+pratiche nelle skill di codice.
+
+Regole:
+- Per modificare o creare una skill usa /internal-skill-creator. Le skill importate, come
+  grill-me, sono in sola lettura.
+- Le skill devono restare generiche: valgono per altri progetti e altre tecnologie.
+- Non fare commit senza la mia richiesta. Guarda git status prima di iniziare e rileggi ogni
+  file prima di modificarlo: può cambiarlo un'altra sessione.
+- Prendi ogni stato da un file e da una riga, non dalla memoria. Dopo una compressione della
+  sessione rileggi le righe che usi.
+- Per le scelte importanti usa gpt-6.3-astra come giudice. Dagli la fonte, non le tue
+  priorità. Usa subagenti, mai la CLI di Copilot.
+- Per le decisioni nuove usa /grill-me, con una raccomandazione per domanda, e aspetta la
+  mia risposta.
+- Rispondi in italiano semplice: prima il risultato, frasi corte.
+
+Controlli: i test della skill che cambi, make catalog-fast-check, markdownlint sui file
+Markdown modificati, e
+python3 .github/skills/internal-v2-knowledge/scripts/knowledge.py check --root .
+
+Inizia dal lavoro B, se ho approvato il lavoro A.
+```

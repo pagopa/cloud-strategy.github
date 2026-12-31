@@ -337,6 +337,18 @@ own list of known errors, by occurrence, and jscpd compares with a git reference
 functions where they exist. No equal function was found in Ruff, ShellCheck, TFLint, or
 Oxlint.
 
+Two existing tools were tried on 2026-12-31, before more work on the prototype. Neither one
+replaces it:
+
+| Tool | Correct | Wrong |
+| --- | --- | --- |
+| reviewdog 0.21.3, with TFLint and yamllint | Moved lines, new error on a new line | It misses a variable that loses its last user, because the line of the variable does not change |
+| SARIF Multitool 5.10.0, with TFLint and Ruff | 5 of the 7 cases above, and 6 of 6 with TFLint | It misses the wrong text that moves to another function. On a renamed file with one more error, it reports 2 new errors |
+
+SARIF Multitool also always exits with 0, and yamllint, ShellCheck, and actionlint do not write
+SARIF without another tool. The comparison stays a piece of our product. The next step is to make
+it read the output of every tool, not only Ruff.
+
 ## Our Own Tool
 
 The user revised D22 on 2026-12-31. We build one Python product, only for checks that existing
@@ -401,7 +413,7 @@ Applied on 2026-12-31. `./validate-code.sh` passes.
 | pytest | The four strict options are in `pytest.ini`. A wrong case for three of them fails |
 | ShellCheck in `./validate-code.sh` | It already read all 12 scripts at full severity. No change |
 | `RUF100` | Waits. The shared pre-commit hook ignores `E402`, so valid comments look unused |
-| `.pre-commit-config.yaml` | Not changed, D33 is postponed. Since D40, `local-sync-repos` no longer copies it to other repositories |
+| `.pre-commit-config.yaml` | It has the hook `static-checks` (D33), in the local commit `6b98ad6`. Since D40, `local-sync-repos` no longer copies it to other repositories |
 
 Effect of the pre-commit change, measured on the 18 repositories next to this one:
 
@@ -521,7 +533,7 @@ Limits that the trial found:
 
 #### GitHub Actions Rules Proposed
 
-Proposed on 2026-12-31 (D38), not accepted and not applied. Measured on 199 workflows and 37
+Accepted on 2026-12-31 (D38) and [applied in eng-aws](#applied-in-eng-aws-and-finops). Measured on 199 workflows and 37
 composite actions in 19 repositories, with actionlint 1.7.12, zizmor 1.30.1, and
 check-jsonschema 0.40.0. `gpt-6.3-astra` challenged the selection, and the corrections are
 included. Each rule was tried on a wrong and a valid case.
@@ -547,7 +559,7 @@ included. Each rule was tried on a wrong and a valid case.
 
 #### Terraform Rules Proposed
 
-Proposed on 2026-12-31 (D39), not accepted and not applied. Measured on 157 folders in 15
+Accepted on 2026-12-31 (D39) and [applied in eng-aws](#applied-in-eng-aws-and-finops). Measured on 157 folders in 15
 repositories, with TFLint 0.66.0 and Checkov 3.4.20.
 
 | Rule to block | Defect that it stops | Findings |
@@ -571,7 +583,7 @@ The 19 Checkov rules are `CKV_AWS_16`, `17`, `20`, `24`, `25`, `36`, `53`, `54`,
   lines and failed on a new one. It compares the resource and the rule, not the line. Create the
   baseline from the base branch at each run, and do not store it.
 - **TFLint, zizmor, actionlint, and check-jsonschema have no comparison.** Our prototype supports
-  Ruff only. Before you extend it, try an existing tool, such as reviewdog.
+  Ruff only. Two existing tools were tried and [do not replace it](#existing-violations).
 - **One repository can use two clouds.** `eng-finops` has AWS and Azure, and
   `eng-gcp-authorization` has Google and Azure. Install every plugin that applies.
 - **Checkov, not Trivy.** Checkov has the baseline and an exception with a reason. Trivy had
@@ -581,8 +593,8 @@ The 19 Checkov rules are `CKV_AWS_16`, `17`, `20`, `24`, `25`, `36`, `53`, `54`,
 
 #### Markdown, JSON, And YAML Rules Proposed
 
-Proposed on 2026-12-31 (D42), not accepted and not applied. Measured on 1,399 Markdown, 1,146
-JSON, and 1,159 YAML files in 19 repositories, without vendor files but with our own skills. The
+Accepted on 2026-12-31 (D42) and [applied in both trial branches](#applied-in-eng-aws-and-finops).
+Measured on 1,399 Markdown, 1,146 JSON, and 1,159 YAML files in 19 repositories, without vendor files but with our own skills. The
 tools were pre-commit-hooks 6.0.0, yamllint 1.38.0, markdownlint-cli2 0.25.0, lychee 0.25.0, and
 check-jsonschema 0.40.0. `gpt-6.3-astra` challenged the selection, and the corrections are
 included.
@@ -628,6 +640,37 @@ rules:
 - **CloudFormation tags**, such as `!Ref`, fail in `check-yaml`. Today only two test fixtures here
   have them. A repository with real templates needs an exclusion.
 
+#### Applied In eng-aws And finops
+
+Applied on 2026-12-31 in the `anti-slop-checks` branches, without a commit. Only configuration
+changed. Each new hook was tried on a wrong case, and almost all on a valid one.
+`gpt-6.3-astra` challenged the result, and the corrections are included.
+
+| Repository | New hooks | Old errors that they find |
+| --- | --- | --- |
+| `eng-aws` | zizmor, workflow time limits, Dependabot schema, yamllint, `MD056`, lychee, Checkov with the 13 AWS rules, and the `aws` plugin of TFLint | 13 account IDs without quotes, 6 zizmor findings, 4 TFLint findings that were already known |
+| `finops` | yamllint, `MD056`, lychee, and the schemas of `memberships.yaml` and `exports.json` | 13 account IDs without quotes |
+
+- **A commit that changes one of those files fails on its old errors.** D7 is not applied yet.
+- **The zizmor findings** are 4 short waiting times in `dependabot.yml` and 2 `dangerous-triggers`.
+- **Checkov passes, but no resource in `eng-aws` concerns the 13 rules.** With all the rules, it
+  reads 125 resources. It skips hidden folders unless `CKV_IGNORE_HIDDEN_DIRECTORIES=false` is set,
+  so the setup must set it, and exclude `.terraform`.
+- **lychee comes from the PyPI package `lychee-bin` 0.24.2**, published by the `lycheeverse`
+  organization. The official hook downloads its installer from a branch, without a fixed version.
+- **lychee reads the list of files as patterns.** A file with `[` in its name was skipped, and a
+  name with an accent stopped the check. The hook now handles both.
+- **A schema that changes alone starts its check.** The hook reads the data file in every case.
+
+Known gaps, left open because no current file needs them or CI reads all files:
+
+- A change only to `.tflint.hcl`, `.yamllint.yaml`, `.markdownlint-cli2.jsonc`, or `zizmor.yml` does
+  not check the other files at commit. A run on all files does.
+- `terraform_validate` does not start when only a `.tftest.hcl` file changes. `eng-aws` has 45.
+- Not read: `.tf.json`, `.markdown`, and `.MD` files, and `.tfvars` files with another name. The two
+  branches have none.
+- `github.schema.json` of finops has no hook, because no file that uses it is in Git.
+
 ### What Each Other Language Needs
 
 Counted on 2026-12-31 on the 19 repositories in the same folder, without vendor files and skills.
@@ -635,11 +678,11 @@ The user wants these languages in the first version of the skill too.
 
 | Language | Code to try the rules on | What is missing |
 | --- | --- | --- |
-| GitHub Actions | 236 files in 19 repositories | The user's answer on the [selection](#github-actions-rules-proposed) (D38), then the trial in `eng-aws` |
-| Terraform | 1,100 files in 15 repositories | The user's answer on the [selection](#terraform-rules-proposed) (D39), then the trial in `eng-aws` |
-| Markdown | 1,165 files in 19 repositories | The user's answer on the [selection](#markdown-json-and-yaml-rules-proposed) (D42), then the trial. markdownlint-cli2 runs only in this repository, and no pre-commit hook here calls it |
-| JSON | 1,035 files in 18 repositories | The user's answer on the same selection (D42), then the trial. Here pre-commit has `check-json`, which also stops duplicate keys |
-| YAML | 1,072 files in 19 repositories, workflows included | The user's answer on the same selection (D42), then the trial. Here pre-commit has `check-yaml`, which also stops duplicate keys. yamllint has a configuration only in `internal-yaml` |
+| GitHub Actions | 236 files in 19 repositories | Applied in the [trial branches](#applied-in-eng-aws-and-finops) (D38). CI |
+| Terraform | 1,100 files in 15 repositories | Applied in the [trial branches](#applied-in-eng-aws-and-finops) (D39). CI |
+| Markdown | 1,165 files in 19 repositories | Applied in the [trial branches](#applied-in-eng-aws-and-finops) (D42). CI. markdownlint-cli2 runs only in this repository, and no pre-commit hook here calls it |
+| JSON | 1,035 files in 18 repositories | Applied in the [trial branches](#applied-in-eng-aws-and-finops) (D42). CI. Here pre-commit has `check-json`, which also stops duplicate keys |
+| YAML | 1,072 files in 19 repositories, workflows included | Applied in the [trial branches](#applied-in-eng-aws-and-finops) (D42). CI. Here pre-commit has `check-yaml`, which also stops duplicate keys. yamllint has a configuration only in `internal-yaml` |
 | Dockerfile | None in the 19. Other local clones have some, such as `dx` and `interop-be-monorepo` | The inventory, the selection, and the trial |
 | Java and Spring | None in the 19. Local clones: `idpay-payment` with Maven, `rtp-sender` and `p4pa-auth` with Gradle | The selection and the trial |
 | Go | None in the 19. Local clone: `dx`, with 25 files | The selection and the trial |
@@ -663,7 +706,7 @@ them use the stronger `set -Eeuo pipefail`. Test each check on real code, not on
 
 ### Real Defects Found
 
-Only the first one is corrected, because it is in this repository.
+The first one is corrected in this repository, and the December CSV in a separate worktree.
 
 | Where | Defect | Proof |
 | --- | --- | --- |
@@ -672,7 +715,7 @@ Only the first one is corrected, because it is in this repository.
 | `eng-aws`, `src/scripts/remove-legacy-authorization-states.sh:70` | An AWS failure can look like an empty or partial list, in a script that deletes state | Read. The crash on an empty list was reproduced with Bash 3.2 |
 | `eng-aws`, 4 scripts with `SC2337` | An existing AWS profile can be reported as missing | 9 wrong answers in 10 runs, with 60 fake profiles |
 | `finops`, `sync.ts:157` and `:761` | A `gh` or npm process has no time limit | A fake `gh` that sleeps was still running after 45 seconds. Line 761 only read |
-| `finops`, `resources/exports.json` | The December CSV is not in the list | `npm run check` and one test fail |
+| `finops`, `resources/exports.json` | The December CSV is not in the list. [Corrected](#corrections-in-the-anti-slop-fixes-worktrees), without a commit | `npm run check` and one test fail |
 | `finops`, `aggregate.ts:285` and `:287` | `new Map()` becomes `any` and hides wrong data | With typed maps, `tsc` reports 2 errors |
 | `finops`, `detect_cost_anomalies.yml` | A leftover copy. The job really runs in `eng-finops`. Removal in `pagopa/cloud-strategy-finops#12`, together with `README copy.md` | All 91 daily runs failed. `.python-version` and the folder `azure/anomaly_detection` are not on `main`. In `eng-finops` the last 100 runs passed |
 | `finops`, `aws-cost-report.yml` | It uses files that are not on `main`, such as `aws/requirements.txt` | Read. It has no runs |
@@ -681,6 +724,28 @@ Only the first one is corrected, because it is in this repository.
 | `eng-gcp-authorization`, `eng-github-authorization`, `eng-github-authorization-v2` | Workflow inputs run as shell code | 12 zizmor `template-injection` findings with high confidence |
 | `eng-aws-governance`, `src/ta-dashboard/main.tf:322` and `:397` | The Lambda runtime `nodejs20.x` is retired | TFLint |
 | `eng-aws-governance`, `src/observability/50-cloud-trail.tf:97` | CloudTrail without log file validation | Checkov `CKV_AWS_36` |
+
+### Corrections In The anti-slop-fixes Worktrees
+
+Accepted by the user, without a commit. Each correction was red before and green after. The
+coordinator repeated the main checks.
+
+| Repository | Correction | Result |
+| --- | --- | --- |
+| `finops` | 4 type errors in `check.test.ts` | `tsc` reads 37 of 37 files, 0 errors, in a copy with the trial configuration |
+| `finops` | December CSV added to `resources/exports.json` and to the same list in `months.test.ts` | `check` and the build pass. 101 of 101 tests pass |
+| `finops` | `src/theme.ts` no longer imports the type from the mock | dependency-cruiser: 0 errors, 42 modules read. The built page is identical |
+| `finops` | Quotes around the 13 account IDs | yamllint: from 13 to 0. PyYAML gives the same values, and Terraform keeps the zeros |
+
+- **The next regeneration removes the quotes in finops,** until the generator in `eng-aws` is
+  corrected (line L8).
+- **The Oxlint hook still fails** on 28 old findings, 39 before.
+- **`eng-aws-governance` and `eng-finops` have the same 13 IDs without quotes.** They are not in
+  the accepted corrections.
+- **Two weak points, not corrected.** `months.test.ts` has its own copy of the CSV list, so each
+  month needs two edits. The tests in `check.test.ts` can exceed their 5-second limit on a busy
+  computer.
+- **Not proven:** the pre-commit hooks on the worktree, the page in a browser, and CI.
 
 ## Trial Results
 
