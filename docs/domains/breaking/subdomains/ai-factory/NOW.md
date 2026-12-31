@@ -5,8 +5,9 @@ status: active
 # Current Work
 
 The [pre-factory roadmap](specs/ai-factory-roadmap/spec.md) is proposed. The
-source is imported and mapped. No skill, `AGENTS.md` rule, or workflow has
-changed. `AGENTS.local.md` now points to the principles guide.
+source is imported and mapped. No `AGENTS.md` rule or workflow has changed. Some skill
+scripts have small lint corrections, and one has a defect fix. `AGENTS.local.md` now points to
+the principles guide.
 
 Read the [anti-slop stack](guides/anti-slop-stack.md) first. It records what the user
 wants and links one card for each family of the stack.
@@ -30,54 +31,83 @@ The user accepted D7, D19, and D20 to D23 on 2026-12-31. The
 are ready. The accepted pieces of our own exist only as
 [prototypes](specs/ai-factory-roadmap/rules-to-config.md#our-own-tool).
 
-On 2026-12-31 the user changed the direction with D22 and D24 to D27: first the catalog of
-rules, then one Python product for the checks that no tool can do, installed first in this
-repository. The [selection for Python and Bash](specs/ai-factory-roadmap/rules-to-config.md#rules-selected-from-the-internet)
-is ready.
+On 2026-12-31 the user changed the direction with D22 and D24 to D32: first the catalog of
+rules, then one Python product for the checks that no tool can do. The Python and Bash rules
+are [applied here](specs/ai-factory-roadmap/rules-to-config.md#applied-here). The
+[verification workflow](specs/ai-factory-roadmap/rules-to-config.md#verification-workflow)
+explains what runs and when.
 
-Next: get the user's answer on the second round of `/grill-me`:
+Do these steps in order:
 
-- Close the coverage gaps of Ruff, ShellCheck, and pytest in this repository first?
-- Start the product with three checks only?
-- Keep the product in `tools/` of this repository?
-- Correct the real defects in a separate task?
+1. Get the user's answers. These questions were asked on 2026-12-31 and have no answer:
+   - The [GitHub Actions selection](specs/ai-factory-roadmap/rules-to-config.md#github-actions-rules-proposed)
+     (D38) and the
+     [Terraform selection](specs/ai-factory-roadmap/rules-to-config.md#terraform-rules-proposed)
+     (D39). After the yes, apply them in the `eng-aws` trial branch, configuration only.
+   - The [Markdown, JSON, and YAML selection](specs/ai-factory-roadmap/rules-to-config.md#markdown-json-and-yaml-rules-proposed)
+     (D42). After the yes, apply it in both trial branches, configuration only.
+   - The strict check at commit in this repository (D33), described below.
+   - The blocked PR title check, described below.
+   - The model runs for the change to `local-sync-repos` (D40), with `/internal-skill-tester`.
+     The new case is `C-HOOKS-ALIGNMENT`. The old version is in commit `2bdc534`.
 
-Then continue the catalog with TypeScript, Bun, and Terraform. The steps below wait for these
-answers.
+   D34 to D37, D40, and D41 are accepted. Create the setup skill only after an explicit yes.
+2. Do the accepted project corrections as separate work, not in the trial branches. Not started:
+   - finops: the 4 type errors in `check.test.ts` and the December CSV first, because they stop
+     the build. Then `src/theme.ts`, which imports mock data.
+   - `eng-aws`: make the code shared by the actions a real Python package, so that import-linter
+     reads it.
+3. Continue the catalog (D25). The
+   [missing parts](specs/ai-factory-roadmap/rules-to-config.md#what-each-other-language-needs)
+   of each language are listed. GitHub Actions, Terraform, Markdown, JSON, and YAML are
+   measured. Next: Dockerfile, Java, and Go, tried on temporary copies of the user's clones.
+4. Configure CI (D4), with one parallel job for each tool (D37). The finops npm
+   hooks need Node.js, which the current CI image does not install. Get explicit approval before you change a CI file.
 
-1. Add these pieces to the `anti-slop-checks` branches of `cloud-strategy-finops` and
-   `eng-aws-authorization-v2`, as configuration and checks only:
-   1. The script that proves that a check reads the code. First proof: it must reject
-      dependency-cruiser with TypeScript 7.0.2, which reads 0 modules, and accept version
-      7.1.2, which reads 42. It must also reject ast-grep without `--no-ignore hidden`,
-      which skips `.github/`.
-   2. The ast-grep rules, with their examples and that option.
-   3. The script that compares old and new errors. The prototype supports Ruff only. First
-      ask the user where it runs: today the hooks fail on every old error.
-   4. In `eng-aws`, the `layers` contract with `exhaustive = True`, so that a new context
-      fails (D23). It is proven on a copy.
-2. Ask the user two questions about project code. Do we correct `src/theme.ts` in finops,
-   which imports mock data? Does the code shared by the actions of `eng-aws` become a real
-   Python package, so that import-linter reads it?
-3. Get explicit approval before you change configuration in this repository, or any CI
-   file. The finops npm hooks need Node.js, which the current CI image does not install. Then configure the static checks, and after them the test rules in CI (D4). Before
-   the Bash tests, solve the
-   [conflict about Bats](specs/ai-factory-roadmap/rules-to-config.md#proof-that-the-code-works).
-4. Return to D13, D14, and D17 when the first configuration works. D15 and D16 follow.
+These questions are open. Ask the postponed ones again at the stated moment:
+
+- **Strict check at commit in this repository (D33).** Asked again on 2026-12-31. Do not change
+  `.pre-commit-config.yaml` before the answer. `local-sync-repos` no longer copies it, so a change
+  here does not reach the other repositories.
+- **Leftover workflow in finops.** Removed, with `README copy.md`, in
+  `pagopa/cloud-strategy-finops#12`, which waits for the user's review. `aws-cost-report.yml`
+  stays for now.
+- **Blocked PR title check.** Since 2026-12-02 GitHub blocks `pull_request_target` by default in
+  affected public repositories. Seven of ours use it, this one included. Recommendation: use
+  `pull_request`. It is a CI change, so it needs a yes.
+- **Comparison of old and new errors (D7).** Ask when a repository with many old errors
+  receives the rules. Checkov has its own comparison. The prototype supports Ruff only.
+
+These older pieces are proven, but they are not in the trial branches:
+
+- The ast-grep rules with their examples, and the option `--no-ignore hidden`.
+- In `eng-aws`, the `layers` contract with `exhaustive = True` (D23), proven on a copy.
+- The proof that a check reads the code. It must reject dependency-cruiser with TypeScript
+  7.0.2, which reads 0 modules, and accept version 7.1.2. It is now the first check of the
+  product.
+
+Before the Bash tests, solve the
+[conflict about Bats](specs/ai-factory-roadmap/rules-to-config.md#proof-that-the-code-works).
+Return to D13, D14, and D17 when the first configuration works. D15 and D16 follow.
 
 The [resume prompt](specs/ai-factory-roadmap/spec.md#resume-in-another-chat) starts
 this line of work in another chat.
 
 ### AGENTS.md
 
-1. The user accepted A12 to A16 on 2026-12-31. The
-   [short draft](specs/ai-factory-roadmap/agents-draft-short.md) is ready for the test,
-   not for adoption.
-2. Run the
-   [comparison](specs/ai-factory-roadmap/agents-analysis.md#proposed-comparison) in
-   another chat: current file, draft, and no file, on four models. Ask for approval of
-   the cost before the pilot.
-3. Ask the user whether to adopt it. Do not change `AGENTS.md` before that.
+The [comparison](specs/ai-factory-roadmap/agents-comparison.md) is complete: 550 runs on
+four models, 2026-12-31. The short draft is not better than the current file, and it does
+not meet the adoption criteria. Models still need rules: without the file, passes go from
+118 to 69 of 144.
+
+1. Ask the user to review the [improved draft](specs/ai-factory-roadmap/agents-draft-v2.md).
+   It is shorter than the current file, but nobody has tested it.
+2. Ask the user which rule wins: A4 keeps all 24 principles, but the comparison rule removes
+   those without a measured benefit.
+3. Ask for approval of the
+   [test](specs/ai-factory-roadmap/agents-comparison.md#proposed-test-of-the-improved-draft):
+   a pilot of about 750 credits, on new variants of the cases.
+4. Do not change `AGENTS.md` before the user decides the adoption.
 
 Decisions A6 (pstack updates) and A9 (linked skills) wait for the skills.
 

@@ -31,6 +31,28 @@ Two runners with different rules cause the same problem. Today pre-commit sets
 skills at the default severity. Ruff also has rules in the hook arguments. The first step
 must align these paths, not add a third one.
 
+## Verification Workflow
+
+One rule has one home, and three moments run it:
+
+| Moment | What runs | In this repository today | Blocks |
+| --- | --- | --- | --- |
+| Commit | Fast checks on the changed files | `pre-commit` | The commit, if the person installed the hook |
+| Before "done" | The complete check: all files, linters, and tests | `./validate-code.sh` | Nothing by itself |
+| Pull request | The same complete check, plus `pre-commit` on all files | `_code-analysis.yml`, `_pre-commit.yml` | The check turns red, but `main` does not require it yet (D4) |
+
+The rules live in `pyproject.toml`, `pytest.ini`, and the equivalent file of each tool. The
+three moments only run the tools. Our product will run in the same moments, for the gaps.
+
+A rule enters only after these steps:
+
+1. Find an existing tool that has the rule.
+2. Run it on one valid case and one wrong case.
+3. Run it on real code, and open the findings: real defects or noise.
+4. Compare the files that it read with `git ls-files`.
+5. Then choose: block, report only, or reject. If no tool passes step 1, the rule is a
+   candidate for the product.
+
 ## How To Read The Tables
 
 Each table covers every skill of the language, with the references and the lists of common
@@ -138,7 +160,7 @@ with other prefixes.
 | Await in a loop | Partial | `no-await-in-loop`. The order can be intended |
 | Domain code that imports transport code | Partial | dependency-cruiser, after the project declares its layers |
 | Module system mismatch | Partial | `tsc`, and a run of the built package |
-| User input in `exec()` | Partial | eslint-plugin-security `detect-child-process`. Not tried in Oxlint |
+| User input in `exec()` | Partial | `no-restricted-imports` on `node:child_process`, so the code uses one wrapper. `detect-child-process` missed `spawn` with `shell: true` |
 | Secrets | Tool | gitleaks |
 | Reproducible install | CI | `npm ci` |
 | Stream errors, cleanup, input validation, framework migration, mocked internals | Skill | |
@@ -155,7 +177,7 @@ rules are new, and come from tests with Bun 1.5.0:
 | `bun.lock` must exist | Custom | `bun install --frozen-lockfile` passes when no lockfile exists. It fails when the lockfile is old |
 | Run `tsc --noEmit` apart | CI | Bun runs a file that has a type error |
 | Set `CI=true` for tests | CI | With it, `test.only` fails. Without it, the other tests are skipped and the run passes |
-| Report skipped tests | CI | `test.skip` passes, also with `CI=true` |
+| No focused or skipped tests | Tool | `no-restricted-properties` on `test`, `it`, and `describe`. `test.skip` passes also with `CI=true`. The `jest/` and `vitest/` rules of Oxlint report nothing on `bun:test` |
 | Do not replace `bun run test` with `bun test` | Skill | `bun test` uses its own runner. On the dashboard it ran 88 tests; Vitest ran 101 |
 | Exact versions, frozen lockfile, minimum age of a release | Tool | `bunfig.toml`: `exact`, `frozenLockfile`, `minimumReleaseAge` |
 | Known vulnerabilities | CI | `bun audit` |
@@ -178,7 +200,7 @@ Source: `internal-terraform`, `internal-tf`, `internal-terraform-import`, and th
 | Broad `any`, `default = ""`, fixed IDs and ARNs, `/* */` | Custom | |
 | Argument order, numbered and reserved files | Custom | See [conflicts](#conflicts-found) |
 | `ignore_changes = all`, `nonsensitive()` | Custom | |
-| Network open to everyone, weak encryption | CI | trivy or checkov. Not tried |
+| Network open to everyone, weak encryption | CI | Checkov, [19 rules proposed](#terraform-rules-proposed) |
 | Lockfile for every platform | CI | Hook `terraform_providers_lock`, now commented out |
 | Whole provider object in an output, object compared with a map | Custom | |
 | Changed input or output names of a module | Custom | Compare the names with the base branch |
@@ -355,16 +377,39 @@ The prototypes are in [prototypes](prototypes/). They are evidence, not final co
 ## Rules Selected From The Internet
 
 Checked on 2026-12-31 with claude-opus-5.6, for this repository first: 168 Python files and 12
-Bash scripts of our own. The selection is `proposed`. Style rules, duplicates, and rules with
+Bash scripts of our own. Style rules, duplicates, and rules with
 only false alarms are out. It does not yet cover the full official lists that D26 requires.
 
 **Main result:** the first gain is coverage, not more rules.
+
+**State:** the user accepted the selection on 2026-12-31. [Applied Here](#applied-here) shows
+the current state. These were the gaps before the change:
 
 | Gap in this repository | Evidence |
 | --- | --- |
 | Ruff skips 32 Python files of our skills, 16,451 lines | `_python_lint` in `tools/validate_code/validate_code.py` reads only the `tests` folder of each skill. The pre-commit filter reads 69 of 168 files |
 | The ShellCheck hook reads 1 of 12 scripts | Its `files` filter. `--severity=warning` also hides `SC2086` and `SC2162` |
 | The ShellCheck version in the hook misses `SC2337` | The hook has 0.11.0.1. Version 0.12.0.1 has the rule |
+
+### Applied Here
+
+Applied on 2026-12-31. `./validate-code.sh` passes.
+
+| Part | Result |
+| --- | --- |
+| Ruff in `./validate-code.sh` | Reads 171 of 171 own Python files. The rules are in `pyproject.toml`. All findings are corrected |
+| pytest | The four strict options are in `pytest.ini`. A wrong case for three of them fails |
+| ShellCheck in `./validate-code.sh` | It already read all 12 scripts at full severity. No change |
+| `RUF100` | Waits. The shared pre-commit hook ignores `E402`, so valid comments look unused |
+| `.pre-commit-config.yaml` | Not changed, D33 is postponed. Since D40, `local-sync-repos` no longer copies it to other repositories |
+
+Effect of the pre-commit change, measured on the 18 repositories next to this one:
+
+- ShellCheck 0.12 adds `SC2337` errors in 4: `eng-aws-authorization-v2`, `eng-aws-governance`,
+  `eng-cloud-strategy-hub`, and `eng-github-authorization-v2`.
+- Without `--severity=warning`, 7 more have findings: `eng-aws-authorization`,
+  `eng-azure-authorization`, `eng-azure-governance`, `eng-gcp-authorization`,
+  `eng-gcp-governance`, `eng-github-authorization`, and `org-infra`.
 
 ### Block
 
@@ -378,7 +423,7 @@ only false alarms are out. It does not yet cover the full official lists that D2
 | pytest | `strict_config`, `strict_markers`, `strict_xfail`, `empty_parameter_set_mark = fail_at_collect` | 0. Do not use `strict = true`: it breaks the collection of `test_skill_eval.py` |
 | Bash | All ShellCheck default rules at full severity, version 0.12, with `SC2337` | 0 here. 4 `SC2337` in `eng-aws` |
 
-With the current Ruff rules added, the total is 19 findings in 168 files.
+With the current Ruff rules added, the total was 19 findings in 168 files.
 
 ### Report Only
 
@@ -400,6 +445,206 @@ With the current Ruff rules added, the total is 19 findings in 168 files.
   macOS `/bin/bash`.
 - Test without an assertion: 8 of 966 test functions, all valid. The prototype rule is wrong here.
 
+### Node.js, TypeScript, And Bun
+
+Selected on 2026-12-31 on the `anti-slop-checks` branch of `cloud-strategy-finops`. The user
+accepted it on the same day (D32). It is [applied there](#applied-in-finops), without a commit.
+No repository has Bun code, so the Bun rules ran only on small examples.
+
+**Main result:** coverage comes first here too. Before the change, Oxlint read 35 of 38 own files
+and `tsc` read 34 of 37. No workflow of that repository runs npm, `tsc`, or the tests.
+
+| Rule to block | Applies to | Defect that it stops | Findings |
+| --- | --- | --- | --- |
+| Every own file is in Oxlint and in a `tsconfig.json` | Both | Code that nobody checks | 4 real type errors in `check.test.ts` |
+| `unicorn/no-abusive-eslint-disable` | Both | One comment that disables all rules | 0 |
+| `typescript/return-await` with `in-try-catch` | Both | An error that escapes from `catch` | 0 |
+| `no-restricted-imports` on `child_process`, off in tests | Both | A process without a time limit, or with shell input | 1 real, `sync.ts:2` |
+| `no-empty-function`, off in tests | Both | `.catch(() => {})` | 0 |
+| `noFallthroughCasesInSwitch` | Both | The wrong branch runs | 0 |
+| `expect.requireAssertions` | Vitest | A test without an assertion | 0 in 101 tests |
+| `min-release-age` and `strict-allow-scripts` | npm | A new malicious package | `esbuild` is allowed, `fsevents` is denied (D32) |
+| `no-restricted-properties` on `.only` and `.skip` | Bun | Tests that silently do not run | No code |
+
+- Report only: `no-unsafe-type-assertion` (6 findings, 2 real), knip, and random test order.
+- Rejected: `noUncheckedIndexedAccess` (103 errors, no real defect in those opened),
+  `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `no-non-null-assertion`,
+  `no-unnecessary-condition`, `strict-boolean-expressions`, `require-await`,
+  `no-conditional-expect`, `strict-void-return`, and Biome.
+- Not verified: `bun audit`, random order in Bun, StrykerJS, and any rule on real Bun code.
+
+#### Applied In finops
+
+Applied on 2026-12-31 in the `anti-slop-checks` worktree, configuration only, without a commit.
+The Oxlint, `tsc`, Vitest, and npm rules failed on a wrong case. They passed on a valid case,
+except where the limits below say otherwise.
+
+| Check | Before | After |
+| --- | --- | --- |
+| Oxlint, own files read | 35 of 38 | 38 of 38 |
+| Oxlint, findings | 33 | 39: 8 more in `sync.ts` and `sync.test.ts`, 2 fewer because `no-conditional-expect` is rejected |
+| `tsc` | Passes, 34 of 37 files | Fails with the 4 real errors in `check.test.ts`, 37 of 37 files |
+| Vitest | 1 failed, 100 passed | Same |
+| `vite build` | Fails, the December CSV is not in the list | Same |
+| dependency-cruiser and knip | 1 error, and exit 1 | Same |
+
+- **`npm run build` now stops at `tsc`.** Its `tsc` step reads the tests too. The build stays
+  broken after the CSV is corrected, until the 4 type errors are corrected.
+- **The Oxlint configuration is now in the root.** Oxlint rejects paths that contain `..`, so it
+  cannot read the other files from the dashboard folder.
+- **A root `tsconfig.json` is necessary.** Without it, `sync.test.ts` gives 190 findings, almost
+  all false, because the types do not resolve.
+- **Two exceptions, accepted by the user later the same day:** `typescript/no-unsafe-*` is off in
+  JavaScript files, which have no types, and `test()` of `node:test` can stay without `await`.
+  They remove about 110 findings in `site_template.test.cjs`.
+- `gpt-6.3-astra` reviewed the configuration by reading only. It did not repeat the measurements.
+
+Limits that the trial found:
+
+- **Old npm ignores both settings, without a failure.** In the versions tried, `min-release-age`
+  works from npm 11.10.0 and `strict-allow-scripts` from 11.16.0. The user chose to require the
+  latest LTS: Node.js `^26.15.1` and npm `>=11.21.3`, in `engines` with `engine-strict=true`.
+  Node.js 24 and npm 11.4.2 now fail, and the clean install passes with npm 11.21.3 and 12.2.3.
+- **`npm ci` does not check `min-release-age`.** It installs a new version that is already in the
+  lockfile. The setting protects only the moment when a person adds or updates a package.
+- **`esbuild` is allowed for one version.** Each update of `esbuild` needs a new approval.
+- **`no-restricted-imports` does not see `require('child_process')`,** or an import with a
+  computed name. The rule is also off in tests, where `check.test.ts:58` starts npm without a
+  time limit.
+- **`return-await` with `in-try-catch` also reports a harmless `return await`** outside `try`. The
+  option `error-handling-correctness-only` found the real defect without this false alarm.
+- **`expect.requireAssertions` needs only one assertion.** It does not see a second one that is
+  skipped.
+- **The pre-commit hooks now cover the same files as the tools.** `oxlint` starts for every
+  JavaScript and TypeScript file and for its configuration, and a `tsc` hook exists. Before, a
+  change to `sync.ts` alone skipped Oxlint. Both hooks fail until the old errors are corrected.
+
+#### GitHub Actions Rules Proposed
+
+Proposed on 2026-12-31 (D38), not accepted and not applied. Measured on 199 workflows and 37
+composite actions in 19 repositories, with actionlint 1.7.12, zizmor 1.30.1, and
+check-jsonschema 0.40.0. `gpt-6.3-astra` challenged the selection, and the corrections are
+included. Each rule was tried on a wrong and a valid case.
+
+| Rule to block | Defect that it stops | Findings |
+| --- | --- | --- |
+| actionlint, default rules | Broken workflow, wrong input, bad shell | 5 empty workflows in `devopslab-infra`, 5 ShellCheck findings |
+| zizmor with `--min-confidence medium --strict-collection`, without `self-repository` | Input text that runs as code, token with too many permissions, action without a fixed version | 12 `template-injection` and 14 `github-app`, each in 3 repositories |
+| check-jsonschema, `custom.github-workflows-require-timeout` | A job that can run for 6 hours | 81 of 300 jobs |
+
+- **Report only:** the zizmor findings with low confidence: `artipacked` (77), `github-env` (23),
+  and 22 `template-injection`. The confidence filter hides them, so the report needs a second run
+  without the filter.
+- **Rejected for now:** `self-repository`. GitHub recommends `$/` for actions of the same
+  repository since 2026-07-30, but actionlint 1.7.12 rejects that form. Try again with the next
+  actionlint release.
+- **Rejected:** `anonymous-definition` and the `vendor.*` schemas, which add no useful defect.
+- **`--strict-collection` is necessary.** Without it, zizmor skips an invalid workflow and passes
+  if another file is valid.
+- **`dangerous-triggers` needs an inline ignore with a reason.** zizmor accepts an ignore without
+  a reason, so the product check on suppressions must cover it.
+- **Not tried:** the zizmor audits that need the network. They belong in CI.
+
+#### Terraform Rules Proposed
+
+Proposed on 2026-12-31 (D39), not accepted and not applied. Measured on 157 folders in 15
+repositories, with TFLint 0.66.0 and Checkov 3.4.20.
+
+| Rule to block | Defect that it stops | Findings |
+| --- | --- | --- |
+| `terraform fmt -check` and `terraform validate` | Format and broken code | `validate` not measured, because it needs `init` |
+| TFLint preset `all`, without `terraform_standard_module_structure` | Missing type, description, or version; unused code | 1,067. The largest groups are 309 unused declarations, all in `devopslab-infra`, and 495 missing descriptions |
+| TFLint plugin of each cloud that the repository uses, without credentials | Values that the cloud rejects, retired runtimes | 2 real: `nodejs20.x` in `eng-aws-governance` |
+| 19 Checkov rules, listed below | Network open to everyone, public storage, missing encryption or logs | 4 |
+
+The 19 Checkov rules are `CKV_AWS_16`, `17`, `20`, `24`, `25`, `36`, `53`, `54`, `55`, `56`, `57`,
+`277`, `CKV2_AWS_6`, `CKV_AZURE_10`, `44`, `190`, `CKV2_AZURE_47`, and `CKV_GCP_2`, `28`.
+
+- **Report only:** all other Checkov rules. They give 362 findings, 260 without the repeated
+  modules, and most are preferences, such as customer keys or one year of logs.
+- **`CKV_AWS_110`, privilege escalation, stays in the report.** It finds
+  `iam:CreatePolicyVersion`, but it does not see `iam:PutRolePolicy` with
+  `iam:AttachRolePolicy`. Its only finding is a role that must manage IAM.
+- **Checkov can give a false pass.** If the only file does not parse, it exits 0. With
+  `CKV_PARSE_ERROR_FAIL=true` it exits 1. The setup must always set this variable.
+- **Checkov can compare with the base branch (D7).** Its baseline ignored an old finding on moved
+  lines and failed on a new one. It compares the resource and the rule, not the line. Create the
+  baseline from the base branch at each run, and do not store it.
+- **TFLint, zizmor, actionlint, and check-jsonschema have no comparison.** Our prototype supports
+  Ruff only. Before you extend it, try an existing tool, such as reviewdog.
+- **One repository can use two clouds.** `eng-finops` has AWS and Azure, and
+  `eng-gcp-authorization` has Google and Azure. Install every plugin that applies.
+- **Checkov, not Trivy.** Checkov has the baseline and an exception with a reason. Trivy had
+  compromised releases in March 2026. We did not compare the two on our code.
+- **Not worth a check of our own:** `type = any` (3 cases), `default = ""` (19), and
+  `ignore_changes = all` and `nonsensitive()` (0).
+
+#### Markdown, JSON, And YAML Rules Proposed
+
+Proposed on 2026-12-31 (D42), not accepted and not applied. Measured on 1,399 Markdown, 1,146
+JSON, and 1,159 YAML files in 19 repositories, without vendor files but with our own skills. The
+tools were pre-commit-hooks 6.0.0, yamllint 1.38.0, markdownlint-cli2 0.25.0, lychee 0.25.0, and
+check-jsonschema 0.40.0. `gpt-6.3-astra` challenged the selection, and the corrections are
+included.
+
+| Language | Rule to block | Defect that it stops | Findings |
+| --- | --- | --- | --- |
+| Markdown | `MD056` | A table row with too many or too few cells. The extra text disappears | 3 rows in 2 files |
+| Markdown | lychee, local files and headings only | A link to a missing file or heading | 24, of which 12 in one README of `eng-cloud-strategy-hub` and 4 here. One is probably a placeholder |
+| JSON | `check-json` | Broken syntax and duplicate keys | 1, a Terraform template in `devopslab-infra` to exclude |
+| JSON and YAML | check-jsonschema, only where the repository has its own schema, and `vendor.dependabot` | A wrong or missing field | 0 |
+| YAML | `check-yaml -m` | Broken syntax, duplicate keys, unknown tags | 1, a template in `devopslab-infra` to exclude |
+| YAML | yamllint, only the 5 rules below | A value that changes meaning without an error | 52 account IDs with an initial zero and without quotes, in 4 `platforms.yaml` files |
+
+The counts leave out the files that are wrong on purpose, such as test fixtures. The yamllint
+rules are:
+
+```yaml
+rules:
+  key-duplicates: {forbid-duplicated-merge-keys: true}
+  octal-values: {forbid-implicit-octal: true, forbid-explicit-octal: true}
+  quoted-strings: {check-keys: true, required: false, extra-required: ['^0[0-9]+$']}
+  anchors: {forbid-undeclared-aliases: true, forbid-duplicated-anchors: true, forbid-unused-anchors: false}
+  truthy: {check-keys: false, allowed-values: ["true", "false", "True", "False"], level: error}
+```
+
+- **Both YAML tools are necessary.** Only `check-yaml` stops `{<<: 42}` and the same key written
+  as `true` and `True`. Only yamllint stops a key repeated after a merge, `no` read as false,
+  and the initial zero.
+- **The account IDs are a risk, not a proven failure.** Terraform `yamldecode` and ruamel turn
+  `012345678901` into `12345678901`. PyYAML, which our scripts use, keeps all the current IDs as
+  text. We found no Terraform file that reads them. Terraform also accepts duplicate keys without
+  an error.
+- **Report only:** `MD011`, `MD042`, `MD052`, and `MD053`. They have 0 findings, but they also fail
+  on valid text, such as `[a][b]` or `[back](#)`.
+- **Rejected:** `MD051`, because lychee finds the same 5 headings and also those in other files; all
+  the style rules, which give 2,963 Markdown and 9,365 YAML findings with the default rules (`MD013`
+  and `MD060` already excluded); `vendor.azure-pipelines`, which rejects 4 of 4 files; and
+  `check.py` of `internal-json`, which finds no other defect in real files.
+- **Mermaid: nothing now.** The official parser accepts all 82 diagrams.
+- **lychee can give a false pass.** Without `--hidden` it skips hidden folders. It also accepts a
+  link to a file that exists on disk but is not in Git. Only a clean checkout, such as CI, finds it.
+- **Not checked:** external links. They need the network and fail for reasons outside the change.
+- **CloudFormation tags**, such as `!Ref`, fail in `check-yaml`. Today only two test fixtures here
+  have them. A repository with real templates needs an exclusion.
+
+### What Each Other Language Needs
+
+Counted on 2026-12-31 on the 19 repositories in the same folder, without vendor files and skills.
+The user wants these languages in the first version of the skill too.
+
+| Language | Code to try the rules on | What is missing |
+| --- | --- | --- |
+| GitHub Actions | 236 files in 19 repositories | The user's answer on the [selection](#github-actions-rules-proposed) (D38), then the trial in `eng-aws` |
+| Terraform | 1,100 files in 15 repositories | The user's answer on the [selection](#terraform-rules-proposed) (D39), then the trial in `eng-aws` |
+| Markdown | 1,165 files in 19 repositories | The user's answer on the [selection](#markdown-json-and-yaml-rules-proposed) (D42), then the trial. markdownlint-cli2 runs only in this repository, and no pre-commit hook here calls it |
+| JSON | 1,035 files in 18 repositories | The user's answer on the same selection (D42), then the trial. Here pre-commit has `check-json`, which also stops duplicate keys |
+| YAML | 1,072 files in 19 repositories, workflows included | The user's answer on the same selection (D42), then the trial. Here pre-commit has `check-yaml`, which also stops duplicate keys. yamllint has a configuration only in `internal-yaml` |
+| Dockerfile | None in the 19. Other local clones have some, such as `dx` and `interop-be-monorepo` | The inventory, the selection, and the trial |
+| Java and Spring | None in the 19. Local clones: `idpay-payment` with Maven, `rtp-sender` and `p4pa-auth` with Gradle | The selection and the trial |
+| Go | None in the 19. Local clone: `dx`, with 25 files | The selection and the trial |
+| Bun | None found, also with a search for `bun.lock` in the organization | Real code. Until then, only small examples |
+
 ### What Remains For The Product
 
 | Check | Why no tool covers it | Evidence |
@@ -408,6 +653,9 @@ With the current Ruff rules added, the total is 19 findings in 168 files.
 | Executable script without any `set` line | No ShellCheck rule. A checker with `set -u` is valid | 0 here. 1 real in `eng-aws` |
 | Suppression without a reason | ShellCheck recommends a reason but does not enforce it. For Python, `noqaexplain` exists, but it has one star and its own format | About 80 comments here |
 
+The Node.js selection adds the first and third checks for Oxlint, `tsc`, and
+dependency-cruiser. It adds one check when a Bun project exists: `bun.lock` must be in Git.
+
 The comparison of old and new errors (D7) is not needed here now: 19 findings can be corrected.
 
 The prototype for strict mode also fails on real code. It reports 11 of 12 scripts, and 7 of
@@ -415,14 +663,24 @@ them use the stronger `set -Eeuo pipefail`. Test each check on real code, not on
 
 ### Real Defects Found
 
-No project code has changed.
+Only the first one is corrected, because it is in this repository.
 
 | Where | Defect | Proof |
 | --- | --- | --- |
-| `import-manifest-runner.sh:959`, in `internal-terraform-import` | A live import can end with success without its receipt, because `if` turns off `set -e` | The original write function returned 0 inside `if`, and 1 outside. The full import was not run |
+| `import-manifest-runner.sh:959`, in `internal-terraform-import` | A live import can end with success without its receipt, because `if` turns off `set -e` | Corrected on 2026-12-31. A new test runs the full import: success without a receipt before, failure after |
 | `eng-aws`, `src/scripts/set-cross-admin-role.sh` | If `create-role` fails, the script still attaches `AdministratorAccess` | Read, not run |
 | `eng-aws`, `src/scripts/remove-legacy-authorization-states.sh:70` | An AWS failure can look like an empty or partial list, in a script that deletes state | Read. The crash on an empty list was reproduced with Bash 3.2 |
 | `eng-aws`, 4 scripts with `SC2337` | An existing AWS profile can be reported as missing | 9 wrong answers in 10 runs, with 60 fake profiles |
+| `finops`, `sync.ts:157` and `:761` | A `gh` or npm process has no time limit | A fake `gh` that sleeps was still running after 45 seconds. Line 761 only read |
+| `finops`, `resources/exports.json` | The December CSV is not in the list | `npm run check` and one test fail |
+| `finops`, `aggregate.ts:285` and `:287` | `new Map()` becomes `any` and hides wrong data | With typed maps, `tsc` reports 2 errors |
+| `finops`, `detect_cost_anomalies.yml` | A leftover copy. The job really runs in `eng-finops`. Removal in `pagopa/cloud-strategy-finops#12`, together with `README copy.md` | All 91 daily runs failed. `.python-version` and the folder `azure/anomaly_detection` are not on `main`. In `eng-finops` the last 100 runs passed |
+| `finops`, `aws-cost-report.yml` | It uses files that are not on `main`, such as `aws/requirements.txt` | Read. It has no runs |
+| `finops`, `package.json` | `test:ui` and `test:a11y` point to a missing `e2e` folder | "No tests found" |
+| 7 public repositories, `pr-title` workflow, this one included | The title check no longer starts. Since 2026-12-02 GitHub blocks `pull_request_target` by default in affected public repositories | The latest runs end with `startup_failure` in the 4 repositories with runs after that date. The cause is inferred from the date and the GitHub announcement |
+| `eng-gcp-authorization`, `eng-github-authorization`, `eng-github-authorization-v2` | Workflow inputs run as shell code | 12 zizmor `template-injection` findings with high confidence |
+| `eng-aws-governance`, `src/ta-dashboard/main.tf:322` and `:397` | The Lambda runtime `nodejs20.x` is retired | TFLint |
+| `eng-aws-governance`, `src/observability/50-cloud-trail.tf:97` | CloudTrail without log file validation | Checkov `CKV_AWS_36` |
 
 ## Trial Results
 
@@ -497,10 +755,8 @@ What the trial showed:
 - **Checkers inside skills.** `internal-bash`, `internal-json`, `internal-makefile`,
   `internal-markdown`, and `internal-yaml` contain their own checker. Some also contain
   their own rules. With D19, these rules move to the repository configuration.
-- **Shared pre-commit file.** `local-sync-repos` copies one identical file and does not
-  copy `pyproject.toml` or `.tflint.hcl`. The rules would not reach the other
-  repositories. The sync also overwrites the CI workflow, so hooks and jobs of one
-  repository would be lost. See the [conflict](setup-skill.md#conflicts-to-resolve).
+- **Shared pre-commit file.** Solved by D40: `local-sync-repos` no longer copies it, and the setup
+  skill will own it.
 
 - **Order of the arguments in a Terraform variable.** Decided (D21): `type`, then
   `description`, as in `internal-tf`. The imported Terraform skill asks for the opposite.

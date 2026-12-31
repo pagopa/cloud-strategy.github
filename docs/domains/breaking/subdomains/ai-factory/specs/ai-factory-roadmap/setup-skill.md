@@ -6,9 +6,10 @@ status: proposed
 
 This document describes the skill that installs the controls of the
 [anti-slop stack](../../guides/anti-slop-stack.md). It is a proposal. The skill does not
-exist. The [roadmap](spec.md#decisions) owns the decisions: D5, D11, and D12 are
-deferred, D7, D13, D14, and D17 are open, and D18 sets the order: the configuration of the
-checks comes before the skill that installs it. The
+exist, and creating it needs an explicit yes. The [roadmap](spec.md#decisions) owns the
+decisions: D5, D11, and D12 are deferred, and D13, D14, and D17 are open. D18 sets the order:
+the configuration of the checks comes before the skill that installs it. D31 adds the Python
+product to this skill, which copies it into each repository. The
 [accepted requirements](spec.md#requirements) apply.
 
 ## What The User Asked For
@@ -18,13 +19,14 @@ other tools, and the rules and policies of each language that the user names.
 
 ## Modes
 
-The working name is `internal-repo-controls`. The skill does not contain the rules. It
-selects, installs, and proves the tools that enforce them.
+The name is `internal-ai-factory-gatekeeper` (D36). The skill does only the setup (D37). It
+selects, installs, and proves the tools. The tools, pre-commit, and CI do the checks, and they
+run without the skill and without an agent.
 
 | Mode | Result |
 | --- | --- |
 | `audit` | Read-only gap report by family, with the current tool or `missing` |
-| `apply` | Tool configuration, one verify command, and a CI job that calls it |
+| `apply` | Tool configuration, pre-commit triggers, one verify command, and the parallel CI |
 | `prove` | For each control, one bad case that fails and one valid case that passes |
 
 - A script performs detection, installation, and proof. The skill keeps only
@@ -36,6 +38,34 @@ selects, installs, and proves the tools that enforce them.
 - A failure message states the violation and how to correct it.
 - In Terraform repositories, `terraform plan` and `terraform apply` stay the
   workflow entry points. The verify command does not wrap them.
+
+## How The Skill Chooses The Controls
+
+The user decided on 2026-12-31 (D35) that the skill analyzes the code and separates what every
+repository gets from what is specific to one repository.
+
+| Group | Chosen from | Example |
+| --- | --- | --- |
+| Always | Nothing. Every repository gets it | Secrets, GitHub Actions, the check that each tool read every file |
+| By language | The files in Git | Ruff if the repository has Python |
+| Specific | The structure and the real findings of the code | Contexts, vendor folders, justified exceptions, minimum versions |
+
+The specific part stays in the native configuration of each tool (D19, D23).
+
+The first two groups need no approval. The skill proposes each specific control with its
+evidence and waits for a yes (D37).
+
+## Pre-commit And CI
+
+The user decided the two results on 2026-12-31 (D37). The details below are a proposal.
+
+- **Pre-commit:** the skill adds hooks only for the technologies in the repository. Each hook
+  starts only when a file that it reads changes, or its configuration.
+- **CI:** one job for each tool, all in parallel, and one failure does not stop the others. The
+  total time is near the time of the slowest tool. `_code-analysis.yml` in this repository
+  already works in this way.
+- **One final job** collects the results, so that branch protection needs only one name. It fails
+  if a job failed or was skipped by mistake.
 
 ## Coverage By Family
 
@@ -87,10 +117,10 @@ has a working tool for a control, keep it. Use the default only to fill a gap.
 | Bun | `tsc --noEmit` | ESLint or Biome | dependency-cruiser, knip | `bun test` | `bun run` |
 | Bash | Does not apply | ShellCheck, shfmt | Does not apply | In conflict, see [below](#conflicts-to-resolve) | Script files |
 | Java | Compiler with warnings as errors, Error Prone | Spotless | ArchUnit | JUnit | Maven `verify` or Gradle `check` |
-| Terraform | `terraform validate` | `terraform fmt`, TFLint | Does not apply | `terraform test` | Terraform CLI |
+| Terraform | `terraform validate` | `terraform fmt`, TFLint, Checkov for security | Does not apply | `terraform test` | Terraform CLI |
 
-Workflow files, Dockerfiles, and YAML use one shared recipe, because they occur
-in every stack.
+Workflow files and Dockerfiles use one shared recipe, because they occur in every stack.
+Markdown, JSON, and YAML each have their own suite (D41). For workflow files, the candidates are actionlint, zizmor, and check-jsonschema.
 
 ## Verify Command
 
@@ -129,10 +159,8 @@ Fill in one record for each control. It connects the setup skill to the
 - **Bash tests.** An earlier draft of the Bash recipe proposed Bats. `internal-bash`
   and `internal-bash-script` forbid it and ask for tests in Python that run the script.
   Recommendation: follow the skills, so the Bash recipe needs pytest.
-- **Pre-commit file.** `local-sync-repos` copies one identical
-  `.pre-commit-config.yaml` to other repositories. A configuration for each language
-  needs a different owner or a composed file. Recommendation: the setup skill owns the
-  file, and `local-sync-repos` stops copying it. Decide this after D14.
+- **Pre-commit file.** Solved by D40. This skill owns the file, and `local-sync-repos` no longer
+  copies it. Until this skill exists, nobody updates the file in the other repositories.
 - **Recipe coverage.** The recipes cover types, lint, boundaries, dead code, and
   tests. They do not yet cover property, snapshot, and mutation tests, reproducible
   builds, or proof in the running product.
@@ -141,6 +169,5 @@ Fill in one record for each control. It connects the setup skill to the
 
 D18 answers where to start: static analysis, then verification in CI. Still open:
 
-1. Which language comes first?
-2. What happens to existing violations (D7), and what blocks a merge (D4)?
-3. How do we resolve the conflicts above?
+1. What blocks a merge (D4)?
+2. How do we resolve the conflicts above?

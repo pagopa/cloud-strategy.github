@@ -17,7 +17,9 @@ The work is in analysis. The user confirmed this on 2026-12-31.
   `AGENTS.md`. [Current Work](../../NOW.md) gives the order.
 - Do not start a phase or create a skill. The user allows trials of the controls only in
   the `anti-slop-checks` branches of `cloud-strategy-finops` and
-  `eng-aws-authorization-v2`. See the [results](rules-to-config.md#trial-results).
+  `eng-aws-authorization-v2`. See the [results](rules-to-config.md#trial-results). In this
+  repository, the user approved only the changes of D29, the correction in D30, and the change to
+  `local-sync-repos` in D40.
 - The analysis ends only when the user says so.
 
 | Analysis step | State |
@@ -27,7 +29,7 @@ The work is in analysis. The user confirmed this on 2026-12-31.
 | Internal skills, gateways first | Not started |
 | Imported skills | Not started |
 | Controls for each stack | Static checks: first [trial](rules-to-config.md#trial-results) done for Python, Bash, TypeScript, Bun, and Terraform, committed in both branches. Our own pieces are prototypes, not in the branches. D7 and D23 are not fully applied. CI: not started |
-| [Catalog of rules](rules-to-config.md#rules-selected-from-the-internet) (D24 to D27) | Python and Bash: first selection proposed. The full official lists and the other languages: not started. The product does not exist yet |
+| [Catalog of rules](rules-to-config.md#rules-selected-from-the-internet) (D24 to D42) | Python and Bash: accepted and [applied here](rules-to-config.md#applied-here), except the shared pre-commit file. Node.js and TypeScript: [applied in finops](rules-to-config.md#applied-in-finops) without a commit, with the pre-commit hooks (D32). Bun: waits for a repository with Bun code. GitHub Actions, Terraform, Markdown, JSON, and YAML: measured, and the selections wait for the user (D38, D39, D42). The full official lists, Dockerfile, Java, and Go: not started. The product does not exist yet |
 
 ### How The User Works In This Analysis
 
@@ -183,9 +185,24 @@ D13 has no answer yet. D15 and D16 wait until the checks exist.
 | D22 | Do we build our own tool next to the existing tools? | Yes: one Python product, only for checks that existing tools cannot do. It does not reinvent a rule that a tool already has: a check enters only with proof that no tool covers it. It uses ast-grep as its engine. If few checks remain when the catalog is complete, keep the small scripts instead. This replaces the first answer, "no single tool" | accepted on 2026-12-31, revised by the user the same day |
 | D23 | How does a project declare its contexts? | In the configuration of the tool of each language, without a new format. Start with one allowed and one forbidden dependency. A file in no context fails. See the [analysis](rules-to-config.md#code-organized-in-contexts) | accepted on 2026-12-31 |
 | D24 | What happens to rules that need judgment? | The catalog lists them as not verifiable by a program, with the person or skill that checks them. They never count as covered, and they stay out of the product | accepted on 2026-12-31 |
-| D25 | Which languages does the catalog of rules cover? | Python, Bash, TypeScript and Node.js, Bun, Terraform, Java, Go, GitHub Actions, and Dockerfile. Start with Python and Bash. Kubernetes, Azure DevOps, YAML, JSON, Markdown, and Makefile come later | accepted on 2026-12-31 |
+| D25 | Which languages does the catalog of rules cover? | Python, Bash, TypeScript and Node.js, Bun, Terraform, Java, Go, GitHub Actions, and Dockerfile. Start with Python and Bash. Kubernetes, Azure DevOps, and Makefile come later. Markdown, JSON, and YAML were later too, until D41 | accepted on 2026-12-31, revised by D41 |
 | D26 | When is the catalog complete? | When each rule in three sources has a row and a verifier, or a reason for rejection: our skills with the imported ones, the official rule lists of the chosen tools, and the most recognized guide of each language. Record the date and version of each source | accepted on 2026-12-31 |
 | D27 | Where is the product installed first? | In this repository, which has much Bash and Python | accepted on 2026-12-31 |
+| D28 | Where does the product live? | In an internal skill, so that the user can install it in every repository. D31 decides which one | accepted on 2026-12-31 |
+| D29 | What do we change in this repository first? | Close the coverage gaps of Ruff, ShellCheck, and pytest, and correct the findings. The change to the shared pre-commit file waits: it breaks the CI of other repositories | accepted on 2026-12-31, applied in part |
+| D30 | Which checks does the product start with? | Three only: each tool read every file, an executable script without a `set` line, a suppression without a reason. The defect in `internal-terraform-import` is corrected as a separate task | accepted on 2026-12-31 |
+| D31 | One skill or two? | One: the [setup skill](setup-skill.md), with the working name `internal-repo-controls`. It installs the configuration of the tools and copies the product into the repository, because pre-commit and CI must run without an agent. Creating it still needs an explicit yes | accepted on 2026-12-31 |
+| D32 | Do we adopt the Node.js, TypeScript, and Bun selection? | Yes. Apply it in the finops trial branch, configuration only. Allow the npm install script of `esbuild` and deny the script of `fsevents`. Correct the finops defects as separate work. Later the same day the user accepted the wider hooks, the two Oxlint exceptions, and the latest LTS of Node.js as the minimum. Python stays at the version in `.python-version` | accepted on 2026-12-31, applied in the finops worktree without a commit |
+| D33 | How does this repository get the strict check at commit? | Add one hook to the shared pre-commit file. It runs the static checks of `validate-code.sh` only where that script exists, so the other repositories do not change. First verify that no other repository has a script with that name | postponed by the user on 2026-12-31. The reason changed with D40: the file is no longer copied. Two other repositories have a script with that name, but a hook here no longer reaches them. The static checks take about 1.5 seconds. accepted on 2026-12-31 |
+| D34 | What does `apply` do with files that already exist? | It adds only what is missing. For existing rules it stops, shows the differences, and does not overwrite. The first version does not change the pre-commit file: it reports the missing hooks. The owner of that file is decided with D33 | accepted on 2026-12-31 |
+| D35 | How does the skill choose the controls? | It [analyzes the code](setup-skill.md#how-the-skill-chooses-the-controls) and separates what is always installed from what is specific to one repository. The first version covers the other languages too, not only Python, Bash, and Node.js | accepted on 2026-12-31 |
+| D36 | What are the name and the place of the product and of the skill? | `ai-factory-gatekeeper`. The product goes in `tools/ai_factory_gatekeeper/`, and the skill is `internal-ai-factory-gatekeeper`. This replaces the working name in D31 | accepted on 2026-12-31 |
+| D37 | What does the skill do, and what do the tools do? | The skill does only the setup: the controls, the configuration files, CI, and the pre-commit triggers. The tools, pre-commit, and CI do the checks. CI runs in parallel, to be as fast as possible. Pre-commit has triggers only for the technologies that the repository uses. Controls that are always installed, or that depend on the language, need no approval. Controls specific to one repository are proposed with evidence and wait for a yes. The first version waits for GitHub Actions, Terraform, Dockerfile, Java, and Go, in this order, but not for Bun | accepted on 2026-12-31 |
+| D38 | Which GitHub Actions rules block? | The [selection](rules-to-config.md#github-actions-rules-proposed): actionlint, zizmor from medium confidence, and a time limit for each job | accepted on 2026-12-31 |
+| D39 | Which Terraform rules block? | The [selection](rules-to-config.md#terraform-rules-proposed): format, `validate`, TFLint with the plugins of the clouds in use, and 19 Checkov rules. The other Checkov rules only report | accepted on 2026-12-31 |
+| D40 | Who owns the pre-commit file? | The setup skill, because D37 gives it the triggers. `local-sync-repos` no longer copies `.pre-commit-config.yaml` and `_pre-commit.yml` to any repository. The user asked for this change now, before the setup skill exists. Until then each repository keeps its own copy. This replaces the pre-commit part of D34 | accepted on 2026-12-31, applied without a commit |
+| D41 | Are Markdown, JSON, and YAML languages of the catalog? | Yes. Each one has its own suite of checks, like the other languages, in the first version. This changes the last part of D25 | accepted on 2026-12-31 |
+| D42 | Which Markdown, JSON, and YAML rules block? | The [selection](rules-to-config.md#markdown-json-and-yaml-rules-proposed): broken tables, broken local links, syntax, duplicate keys, our own schemas, and YAML values that change meaning. No style rules | accepted on 2026-12-31 |
 
 ## Out Of Scope
 
@@ -218,7 +235,7 @@ Apri setup-skill.md, skills-split.md e le schede in guides/anti-slop/ solo quand
 Non leggere tutto sources/: cerca solo la sezione che serve. I prototipi sono in
 specs/ai-factory-roadmap/prototypes/.
 
-Decisioni già prese, non riaprirle: D7 e da D18 a D27. In breve:
+Decisioni già prese, non riaprirle: D7, da D18 a D32, da D34 a D37, D40 e D41. In breve:
 - Prima i check di static analysis, poi la CI. Il testo delle skill viene dopo.
 - Le regole vivono nella configurazione di ogni repo. Pre-commit e CI le eseguono.
 - Ogni errore si confronta con il branch di partenza, senza lista e senza noqa.
@@ -228,13 +245,33 @@ Decisioni già prese, non riaprirle: D7 e da D18 a D27. In breve:
   fare. Non reinventare la ruota e non fare over-engineering.
 - Le regole di giudizio restano nel catalogo come non verificabili.
 - Il catalogo parte da Python e Bash. Il prodotto si installa prima in questo repo.
+- Una sola skill internal, internal-ai-factory-gatekeeper. Fa solo il setup: controlli, file di
+  configurazione, CI in parallelo e trigger di pre-commit solo per le tecnologie usate. I
+  controlli li fanno gli strumenti, non la skill. Copia il prodotto in
+  tools/ai_factory_gatekeeper/. Il prodotto parte con 3 controlli.
+- La selezione Node.js, TypeScript e Bun è accettata. La parte Node.js e TypeScript è applicata
+  nel branch di prova di finops, senza commit. npm: esbuild permesso, fsevents bloccato.
+- Markdown, JSON e YAML sono linguaggi come gli altri: ognuno ha la sua suite di controlli.
+- Il file di pre-commit è della skill di setup. local-sync-repos non lo copia più: modifica già
+  fatta, senza commit.
 - I contesti si dichiarano nel tool di ogni linguaggio. Si parte da una dipendenza
   permessa e una vietata. Un file fuori da ogni contesto fallisce.
+
+Domande aperte, senza una mia risposta: non applicarle prima del mio sì.
+- D38: regole GitHub Actions da bloccare, con prova nel branch di eng-aws.
+- D39: regole Terraform da bloccare, con prova nello stesso branch.
+- D42: regole Markdown, JSON e YAML da bloccare, con prova nei due branch.
+- Titolo delle PR: passare da pull_request_target a pull_request nei 7 repo pubblici.
+- D33: controllo severo al commit in questo repo. Il file di pre-commit non viene più copiato,
+  quindi il vecchio motivo per rimandare non c'è più. Non toccare il file prima della risposta.
+- Prova sui modelli della modifica a local-sync-repos, con internal-skill-tester.
 
 Dove si prova: solo nei branch anti-slop-checks, in due worktree accanto a questo repo:
 - ../cloud-strategy-finops.worktrees/anti-slop-checks: Python, Bash, TypeScript, Bun
 - ../eng-aws-authorization-v2.worktrees/anti-slop-checks: Terraform, Python, Bash
-Entrambi i branch hanno un commit e sono su GitHub, senza pull request.
+Entrambi i branch hanno un commit e sono su GitHub, senza pull request. In finops ci sono
+anche modifiche senza commit: non perderle. La rimozione di
+detect_cost_anomalies.yml e di README copy.md è nella PR pagopa/cloud-strategy-finops#12.
 
 Regole:
 - Siamo in analisi. Non creare la skill e non modificare skill, AGENTS.md, CI o la
@@ -245,13 +282,15 @@ Regole:
 - Il lavoro su AGENTS.md è una linea separata: non toccare i suoi file.
 - Rileggi ogni file subito prima di modificarlo: può cambiarlo un'altra sessione.
 - Prova ogni controllo su un caso giusto e uno sbagliato, e verifica che legga davvero i
-  file: due strumenti hanno già dato un falso verde.
+  file: più strumenti hanno già dato un falso verde.
 - Usa gpt-6.3-astra per controllare le conclusioni importanti e modelli economici per
-  le ricerche limitate.
+  le ricerche limitate. Usa subagenti, mai la CLI di Copilot.
 - Rispondi in italiano semplice: prima il risultato, frasi corte.
 
-Inizia dal punto 1 della prossima azione in NOW.md. Dopo ogni risposta aggiorna lo stato
-in spec.md e la prossima azione in NOW.md.
+In questo repo ci sono modifiche senza commit in docs/ e in local-sync-repos: non perderle.
+
+Inizia dal punto 1 della prossima azione in NOW.md: riproponimi le domande aperte. Markdown,
+JSON e YAML sono già misurati. Dopo ogni risposta aggiorna lo stato in spec.md e la prossima azione in NOW.md.
 ```
 
 At the end of each session, update the decision status here and the next action
