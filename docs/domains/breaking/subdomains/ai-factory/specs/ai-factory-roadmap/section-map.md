@@ -49,7 +49,7 @@ This map gives the proposed change for each section of the
 
 | Source section | Skills | AGENTS.md | Control | Phase |
 | --- | --- | --- | --- | --- |
-| 3.1 Comprendere prima di implementare | `internal-gateway-idea` records each ambiguous term with one valid and one excluded case | None | Terms stay in the subdomain glossary | P2 |
+| 3.1 Comprendere prima di implementare | `internal-gateway-writing-plans` records each ambiguous term with one valid and one excluded case | None | Terms stay in the subdomain glossary | P2 |
 | 3.2 Utilizzare l'AI per migliorare il nostro ragionamento | Keep `grill-me` as the only interview. Let `internal-gateway-critical-master` run without a user answer for each finding. Use `internal-to-spec-html` for the navigable spec | Remove interview instructions that the skill already owns | None. This is judgment | P2 |
 | 3.3 Portare l'analisi nel team | None | Point to ADRs for lasting decisions | Existing knowledge check | P2 |
 | 3.4 Dall'idea all'implementazione | `internal-gateway-writing-plans` requires vertical slices, each with its own proof and a small pull request | None | Pull request size check | P2 |

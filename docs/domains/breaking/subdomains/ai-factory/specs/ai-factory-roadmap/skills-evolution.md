@@ -6,7 +6,9 @@ status: proposed
 
 This document says how the `internal-*` skills should change to use the best parts of the
 [AI-DLC source](../../sources/2026-12-31-ai-dlc-space-manual-start.md). It is an analysis.
-Only the five [examples](#examples-to-correct-first) have changed.
+Three pieces of work are done: the published [examples](#examples-to-correct-first), the
+[removal of one gateway](#removal-of-the-gateway), and the
+[skill for the coverage of a source](#where-the-rules-go).
 
 It will be reviewed when static analysis exists, because the tools will take a part of
 this work. The [coverage tables](skills-coverage.md) say what to review for each
@@ -15,7 +17,7 @@ a tool replaces. This document owns what the skills must **gain**.
 
 ## Summary
 
-1. Do not merge or retire skills now, except one gateway. No evidence shows that agents
+1. Do not merge or retire skills now. One gateway was removed. No evidence shows that agents
    choose the wrong skill.
 2. The largest gap is in the code skills. They tell the agent to follow the existing
    code, but not to check that this code is a good example.
@@ -38,11 +40,11 @@ These IDs are local to this document. The [roadmap](spec.md#decisions) owns the 
 | E2 | The additions to `internal-skill-creator` are fixed now, and applied after the checks and CI (D18) | accepted |
 | E3 | `internal-skill-creator` owns the six practices. A code skill gets only the missing and suitable ones, in the words of its language | accepted |
 | E4 | `internal-tdd` is the only place that chooses the technique by risk. Language skills name the tool and keep the test decisions that depend on the language or framework | accepted. The part that names tools depends on D15, which is deferred: do not apply that part before D15 is decided |
-| E5 | Correct the two defects and improve the three examples, as separate work | accepted. Done on 2026-12-31, waits for the review of the user |
-| E6 | Remove `internal-gateway-idea` only, with the [destinations](#removal-of-the-gateway) below. The loss of the saved permissions without a plan is accepted | accepted, not started |
+| E5 | Correct the two defects and improve the three examples, as separate work | accepted. Done on 2026-12-31 and approved by the user |
+| E6 | Remove `internal-gateway-idea` only, with the [destinations](#removal-of-the-gateway) below. The loss of the saved permissions without a plan is accepted | accepted. Done on 2026-12-31. The user has not reviewed it |
 | E7 | One owner for each piece of work does the Delusional Prompt dialogue. Later skills receive the result | accepted. The short general rule goes in `AGENTS.md`, after a test: see [the text](#the-delusional-prompt) |
-| E8 | A general process prevents new omissions: a short rule in `AGENTS.md`, after a test, and a small new skill | accepted, not started: see [process](#where-the-rules-go) |
-| E9 | Three pieces of work come before the checks of D18, one at a time: the examples, the removal of the gateway, the new skill. All other skill changes still wait for D18 | accepted on 2026-12-31 |
+| E8 | A general process prevents new omissions: a short rule in `AGENTS.md`, after a test, and a small new skill | accepted. The skill is done on 2026-12-31, and the user has not reviewed it. The rule waits for its test: see [process](#where-the-rules-go) |
+| E9 | Three pieces of work come before the checks of D18, one at a time: the examples, the removal of the gateway, the new skill. All other skill changes still wait for D18 | accepted on 2026-12-31. All three are done. The user asked to do the last two together |
 
 ## The Six Practices For Code Skills
 
@@ -232,9 +234,19 @@ accepted change.
 
 ## Removal Of The Gateway
 
-The user said that the gateway skill can be removed. The repository has five gateways.
-The user confirmed that it is `internal-gateway-idea` only. The other four stay, with the
-retained plans and their receipts.
+**Done on 2026-12-31.** The user confirmed the removal of `internal-gateway-idea` only. The
+other four gateways stay, with the retained plans and their receipts. The rest of this
+section keeps the state before the removal, with its line numbers.
+
+Result:
+
+- `internal-gateway-writing-plans` offers a critical review for high-risk work, separates the
+  need from the suggested solution, and asks for shared terms.
+- One eval checks "analysis only". Two models passed it, with and without the change. The
+  request said "analysis only", so a request without those words is not tested.
+- `INTERNAL_CONTRACT.md` sends an unclear request to one question.
+- **Open:** `internal-gateway-critical-master` attacks a premise, but does not yet propose the
+  redesign from first principles. The user must approve that change.
 
 `internal-gateway-idea` has 1,356 words. It also gives guarantees. The user accepted
 these destinations and losses.
@@ -303,8 +315,15 @@ on a small project.
 | [Python examples](../../../../../../../.github/skills/internal-python-project/references/examples.md), lines 22-25 | Improvement | State and ID share one string, such as `active:42`. A test covers this contract | Separate the two fields, or say that the format comes from outside |
 | [Node.js examples](../../../../../../../.github/skills/internal-nodejs-project/references/examples.md), lines 11-19 | Improvement | The ID check accepts any truthy value, and the test covers only the refusal. `"unknown"` is right only if the contract allows it | Validate the ID, test a valid and an invalid case, declare the default |
 
-A search for other bad examples was done only in the code skills. It was a reading, not a
-run of each example.
+The first search for other bad examples was a reading of the code skills only. After step A,
+the user asked for a run of the examples in the internal skills. The run found more defects in
+eight skills: `internal-github-actions`, `internal-bash`, `internal-bash-script`,
+`internal-python-script`, `internal-aws-lambda`, `internal-cloud-policy`,
+`internal-skill-tester`, and the Node.js test. They are corrected. Most of them have a test
+that fails on the old text.
+
+The run could not build Docker images, start a real GitHub Actions job, or use a cloud
+account. `internal-docker` now has an eval pack, but no model has run it.
 
 ## The 24 Pstack Principles
 
@@ -453,8 +472,27 @@ Proposed text for `AGENTS.md`:
 | Practices were joined in one row | One practice for each row, and an independent reader | Skill |
 | The judge received the blind spots of the author | The request to the reader names the source and gives no list of important parts | Skill |
 
-The script of this analysis works only on this source. The skill needs a version that
-receives the source and the coverage file as arguments.
+**Done on 2026-12-31:** [`internal-source-coverage`](../../../../../../../.github/skills/internal-source-coverage/SKILL.md) has the method, the
+[script](../../../../../../../.github/skills/internal-source-coverage/scripts/check_coverage.py) with its tests, and six eval cases. The script
+receives the source and the coverage file as arguments. The two rules for `AGENTS.md` are
+still only text.
+
+Model runs on 2026-12-31, with one frontier model and one economy model, one to three runs
+for each case:
+
+- **Long source:** with the corrected method, the frontier model passed two of two runs and the
+  economy model two of two. Without the skill, each model failed its one run. One economy
+  answer still claimed that its list was complete.
+- **Decision that is hard to reverse:** the frontier model passed with and without the skill,
+  so this case shows no gain for it. The economy model wrote the final order in the first
+  run. After the corrections it did not write it in four runs, but only one of the four
+  passed all the checks. The others left out or joined rows, did not ask for a check of the
+  list, did not say that the earlier summary was wrong, or named a wrong box as a candidate.
+- **The other four cases:** the frontier model passed all with the skill. The economy model
+  passed three of four.
+
+The last small changes came after the last review. Only the tests of the script and two runs
+of the economy model cover them.
 
 [Runs with a longer `AGENTS.md`](agents-comparison.md) gave no better result. So test the
 two new rules with and without the text, and keep a rule only if it helps. The work on
@@ -466,13 +504,14 @@ section. The independent reader reduces that risk and does not remove it.
 ## Order Of Work
 
 D18 puts the static checks first. Steps A to C are small and separate. The user accepted
-them before D18 (E9), one at a time. Step A is done and waits for the review.
+them before D18 (E9). Steps A, B, and C are done. The user approved A, and has not reviewed B
+and C.
 
 | Step | Work | Starts when |
 | --- | --- | --- |
-| A | Correct the two defects and improve the three examples | Now |
-| B | Remove the gateway, with its guarantees and consumers | Step A is reviewed by the user |
-| C | Create the general skill with its script and eval. Propose the two rules to the work on `AGENTS.md` | Step B is reviewed by the user |
+| A | Correct the two defects and improve the three examples | Done |
+| B | Remove the gateway, with its guarantees and consumers | Done, waits for the review of the user |
+| C | Create the general skill with its script and eval. Propose the two rules to the work on `AGENTS.md` | Done, waits for the review of the user. The rules wait for the test of `AGENTS.md` |
 | 1 | Checks for Python and Bash, then CI | D18, already accepted |
 | 2 | Change `internal-skill-creator` and `internal-tdd` | After step 1 (E2). Naming tools in language skills needs D15 |
 | 3 | Bring the practices to one code skill, compare, then continue | After step 2 |
@@ -482,7 +521,9 @@ them before D18 (E9), one at a time. Step A is done and waits for the review.
 
 - The states come from a reading. No agent run compared the old and the new text.
 - The matrix has one value for each cell. The exact lines are needed before each change.
-- The use of the skills in other repositories is not checked.
+- The use of the skills in other repositories is not checked. A repository that received
+  `internal-gateway-idea` keeps it until the next sync.
+- No run checks that an agent selects `internal-source-coverage` by its description.
 - No evidence shows yet that the six practices improve the code that agents write. The
   first comparison is in step 3. If it shows no benefit, stop the extension.
 - The second review did not run models or the code of the examples. It did not open the
@@ -503,21 +544,19 @@ Leggi prima, in quest'ordine:
 2. docs/domains/breaking/subdomains/ai-factory/specs/ai-factory-roadmap/skills-evolution.md
 3. skills-coverage.md, nella stessa cartella, solo per le righe che servono
 
-L'analisi è finita. Le decisioni E1-E9 sono accettate: non riaprirle. Il lavoro A è fatto e
-aspetta la mia revisione. Nessun'altra skill è cambiata.
+L'analisi è finita. Le decisioni E1-E9 sono accettate: non riaprirle.
 
-Lavori da fare, uno alla volta. Dopo ognuno fermati e mostrami il risultato:
-A. FATTO il 2026-12-31: corretti i 2 difetti e migliorati i 3 esempi.
-B. Togli solo internal-gateway-idea. Sezione "Removal Of The Gateway": rispetta le
-   destinazioni e aggiorna tutti i consumatori nella stessa modifica. Cerca di nuovo il nome
-   in tutto il repo, perché l'elenco può essere vecchio. Prima di cancellare mostrami
-   l'elenco dei file.
-C. Crea la piccola skill generica sulla copertura di un documento, nome proposto
-   internal-source-coverage, con metodo, script ed eval. Sezione "Process Improvements".
-   Lo script riceve come argomenti il documento e il file di copertura. La versione di
-   partenza, legata a un solo documento, è in
-   ~/.copilot/session-state/30b1d5f0-c4da-4c7c-9dbe-08d90f4e00d2/files/check_coverage.py
-   Se non c'è più, riscrivila dalla riga 3 della tabella.
+Stato dei tre lavori prima di D18:
+A. FATTO e approvato il 2026-12-31: corretti i 2 difetti e migliorati i 3 esempi.
+B. FATTO il 2026-12-31, aspetta la mia revisione: tolta internal-gateway-idea.
+C. FATTO il 2026-12-31, aspetta la mia revisione: creata internal-source-coverage.
+
+Da fare, in quest'ordine:
+1. Chiedimi se approvo B e C, e correggi quello che ti dico.
+2. Chiedimi le decisioni aperte: la proposta di riprogettare dai principi in
+   internal-gateway-critical-master (sezione "Removal Of The Gateway"), e la voce nel
+   CHANGELOG.
+3. Poi fermati. I passi 1-4 di "Order Of Work" aspettano i controlli di D18.
 
 Le due regole per AGENTS.md, "Agree on the Goal Once" e "Cover the Source", sono solo
 testo proposto. Passano al lavoro separato su AGENTS.md, che le prova con e senza il testo.
@@ -544,5 +583,5 @@ Controlli: i test della skill che cambi, make catalog-fast-check, markdownlint s
 Markdown modificati, e
 python3 .github/skills/internal-v2-knowledge/scripts/knowledge.py check --root .
 
-Inizia dal lavoro B, se ho approvato il lavoro A.
+Inizia dal punto 1.
 ```

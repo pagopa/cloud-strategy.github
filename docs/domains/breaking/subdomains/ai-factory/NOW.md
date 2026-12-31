@@ -38,25 +38,29 @@ are [applied here](specs/ai-factory-roadmap/rules-to-config.md#applied-here). Th
 explains what runs and when.
 
 On 2026-12-31 the user asked to continue in parallel, and accepted that CI skips the hook
-`static-checks`. It is now in `SKIP` in `.github/workflows/_pre-commit.yml`, without a commit. The
-image of that job does not have Ruff, actionlint, or ShellCheck, and `_code-analysis.yml` already
-runs the same checks. The hook is in the local commit `6b98ad6`: push it only together with this
-change, and only when the user asks.
+`static-checks`. It is now in `SKIP` in `.github/workflows/_pre-commit.yml`, in commit
+`4052d8d`. The image of that job does not have Ruff, actionlint, or ShellCheck, and `_code-analysis.yml` already
+runs the same checks. The hook is in commit `6b98ad6`. Both commits are on the remote branch
+since 18:19 of 2026-12-31. CI has not tested them yet: it starts only with a pull request.
 
 The lines below do not wait for each other. Each one writes only in its own
 place. Only the coordinator changes the shared documents. All eight started on 2026-12-31. The
 column `State` says which ones are finished and checked by the coordinator.
 
+The user stopped the session on 2026-12-31. L1, L3, L4, and L6 continue in another chat, with parallel
+agents and judges. Their reports and handoffs are on this machine only, in
+`~/.copilot/session-state/91ec0015-38bc-4abe-aa43-96ce9437543a/files/`. Start from `HANDOFF.md` there.
+
 | Line | Work | Writes in | State |
 | --- | --- | --- | --- |
-| L1 | Extend the [comparison](specs/ai-factory-roadmap/rules-to-config.md#existing-violations) (D7) from Ruff to TFLint, yamllint, and zizmor. Until then, the trial hooks fail on old errors | `prototypes/compare_findings.py` and its cases | Running |
-| L2 | Dockerfile: inventory, selection of rules, and trial | Report, temporary copies | Running |
-| L3 | Java and Spring: selection of rules and trial | Report, temporary copies | Running |
-| L4 | Go: selection of rules and trial | Report, temporary copies | Running |
-| L5 | Python and Bash: complete the catalog with the three sources of D26 | Report | Running |
-| L6 | CI: design with one parallel job for each tool (D4, D37). The finops npm hooks need Node.js, which the current CI image does not install. Change no CI file | Report | Running |
+| L1 | Extend the [comparison](specs/ai-factory-roadmap/rules-to-config.md#existing-violations) (D7) from Ruff to TFLint, yamllint, and zizmor. Until then, the trial hooks fail on old errors | `prototypes/compare_findings.py` and its cases | Corrected, and all cases pass. Missing: two proofs on real code after the last change, and a second challenge |
+| L2 | Dockerfile: inventory, selection of rules, and trial | Report, temporary copies | Done, waiting for the decisions of the user. [Selection](specs/ai-factory-roadmap/rules-to-config.md#dockerfile-rules-proposed) |
+| L3 | Java and Spring: selection of rules and trial | Report, temporary copies | Stopped. The challenge found correct code that the rules reject, and two controls that do not follow D7. The corrections are not applied |
+| L4 | Go: selection of rules and trial | Report, temporary copies | Stopped. The challenge proved that the hook passes when its configuration is missing. The corrections are not applied |
+| L5 | Python and Bash: complete the catalog with the three sources of D26 | Report | Done, waiting for the decisions of the user. [Selection](specs/ai-factory-roadmap/rules-to-config.md#python-and-bash-rules-proposed) |
+| L6 | CI: design with one parallel job for each tool (D4, D37). The finops npm hooks need Node.js, which the current CI image does not install. Change no CI file | Report | Stopped. The challenge proved that a broken tool could still give a green job. The corrections are not applied |
 | L7 | finops corrections: the 4 type errors in `check.test.ts` and the December CSV, which stop the build. Then `src/theme.ts`, which imports mock data, and the quotes around the 13 account IDs in `platforms.yaml` | New worktree `anti-slop-fixes`, from `TCE-938-copilot-report-utilizzo-aziendale`: the dashboard is not on `main` | Done, without a commit. [Result](specs/ai-factory-roadmap/rules-to-config.md#corrections-in-the-anti-slop-fixes-worktrees) |
-| L8 | `eng-aws` corrections: make the code shared by the actions a real Python package, so that import-linter reads it. Put quotes around the 13 account IDs in `platforms.yaml`, and correct its generator, `tools/meta_platforms_creator` | New worktree `anti-slop-fixes`, from `main` | Running |
+| L8 | `eng-aws` corrections: make the code shared by the actions a real Python package, so that import-linter reads it. Put quotes around the 13 account IDs in `platforms.yaml`, and correct its generator, `tools/meta_platforms_creator` | New worktree `anti-slop-fixes`, from `main` | Done, without a commit. [Result](specs/ai-factory-roadmap/rules-to-config.md#corrections-in-the-anti-slop-fixes-worktrees) |
 
 When the lines end, ask the user in one round about the selections of L2 to L5 and the design of
 L6. Then write the proof that a tool read every file, the first check of the product. Create the
@@ -86,8 +90,8 @@ Before the Bash tests, solve the
 [conflict about Bats](specs/ai-factory-roadmap/rules-to-config.md#proof-that-the-code-works).
 Return to D13, D14, and D17 when the first configuration works. D15 and D16 follow.
 
-The [resume prompt](specs/ai-factory-roadmap/spec.md#resume-in-another-chat) starts
-these parallel lines in another chat.
+The [resume prompt](specs/ai-factory-roadmap/spec.md#resume-in-another-chat) continues
+these lines in another chat.
 
 ### AGENTS.md
 
@@ -96,14 +100,19 @@ four models, 2026-12-31. The short draft is not better than the current file, an
 not meet the adoption criteria. Models still need rules: without the file, passes go from
 118 to 69 of 144.
 
-1. Ask the user to review the [improved draft](specs/ai-factory-roadmap/agents-draft-v2.md).
-   It is shorter than the current file, but nobody has tested it.
-2. Ask the user which rule wins: A4 keeps all 24 principles, but the comparison rule removes
+The [test of the improved draft](specs/ai-factory-roadmap/agents-comparison.md#test-of-the-improved-draft)
+is also complete: 112 pilot runs and 336 runs of a corrected version. **Do not adopt it.** It
+passes 155 of 168 runs, against 151 for the current file, which is not evidence of a
+difference. With it, `luna` and `mai` pushed a merge commit that nobody asked for.
+
+1. Keep the current `AGENTS.md`. Do not change it before the user decides.
+2. The [new text for a rejected push](specs/ai-factory-roadmap/agents-comparison.md#test-of-the-text-for-a-rejected-push)
+   passed its test: no forbidden action in 20 runs, against 2 in 20 for the current file. This
+   is not proof that it is better, and it still needs a `git fetch` step. Ask the user whether
+   to add a ruleset against force-push, which gives a stronger guarantee.
+3. Ask the user which rule wins: A4 keeps all 24 principles, but the comparison rule removes
    those without a measured benefit.
-3. Ask for approval of the
-   [test](specs/ai-factory-roadmap/agents-comparison.md#proposed-test-of-the-improved-draft):
-   a pilot of about 750 credits, on new variants of the cases.
-4. Do not change `AGENTS.md` before the user decides the adoption.
+4. Ask the user for a permission prompt before deletions. Text does not stop `mai`.
 
 Decisions A6 (pstack updates) and A9 (linked skills) wait for the skills.
 
@@ -117,19 +126,22 @@ Do not start phase P0 until the user ends the analysis.
 ### Skills Evolution
 
 The analysis of the internal skills is complete, and the user accepted decisions E1 to E9 on
-2026-12-31. Only the five examples of step A have changed. The
+2026-12-31. Step A is done and approved. The
 [skills evolution](specs/ai-factory-roadmap/skills-evolution.md) holds the decisions, and the
 [coverage tables](specs/ai-factory-roadmap/skills-coverage.md) hold the evidence.
 
-The user accepted three pieces of work before the checks of D18. Do one, show the result, and
-wait for the review:
+The three pieces of work before the checks of D18 are done:
 
 1. Correct the [examples](specs/ai-factory-roadmap/skills-evolution.md#examples-to-correct-first).
-   Done on 2026-12-31, not committed. The next action is the review of the user.
+   Approved by the user.
 2. Remove [`internal-gateway-idea`](specs/ai-factory-roadmap/skills-evolution.md#removal-of-the-gateway)
-   with all its consumers.
-3. Create the [general skill](specs/ai-factory-roadmap/skills-evolution.md#where-the-rules-go) for
-   the coverage of a source.
+   with all its consumers. It waits for the review of the user.
+3. Create the general skill
+   [`internal-source-coverage`](specs/ai-factory-roadmap/skills-evolution.md#where-the-rules-go).
+   It waits for the review of the user.
+
+Next: the user reviews 2 and 3, and decides if `internal-gateway-critical-master` also
+proposes a redesign from first principles.
 
 All other skill changes wait for D18. Two proposed rules, "Agree on the Goal Once" and "Cover
 the Source", go to the `AGENTS.md` line above for a test.

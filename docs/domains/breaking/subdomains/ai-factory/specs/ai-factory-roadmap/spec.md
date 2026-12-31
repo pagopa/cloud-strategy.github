@@ -29,7 +29,7 @@ The work is in analysis. The user confirmed this on 2026-12-31.
 | Internal skills, gateways first | Not started |
 | Imported skills | Not started |
 | Controls for each stack | Static checks: first [trial](rules-to-config.md#trial-results) done for Python, Bash, TypeScript, Bun, and Terraform, committed in both branches. Our own pieces are prototypes, not in the branches. D7 and D23 are not fully applied. CI: not started |
-| [Catalog of rules](rules-to-config.md#rules-selected-from-the-internet) (D24 to D42) | Python and Bash: accepted and [applied here](rules-to-config.md#applied-here), with the pre-commit hook of D33. Node.js and TypeScript: [applied in finops](rules-to-config.md#applied-in-finops) without a commit, with the pre-commit hooks (D32). Bun: waits for a repository with Bun code. GitHub Actions, Terraform, Markdown, JSON, and YAML: accepted (D38, D39, D42) and [applied in the trial branches](rules-to-config.md#applied-in-eng-aws-and-finops) without a commit. The full official lists, Dockerfile, Java, and Go: not started. The product does not exist yet. The [corrections](rules-to-config.md#corrections-in-the-anti-slop-fixes-worktrees) in finops are done in a worktree, without a commit |
+| [Catalog of rules](rules-to-config.md#rules-selected-from-the-internet) (D24 to D42) | Python and Bash: accepted and [applied here](rules-to-config.md#applied-here), with the pre-commit hook of D33. Node.js and TypeScript: [applied in finops](rules-to-config.md#applied-in-finops) without a commit, with the pre-commit hooks (D32). Bun: waits for a repository with Bun code. GitHub Actions, Terraform, Markdown, JSON, and YAML: accepted (D38, D39, D42) and [applied in the trial branches](rules-to-config.md#applied-in-eng-aws-and-finops) without a commit. Dockerfile: [proposed](rules-to-config.md#dockerfile-rules-proposed), not accepted. Java and Go: first proposal done, its corrections are not applied. The full official lists for Python and Bash: [proposed](rules-to-config.md#python-and-bash-rules-proposed), not accepted. The product does not exist yet. The [corrections](rules-to-config.md#corrections-in-the-anti-slop-fixes-worktrees) in finops and `eng-aws` are done in worktrees, without a commit |
 
 ### How The User Works In This Analysis
 
@@ -193,14 +193,14 @@ D13 has no answer yet. D15 and D16 wait until the checks exist.
 | D30 | Which checks does the product start with? | Three only: each tool read every file, an executable script without a `set` line, a suppression without a reason. The defect in `internal-terraform-import` is corrected as a separate task | accepted on 2026-12-31 |
 | D31 | One skill or two? | One: the [setup skill](setup-skill.md), with the working name `internal-repo-controls`. It installs the configuration of the tools and copies the product into the repository, because pre-commit and CI must run without an agent. Creating it still needs an explicit yes | accepted on 2026-12-31 |
 | D32 | Do we adopt the Node.js, TypeScript, and Bun selection? | Yes. Apply it in the finops trial branch, configuration only. Allow the npm install script of `esbuild` and deny the script of `fsevents`. Correct the finops defects as separate work. Later the same day the user accepted the wider hooks, the two Oxlint exceptions, and the latest LTS of Node.js as the minimum. Python stays at the version in `.python-version` | accepted on 2026-12-31, applied in the finops worktree without a commit |
-| D33 | How does this repository get the strict check at commit? | Add one hook to the shared pre-commit file. It runs the static checks of `validate-code.sh` only where that script exists, so the other repositories do not change. First verify that no other repository has a script with that name | accepted on 2026-12-31, after D40. The hook `static-checks` is in the local commit `6b98ad6`. CI skips it, because its image does not have the tools: the user accepted this on 2026-12-31. The change to `_pre-commit.yml` has no commit yet |
+| D33 | How does this repository get the strict check at commit? | Add one hook to the shared pre-commit file. It runs the static checks of `validate-code.sh` only where that script exists, so the other repositories do not change. First verify that no other repository has a script with that name | accepted on 2026-12-31, after D40. The hook `static-checks` is in commit `6b98ad6`. CI skips it, because its image does not have the tools: the user accepted this on 2026-12-31. The change to `_pre-commit.yml` is in commit `4052d8d`. Both are on the remote branch. CI has not tested them: it starts only with a pull request |
 | D34 | What does `apply` do with files that already exist? | It adds only what is missing. For existing rules it stops, shows the differences, and does not overwrite. The first version does not change the pre-commit file: it reports the missing hooks. The owner of that file is decided with D33 | accepted on 2026-12-31 |
 | D35 | How does the skill choose the controls? | It [analyzes the code](setup-skill.md#how-the-skill-chooses-the-controls) and separates what is always installed from what is specific to one repository. The first version covers the other languages too, not only Python, Bash, and Node.js | accepted on 2026-12-31 |
 | D36 | What are the name and the place of the product and of the skill? | `ai-factory-gatekeeper`. The product goes in `tools/ai_factory_gatekeeper/`, and the skill is `internal-ai-factory-gatekeeper`. This replaces the working name in D31 | accepted on 2026-12-31 |
 | D37 | What does the skill do, and what do the tools do? | The skill does only the setup: the controls, the configuration files, CI, and the pre-commit triggers. The tools, pre-commit, and CI do the checks. CI runs in parallel, to be as fast as possible. Pre-commit has triggers only for the technologies that the repository uses. Controls that are always installed, or that depend on the language, need no approval. Controls specific to one repository are proposed with evidence and wait for a yes. The first version waits for GitHub Actions, Terraform, Dockerfile, Java, and Go, in this order, but not for Bun | accepted on 2026-12-31 |
 | D38 | Which GitHub Actions rules block? | The [selection](rules-to-config.md#github-actions-rules-proposed): actionlint, zizmor from medium confidence, and a time limit for each job | accepted on 2026-12-31 |
 | D39 | Which Terraform rules block? | The [selection](rules-to-config.md#terraform-rules-proposed): format, `validate`, TFLint with the plugins of the clouds in use, and 19 Checkov rules. The other Checkov rules only report | accepted on 2026-12-31 |
-| D40 | Who owns the pre-commit file? | The setup skill, because D37 gives it the triggers. `local-sync-repos` no longer copies `.pre-commit-config.yaml` and `_pre-commit.yml` to any repository. The user asked for this change now, before the setup skill exists. Until then each repository keeps its own copy. This replaces the pre-commit part of D34 | accepted on 2026-12-31, applied in the local commit `6b98ad6` |
+| D40 | Who owns the pre-commit file? | The setup skill, because D37 gives it the triggers. `local-sync-repos` no longer copies `.pre-commit-config.yaml` and `_pre-commit.yml` to any repository. The user asked for this change now, before the setup skill exists. Until then each repository keeps its own copy. This replaces the pre-commit part of D34 | accepted on 2026-12-31, applied in commit `6b98ad6` |
 | D41 | Are Markdown, JSON, and YAML languages of the catalog? | Yes. Each one has its own suite of checks, like the other languages, in the first version. This changes the last part of D25 | accepted on 2026-12-31 |
 | D42 | Which Markdown, JSON, and YAML rules block? | The [selection](rules-to-config.md#markdown-json-and-yaml-rules-proposed): broken tables, broken local links, syntax, duplicate keys, our own schemas, and YAML values that change meaning. No style rules | accepted on 2026-12-31 |
 
@@ -218,72 +218,73 @@ Paste this prompt:
 
 ```text
 Riprendi il subdomain ai-factory in pagopa/cloud-strategy.github, branch
-ai-factory-alpha-version. Questa volta lavora in parallelo: tu coordini, i subagenti eseguono.
+ai-factory-alpha-version: linee L1, L3, L4 e L6. Lavora in parallelo: tu coordini, gli agenti
+eseguono, i giudici contestano. L2, L5, L7 e L8 sono finite: non rifarle.
 
 Scopo: lo stack anti-slop di Lauren Tan come strumenti che verificano: pre-commit,
-configurazione dei tool, policy, poi CI. Non voglio una skill che parla di verifica. Più avanti
-una skill di setup installerà lo stack in ogni repo. Il mio intento è già scritto: non
-chiedermelo di nuovo.
+configurazione dei tool, policy, poi CI. Non voglio una skill che parla di verifica. Il mio
+intento è già scritto: non chiedermelo di nuovo.
 
-Leggi in docs/domains/breaking/subdomains/ai-factory/:
-1. NOW.md, sezione "Setup Skill And Skills": le linee da L1 a L8
-2. specs/ai-factory-roadmap/spec.md, sezioni Current Stage e Decisions
-3. specs/ai-factory-roadmap/rules-to-config.md
-4. guides/anti-slop-stack.md
-Non riaprire D7 e da D18 a D42. Non leggere tutto sources/: cerca solo la sezione che serve.
+S = ~/.copilot/session-state/91ec0015-38bc-4abe-aa43-96ce9437543a/files
+D = docs/domains/breaking/subdomains/ai-factory
 
-COME PROCEDERE
-1. Guarda git status in questo repo e nei due worktree anti-slop-checks.
-2. Avvia subito in background un subagente per ogni linea, tutti insieme:
-   - L1 Confronto con il branch di partenza (D7): estendi il prototipo da Ruff a TFLint,
-     yamllint e zizmor. Ripeti i 7 casi già scritti per ogni strumento, dove hanno senso.
-   - L2 Dockerfile: inventario, selezione delle regole, prova. Codice: ~/code/devex/dx e
-     ~/code/interop/interop-be-monorepo.
-   - L3 Java e Spring: selezione e prova. Codice: ~/code/cstar-apps/idpay-payment (Maven),
-     ~/code/cstar-apps/rtp-sender e ~/code/p4pa-apps/p4pa-auth (Gradle).
-   - L4 Go: selezione e prova. Codice: ~/code/devex/dx.
-   - L5 Python e Bash: completa il catalogo con le tre fonti di D26. Ogni regola ha un
-     verificatore o un motivo per scartarla.
-   - L6 CI: progetto con un job parallelo per strumento (D4, D37). Solo proposta: non
-     modificare file di CI.
-   - L7 Correzioni in cloud-strategy-finops, in un nuovo worktree anti-slop-fixes che parte da
-     TCE-938-copilot-report-utilizzo-aziendale, perché la dashboard non è in main.
-   - L8 Correzioni in eng-aws-authorization-v2, in un nuovo worktree anti-slop-fixes che parte
-     da main.
-3. Ho già accettato static-checks in SKIP in _pre-commit.yml: la modifica c'è, senza commit.
-   Va pubblicata insieme al commit locale 6b98ad6, solo quando lo chiedo.
-4. Quando una linea finisce, controlla tu le sue prove. Fai contestare le conclusioni
-   importanti a gpt-6.3-astra, poi aggiorna i documenti.
-5. Alla fine fammi un solo giro di /grill-me con le decisioni di L2, L3, L4, L5 e L6 insieme.
+LEGGI PRIMA
+1. $S/HANDOFF.md: criteri, indicazioni già date e decisioni pronte
+2. $D/NOW.md, sezione "Setup Skill And Skills"
+3. $D/specs/ai-factory-roadmap/spec.md, sezioni Current Stage e Decisions
+4. $D/specs/ai-factory-roadmap/rules-to-config.md: solo le sezioni che servono
+Non riaprire D7 e da D18 a D42. Se $S manca, dimmelo: le linee L3, L4 e L6 ripartono da zero.
 
-REGOLE PER NON SCONTRARSI
-- Ogni subagente scrive solo nel posto indicato in NOW.md. Report e copie temporanee vanno
-  nella cartella files della sessione, non in /tmp, in una sottocartella per linea.
-- L2, L3 e L4 non toccano i cloni: lavorano su copie. L1 legge i worktree anti-slop-checks, ma
-  prova i casi su copie.
-- Solo tu modifichi NOW.md, spec.md e rules-to-config.md. Rileggili subito prima: può
-  cambiarli un'altra sessione.
-- Metti nel prompt di ogni subagente: scopo, file permessi, decisioni che lo riguardano,
-  regole qui sotto, formato del report. Il report dice cosa è provato, cosa no e quali
-  decisioni servono.
-- Se una linea si blocca, le altre continuano.
+FASE 1: TU, IL COORDINATORE
+Guarda git status in questo repo, nei due worktree anti-slop-checks e nei due anti-slop-fixes, e
+salva lo stato iniziale. Crea nella cartella files della tua sessione una sottocartella per linea
+e copiaci report.md, HANDOFF.md, proposal/ e gli script che servono. $S resta in sola lettura.
+Gli script con percorsi fissi (env.sh) vanno adattati alla nuova cartella.
 
-REGOLE DI SEMPRE
-- Siamo in analisi. Senza il mio sì non creare la skill e non modificare skill, AGENTS.md, CI
-  o la configurazione di questo repo. Niente commit, push o pull request.
-- Nei worktree anti-slop-checks non cambiare il codice dei progetti. Le correzioni di L7 e L8
-  sono già accettate, ma solo nei worktree anti-slop-fixes e solo quelle scritte in NOW.md.
-- In questo repo e nei due worktree anti-slop-checks ci sono modifiche senza commit: non
-  perderle. Le linee AGENTS.md e Skills Evolution sono di altre sessioni: non toccare i loro file.
+FASE 2: 4 AGENTI IN PARALLELO, Opus 5.6 high, tutti insieme in background
+Ognuno legge il suo HANDOFF.md e il report in $S/challenge-L<numero>/, riproduce ogni problema
+prima di correggerlo e scrive solo nella sua cartella.
+- L1 Confronto con il branch di partenza (D7): le correzioni ci sono e i casi passano. Riesegui
+  casi, mutanti ed errori inseriti, uno alla volta. Aggiungi il caso con base.sha vecchio.
+  Può modificare anche compare_findings.py e compare_findings_cases.py in prototypes/.
+- L3 Java e Spring: 10 correzioni da applicare. Prima decidi le tre liste (blocca, segnala,
+  scarta) con i conteggi sul codice reale.
+- L4 Go: 11 correzioni da applicare. Prima i due falsi verdi: configurazione mancante e
+  commento che spegne anche il controllo del motivo.
+- L6 CI: 10 correzioni da applicare. Solo proposta: nessun file di CI cambia nei repo.
+Se rifare un pezzo da zero è più veloce che correggerlo, va bene.
+Report finale di ogni linea, corto: risultato, cosa è provato e con quale comando, cosa no, al
+massimo 6 decisioni con una raccomandazione ciascuna.
+
+FASE 3: GIUDICI IN PARALLELO, contesto pulito, sola lettura
+Appena una linea finisce, senza aspettare le altre, rifai tu le sue prove. Poi lancia due giudici:
+- gpt-6.3-astra: confronta il risultato con le fonti e con le decisioni, in entrambe le direzioni.
+- Opus 5.6 high: prova a romperlo con casi reali, eseguendo gli strumenti su copie.
+Dai loro fonti e risultato, non le tue conclusioni. Ogni problema deve avere file, riga e prova.
+Verifica tu ogni problema prima di farlo correggere. Ripeti finché nessuno dei due trova problemi
+importanti. Dopo 3 giri fermati su quella linea e mostrami cosa resta.
+
+FASE 4: CHIUSURA
+1. Dopo ogni linea finita aggiorna rules-to-config.md, spec.md e NOW.md, poi esegui markdownlint
+   sui file modificati e python3 docs/.knowledge/knowledge.py check.
+2. Fammi un solo giro di /grill-me con le decisioni di L2, L3, L4, L5 e L6 insieme, D4 compresa.
+   Unisci quelle che si sovrappongono. Una raccomandazione per ogni domanda, poi aspetta.
+
+REGOLE
+- Siamo in analisi. Senza il mio sì non creare la skill e non modificare skill, AGENTS.md, CI o
+  la configurazione di questo repo. Niente git add, commit, push o pull request.
+- Altre sessioni lavorano in questo repo, anche sulle skill. Nello stage ci sono modifiche loro e
+  mie: non annullarle. Solo tu modifichi i documenti condivisi. Rileggili subito prima.
+- Le linee AGENTS.md e Skills Evolution sono di altre sessioni: non toccare i loro file.
+- Non cambiare i worktree anti-slop-checks e anti-slop-fixes, né i cloni in ~/code: solo copie.
+- MAI eseguire go test in dx/infra, nemmeno in una copia: avvia terraform apply su Azure. Niente
+  comandi terraform, az o aws verso account cloud. Non avviare Docker. Niente file in /tmp.
 - Non reinventare la ruota e non fare over-engineering: un pezzo nostro solo se nessuno
   strumento lo sa fare. Complessità e dimensioni si segnalano, non bloccano.
-- Prova ogni controllo su un caso giusto e uno sbagliato, e verifica che legga davvero i file:
-  più strumenti hanno già dato un falso verde.
-- Usa subagenti, mai la CLI di Copilot. Modelli economici per le ricerche limitate.
+- Prova ogni controllo su un caso giusto e uno sbagliato, e verifica che legga davvero i file.
+- Usa subagenti, mai la CLI di Copilot. Se una linea si blocca, le altre continuano.
 - Una risposta mancante non è un sì. Il titolo delle PR è rimandato da me: non riproporlo ora.
 - Rispondi in italiano semplice: prima il risultato, frasi corte.
-
-Dopo ogni linea finita e ogni mia risposta aggiorna lo stato in spec.md e NOW.md.
 ```
 
 At the end of each session, update the decision status here and the next action

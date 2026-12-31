@@ -74,20 +74,20 @@ Source: `internal-python`, `internal-python-project`, `internal-python-script`.
 | --- | --- | --- |
 | Mutable default arguments | Tool | Ruff `B006` |
 | Bare or broad `except`, hidden failure | Tool | Ruff `E722`, `BLE001`, `S110`, `S112` |
-| Lost cause when an error is raised again | Tool | Ruff `B904` |
+| Lost cause when an error is raised again | Skill | Ruff `B904` exists, but the selection rejects it |
 | `os.system()`, `shell=True` | Tool | Ruff `S602`, `S604`, `S605` |
 | `subprocess.run` without a check of the result | Tool | Ruff `PLW1510` |
-| `eval()`, `exec()`, `pickle` | Tool | Ruff `S307`, `S102`, `S301` |
-| Request without a timeout | Tool | Ruff `S113` |
-| Type hints on public signatures | Tool | Ruff `ANN001`, `ANN002`, `ANN003`, `ANN201`. Pyright finds wrong types |
+| `eval()`, `exec()`, `pickle` | Partial | Ruff `S307`, `S301`. Nothing blocks `exec()`: the selection rejects `S102` |
+| Request without a timeout | Partial | Ruff `S113`. It does not see `urllib`: an ast-grep rule is [proposed](#python-and-bash-rules-proposed) |
+| Type hints on public signatures | Partial | Pyright finds wrong types. The selection rejects Ruff `ANN*`, so a missing hint passes |
 | Suppression without a code, or without use | Tool | Ruff `PGH003`, `PGH004`, `RUF100` |
 | Suppression without a written reason | Custom | |
-| Commented-out code, unused names | Tool | Ruff `ERA001`, `F401`, `F841` |
-| `noqa` on an unused import, also with a reason | Custom | Run `F401` with `--ignore-noqa` |
+| Commented-out code, unused names | Partial | Ruff `F401`, `F841`. The selection rejects `ERA001`, so commented-out code passes |
+| `noqa` on an unused import, also with a reason | Tool | Run Ruff `F401` with `--ignore-noqa`. It reports 27 imports in finops |
 | Module name with a hyphen | Tool | Ruff `N999` |
-| Blocking call in async code | Tool | Ruff `ASYNC210`, `ASYNC220`, `ASYNC230`, `ASYNC251` |
-| Test that passes for the wrong reason | Tool | Ruff `B017`, `PT011`, `PT015`, `PT017` |
-| Duplicate keys that disappear | Partial | Ruff `F601`, `B035` for literals, `B905` for `zip` |
+| Blocking call in async code | Partial | Ruff `ASYNC*`, report only: all these rules also find correct code |
+| Test that passes for the wrong reason | Partial | Ruff `B017`. `PT011` only reports. `PGH005`, `PT010`, and `PT025` are [proposed](#python-and-bash-rules-proposed) |
+| Duplicate keys that disappear | Partial | Ruff `F601`. `B035` is [proposed](#python-and-bash-rules-proposed) |
 | Re-export module kept only for old imports | Partial | Ruff `PLC0414` finds the alias form only |
 | Function with too many responsibilities | Partial | Ruff `C901`, `PLR0912`, `PLR0913`, `PLR0915`. See [limits](#conflicts-found) |
 | Business logic mixed with I/O | Partial | import-linter, after the project declares its layers |
@@ -100,7 +100,7 @@ Source: `internal-python`, `internal-python-project`, `internal-python-script`.
 | Empty `requirements.txt`, vendored library, repeated `.venv` setup in wrappers | Custom | |
 | Errors printed on standard output, script that works only from the root | CI | A test that runs the command and reads both streams |
 | Exact pins, hashes, and an updated lockfile | CI | `pip install --require-hashes`, or the frozen check of the package manager |
-| Tests that depend on order, or have no time limit | CI | pytest-randomly, pytest-timeout |
+| Tests that depend on order, or have no time limit | CI | pytest-randomly. The time limit of the CI job (D38) stops a test that hangs |
 | Changed behavior without a test | CI | diff-cover, as a signal only |
 | Mocked internals, hooks instead of collaborators, fuzzy parsing, changed input payloads, raw dumps, needless async, wrapper choice | Skill | |
 
@@ -114,17 +114,17 @@ Source: `internal-bash`, `internal-bash-script`.
 | `cd` without a failure exit | Tool | ShellCheck `SC2164` |
 | `read` without `-r` | Tool | ShellCheck `SC2162` |
 | `for f in $(ls)` | Tool | ShellCheck `SC2045` |
-| Bash syntax under a POSIX shebang | Tool | ShellCheck `SC3xxx` |
-| Backticks, `[ ]` in Bash | Tool | ShellCheck `SC2006`, and `SC2292`, optional |
+| Bash syntax under a POSIX shebang | Tool | ShellCheck `SC3xxx`. Not active here: the runner forces `-s bash` |
+| Backticks, `[ ]` in Bash | Partial | ShellCheck `SC2006`. `SC2292` is rejected here, but finops and `eng-aws` enable it |
 | Variable in the `printf` format | Tool | ShellCheck `SC2059` |
 | Indentation | Tool | shfmt, with `.editorconfig` |
 | Final newline | Tool | Hook `end-of-file-fixer`, now commented out |
-| Executable bit and shebang agree | Tool | Two hooks of `pre-commit-hooks` |
+| Executable bit and shebang agree | Tool | Two hooks of `pre-commit-hooks`. Only one is on; the other gives mostly noise |
 | Hidden failure in a condition or an assignment | Partial | ShellCheck `SC2155`, and `SC2310`, optional |
 | `rm -rf` on a variable | Partial | ShellCheck `SC2115` finds one form. `--` needs a custom check |
 | `set -euo pipefail` in executed Bash, `set -eu` in POSIX `sh` | Custom | ShellCheck does not find it |
-| `eval`, `bash -c` with untrusted text, commands built as strings | Custom | A check can find the form. Trust in the text stays in the skill |
-| Downloaded code that runs without verification, fixed temporary files | Custom | |
+| `eval`, `bash -c` with untrusted text, commands built as strings | Partial | An ast-grep report rule for `eval` is [proposed](#python-and-bash-rules-proposed). Trust in the text stays in the skill |
+| Downloaded code that runs without verification, fixed temporary files | Partial | An ast-grep rule for `curl ... \| sh` is [proposed](#python-and-bash-rules-proposed). A saved file needs a person |
 | Statements between functions | Custom | |
 | Required commands not checked with `command -v`, unmatched glob | Partial | A test with a small `PATH` or an empty folder |
 | Child command that consumes the input of the script | CI | A test with a stub that reads standard input |
@@ -346,8 +346,20 @@ replaces it:
 | SARIF Multitool 5.10.0, with TFLint and Ruff | 5 of the 7 cases above, and 6 of 6 with TFLint | It misses the wrong text that moves to another function. On a renamed file with one more error, it reports 2 new errors |
 
 SARIF Multitool also always exits with 0, and yamllint, ShellCheck, and actionlint do not write
-SARIF without another tool. The comparison stays a piece of our product. The next step is to make
-it read the output of every tool, not only Ruff.
+SARIF without another tool. The comparison stays a piece of our product.
+
+The prototype now reads Ruff, TFLint, yamllint, and zizmor. All its cases pass on macOS. It did not run
+on Linux, in CI, or as a hook, and the corrected version has not had a second challenge. The commits to
+compare are:
+
+| Where | Base | Head |
+| --- | --- | --- |
+| Local | The only common ancestor with the base branch | The files on disk |
+| Pull request | `HEAD^1` of the merge commit that CI tests. `HEAD^2` must be the head of the pull request | The merge commit |
+| Push | `before` | The pushed commit |
+
+Do not use `base.sha` on a pull request: in 4 of 28 runs in `eng-aws` it was older than the real base.
+If the base is missing, the check fails.
 
 ## Our Own Tool
 
@@ -383,14 +395,15 @@ The prototypes are in [prototypes](prototypes/). They are evidence, not final co
 | Prototype | Run it from the `prototypes` folder |
 | --- | --- |
 | `ast-grep/`, the 7 rules with their examples | `cd ast-grep && ast-grep test --skip-snapshot-tests`. To scan a repository, add `--no-ignore hidden` |
-| `compare_findings.py`, the comparison for Ruff only | `python3 compare_findings_cases.py`, with `ruff` in the path. The last case is the known limit |
+| `compare_findings.py`, the comparison for Ruff, TFLint, yamllint, and zizmor | `python3 compare_findings_cases.py`, with the four tools in the path. The cases for each known limit say so |
 | `action_links.py`, links made with `sys.path` | Run it from the root of `eng-aws`. Ignore the links to `ci-validation-runtime`, the shared code: 5 links remain |
 
 ## Rules Selected From The Internet
 
 Checked on 2026-12-31 with claude-opus-5.6, for this repository first: 168 Python files and 12
 Bash scripts of our own. Style rules, duplicates, and rules with
-only false alarms are out. It does not yet cover the full official lists that D26 requires.
+only false alarms are out. The full official lists that D26 requires are in
+[Python And Bash Rules Proposed](#python-and-bash-rules-proposed).
 
 **Main result:** the first gain is coverage, not more rules.
 
@@ -411,9 +424,9 @@ Applied on 2026-12-31. `./validate-code.sh` passes.
 | --- | --- |
 | Ruff in `./validate-code.sh` | Reads 171 of 171 own Python files. The rules are in `pyproject.toml`. All findings are corrected |
 | pytest | The four strict options are in `pytest.ini`. A wrong case for three of them fails |
-| ShellCheck in `./validate-code.sh` | It already read all 12 scripts at full severity. No change |
+| ShellCheck in `./validate-code.sh` | It read the 12 `.sh` files at full severity. No change. It misses 4 Git hooks without an extension in `.github/hooks` |
 | `RUF100` | Waits. The shared pre-commit hook ignores `E402`, so valid comments look unused |
-| `.pre-commit-config.yaml` | It has the hook `static-checks` (D33), in the local commit `6b98ad6`. Since D40, `local-sync-repos` no longer copies it to other repositories |
+| `.pre-commit-config.yaml` | It has the hook `static-checks` (D33), in commit `6b98ad6`. Since D40, `local-sync-repos` no longer copies it to other repositories |
 
 Effect of the pre-commit change, measured on the 18 repositories next to this one:
 
@@ -671,6 +684,59 @@ Known gaps, left open because no current file needs them or CI reads all files:
   branches have none.
 - `github.schema.json` of finops has no hook, because no file that uses it is in Git.
 
+#### Dockerfile Rules Proposed
+
+Line L2, 2026-12-31. Proposal only: the user has not accepted it. Tried on copies of `dx` (9 files,
+2 of them templates) and `interop-be-monorepo` (94 files). A review with a second model removed the
+rules that also stop correct code. The coordinator repeated the main checks.
+
+| Tool | Where | Blocks | Reports |
+| --- | --- | --- | --- |
+| hadolint 2.19.0, with ShellCheck inside. No Docker needed | Pre-commit and CI | 22 rules and the ShellCheck group. The most useful are `DL4006`, a pipe that hides a failed download, and `DL3006`, an image without a tag | 23 rules that can be right or wrong, such as `DL3002`, root user, and the size rules (D20) |
+| Checkov 3.4.20, already chosen for Terraform | CI | 16 checks: certificate or signature verification turned off, and a password in a layer | Digest, `USER`, and port 22 |
+
+- **Proof:** 51 pairs of a wrong and a right file: 100 of 102 files give the expected result. The
+  other 2 are known limits. Checkov: 22 failures on the wrong files, 0 on the right ones.
+- **Findings today:** 8 in `dx`, 0 in `interop-be-monorepo`. Two are real. The other 6 need 5
+  exception lines.
+- **No tool proves the user of the final image from the source.** Check the image after the build.
+- **No tool proves every digest from the source.** Two small Checkov policies help, but they miss
+  some images and refuse some valid pins, so they only report. Docker has experimental build policies
+  that can do this: not tried.
+- **Checkov can stop reading in the middle of a file.** After `RUN <<EOF_BUILD` it ignores the
+  rest and passes. It also passes when a policy folder is missing. No current file has this form.
+- **Still for the reviewer:** `.dockerignore`, `npx package@latest`, and digests in Compose.
+
+#### Python And Bash Rules Proposed
+
+Proposed on 2026-12-31, not accepted. This completes D26: every rule of the official lists of
+Ruff 0.15.11, pytest 9.0.3, and ShellCheck 0.12.0, of our skills, and of the PEP 8 and Google
+guides has a verifier or a reason to reject it. Findings are in the order this repository, finops,
+`eng-aws`.
+
+| Decision | Rules | Findings |
+| --- | --- | --- |
+| Block, Ruff: 65 new exact codes | 26 `PLE`; `B002`, `B003`, `B008`, `B016`, `B021`, `B022`, `B029`, `B032`, `B035`, `B039`; `RUF006`, `RUF008`, `RUF009`, `RUF016`, `RUF024`, `RUF026`, `RUF030`, `RUF049`, `RUF053`; `PLW0128`, `PLW0177`, `PLW0245`, `PLW1501`, `PLW1507`, `PLW2101`; `S323`, `S501` to `S504`, `S507`; `PGH005`, `PT010`, `PT025`; `EXE004`, `EXE005`, `G101`, `T100`, `UP005` | 0 / 0 / 0 |
+| Block, ast-grep: `urlopen` without a timeout | Ruff `S113` does not see `urllib` | 0 / 2 / 2, all real |
+| Block, ast-grep: `curl` or `wget` with a direct pipe to a shell | ShellCheck does not find it | 0 / 0 / 0 |
+| Block, pytest: a test that returns a value | `error::pytest.PytestReturnNotNoneWarning` | 0 / 0 / 0 |
+| Block, ShellCheck `deprecate-which` | finops and `eng-aws` already use it | 0 / 0 / 0 |
+| Report | 62 codes that also find correct code, and `ARG001`, `PLW2901`, `TRY301`, `RET502`, `RET503`, `SIM115`, `RUF043` | Many. Most opened results are correct code |
+
+- `B008` and `RUF009` need `extend-immutable-calls`. Without it they stop correct code.
+- Add the codes to the `select` list. In a separate file, `extend-select` also turns on the default
+  rules of Ruff and gives false results.
+- A test that hangs: pytest prints the place after 120 seconds, and the CI job limit stops it.
+  `faulthandler_exit_on_timeout` is rejected: it skips the cleanup of the test.
+- ShellCheck must read the dialect from the shebang, without `-s bash`, and must also receive
+  scripts without the `.sh` extension. A sourced fragment declares its dialect.
+- pylint is rejected: ast-grep finds the same 4 defects in less than one second.
+- Of 397 rules in our Python and Bash skills, 53 have a blocking tool, and only 15 of these are
+  checked in full. 305 need a person or a skill. So these skills cannot be removed.
+
+Not proven: 7 report-only codes have no failing case of our own, and the ast-grep rules did not run
+inside pre-commit.
+
 ### What Each Other Language Needs
 
 Counted on 2026-12-31 on the 19 repositories in the same folder, without vendor files and skills.
@@ -683,7 +749,7 @@ The user wants these languages in the first version of the skill too.
 | Markdown | 1,165 files in 19 repositories | Applied in the [trial branches](#applied-in-eng-aws-and-finops) (D42). CI. markdownlint-cli2 runs only in this repository, and no pre-commit hook here calls it |
 | JSON | 1,035 files in 18 repositories | Applied in the [trial branches](#applied-in-eng-aws-and-finops) (D42). CI. Here pre-commit has `check-json`, which also stops duplicate keys |
 | YAML | 1,072 files in 19 repositories, workflows included | Applied in the [trial branches](#applied-in-eng-aws-and-finops) (D42). CI. Here pre-commit has `check-yaml`, which also stops duplicate keys. yamllint has a configuration only in `internal-yaml` |
-| Dockerfile | None in the 19. Other local clones have some, such as `dx` and `interop-be-monorepo` | The inventory, the selection, and the trial |
+| Dockerfile | None in the 19. Other local clones have some, such as `dx` and `interop-be-monorepo` | [Selection proposed](#dockerfile-rules-proposed), not accepted |
 | Java and Spring | None in the 19. Local clones: `idpay-payment` with Maven, `rtp-sender` and `p4pa-auth` with Gradle | The selection and the trial |
 | Go | None in the 19. Local clone: `dx`, with 25 files | The selection and the trial |
 | Bun | None found, also with a search for `bun.lock` in the organization | Real code. Until then, only small examples |
@@ -722,6 +788,9 @@ The first one is corrected in this repository, and the December CSV in a separat
 | `finops`, `package.json` | `test:ui` and `test:a11y` point to a missing `e2e` folder | "No tests found" |
 | 7 public repositories, `pr-title` workflow, this one included | The title check no longer starts. Since 2026-12-02 GitHub blocks `pull_request_target` by default in affected public repositories | The latest runs end with `startup_failure` in the 4 repositories with runs after that date. The cause is inferred from the date and the GitHub announcement |
 | `eng-gcp-authorization`, `eng-github-authorization`, `eng-github-authorization-v2` | Workflow inputs run as shell code | 12 zizmor `template-injection` findings with high confidence |
+| `finops`, `io_costs.py:42` and `:79`; `eng-aws`, `publish_message.py:245` and `github_api.py:343` | `urlopen` has no time limit: the program can wait forever | ast-grep, and read |
+| `dx`, `verifier-Dockerfile:16` and `environment.Dockerfile.tmpl:30` in `harbor-bench` | A download goes directly to a shell. If it fails, the build continues | hadolint `DL4006` |
+| `rtp-sender`, `SepaRequestToPayMapper.java:365` | The server time gets the label Europe/Rome. On a UTC server the SEPA time is wrong by 1 or 2 hours. Other classes there use the Rome zone correctly | Read, and found by Error Prone. No time zone was found in the image. The platform settings were not checked |
 | `eng-aws-governance`, `src/ta-dashboard/main.tf:322` and `:397` | The Lambda runtime `nodejs20.x` is retired | TFLint |
 | `eng-aws-governance`, `src/observability/50-cloud-trail.tf:97` | CloudTrail without log file validation | Checkov `CKV_AWS_36` |
 
@@ -736,15 +805,30 @@ coordinator repeated the main checks.
 | `finops` | December CSV added to `resources/exports.json` and to the same list in `months.test.ts` | `check` and the build pass. 101 of 101 tests pass |
 | `finops` | `src/theme.ts` no longer imports the type from the mock | dependency-cruiser: 0 errors, 42 modules read. The built page is identical |
 | `finops` | Quotes around the 13 account IDs | yamllint: from 13 to 0. PyYAML gives the same values, and Terraform keeps the zeros |
+| `eng-aws` | The Python code shared by the actions is now in four packages: `ci_validation`, `terraform_scope`, `cross_vertical`, and `pr_checks`. Each action sets `PYTHONPATH`. No script changes `sys.path` | 1,300 tests pass, 1,284 before. import-linter can read the packages |
+| `eng-aws` | Quotes around the 13 account IDs, and in the generator `tools/meta_platforms_creator` | yamllint: from 13 to 0. PyYAML gives the same document |
 
-- **The next regeneration removes the quotes in finops,** until the generator in `eng-aws` is
-  corrected (line L8).
+- **The next regeneration removes the quotes in finops,** until the correction of the generator in
+  `eng-aws` is merged.
+- **The generator does not match the file on `main`.** The file uses
+  display names as keys and has a `folder` field; the generator does neither. Correct it before the
+  next real run. This is older than the correction.
+- **A first version of the `eng-aws` correction broke 4 `run.sh` scripts** when a person started
+  them directly. The tests hid it, because they set `PYTHONPATH` for all. The review found it. Both
+  are corrected, and the tests now fail without the path.
+- **16 Python files of the `eng-aws` actions need `PYTHONPATH` when started directly.** All known
+  callers set it.
+- **Not proven for `eng-aws`:** a run on GitHub, and a real run of the generator. Seven tests need
+  Bash 4 or later, also before the correction.
 - **The Oxlint hook still fails** on 28 old findings, 39 before.
 - **`eng-aws-governance` and `eng-finops` have the same 13 IDs without quotes.** They are not in
   the accepted corrections.
 - **Two weak points, not corrected.** `months.test.ts` has its own copy of the CSV list, so each
   month needs two edits. The tests in `check.test.ts` can exceed their 5-second limit on a busy
   computer.
+- **Two limits found by the challenge.** `perimeterColor` in `theme.ts` now accepts an unknown
+  key, because its type was in the mock. The reload test passes also when Vite does not watch the
+  external folder; that defect is older than the correction.
 - **Not proven:** the pre-commit hooks on the worktree, the page in a browser, and CI.
 
 ## Trial Results

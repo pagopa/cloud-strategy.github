@@ -246,7 +246,7 @@ the root, the skills, and the tools.
 | --- | --- | --- | --- |
 | laziness-protocol | Covered | U1 | Use this name in `AGENTS.md` |
 | foundational-thinking | Partial | `internal-ddd` covers complex domains only | `internal-gateway-writing-plans` asks for the data shape before the tasks |
-| redesign-from-first-principles | Conflict | It widens the change. U3 and T2 limit it | Propose the redesign, and do it only if requested. Owner: `internal-gateway-idea` |
+| redesign-from-first-principles | Conflict | It widens the change. U3 and T2 limit it | Owner: `internal-gateway-critical-master`, which proposes the redesign. The plan applies it only on request |
 | attack-the-premise | Partial | `internal-debugging` stops after two rounds. It does not ask for the shared premise | Add that step to `internal-debugging` |
 | subtract-before-you-add | Conflict | It removes old code first. U5 leaves old code in place | Remove first only inside the requested area. Report the rest |
 | minimize-reader-load | Partial | `mattpocock-codebase-design` has the deletion test | Add the two reader questions to `internal-review-code`. Add a complexity ratchet |
