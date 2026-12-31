@@ -16,11 +16,15 @@ RUN npm run build
 # -- runtime stage --
 FROM node:22.14.0-alpine3.21@sha256:<digest> AS runtime
 WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/node_modules ./node_modules
 USER node
 CMD ["node", "dist/server.js"]
 ```
+
+`npm ci --omit=dev` still runs lifecycle scripts, so a root `prepare` script
+must not need a development dependency.
 
 ## Single-Stage Minimal Example
 

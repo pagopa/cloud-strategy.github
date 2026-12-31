@@ -5,14 +5,21 @@
 The service validates application input, calls an injected external adapter,
 and returns a stable domain result without transport objects.
 
+Contract: `id` is a non-blank string, passed to the adapter unchanged. The
+result has only `id` and `name`. If the profile has no name, `name` is
+`"unknown"`.
+
+`profiles.mjs`
+
 ```javascript
 export function createProfileService(profileAdapter) {
   return async function getProfile(input) {
-    if (!input?.id) {
-      throw new Error("id is required");
+    const id = input?.id;
+    if (typeof id !== "string" || id.trim() === "") {
+      throw new Error("id must be a non-blank string");
     }
 
-    const profile = await profileAdapter.load(input.id);
+    const profile = await profileAdapter.load(id);
     return {
       id: profile.id,
       name: profile.name ?? "unknown",
@@ -29,12 +36,31 @@ the repository's established test stack.
 ```javascript
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createProfileService } from "./profiles.mjs";
 
-test("rejects a profile request without an id", async () => {
-  const service = createProfileService({
-    load: async () => ({ id: "unused" }),
-  });
+test("returns the contract fields and the declared default name", async () => {
+  const stored = new Map([
+    ["p-1", { id: "p-1", name: "Ada", role: "admin" }],
+    [" p-2 ", { id: " p-2 ", role: "admin" }],
+  ]);
+  const service = createProfileService({ load: async (id) => stored.get(id) });
 
-  await assert.rejects(() => service({}), /id is required/);
+  assert.deepEqual(await service({ id: "p-1" }), { id: "p-1", name: "Ada" });
+  assert.deepEqual(await service({ id: " p-2 " }), { id: " p-2 ", name: "unknown" });
 });
+
+for (const id of [true, {}, "", " \t\n", undefined]) {
+  test(`rejects the ID ${JSON.stringify(id)} before the adapter call`, async () => {
+    const calls = [];
+    const service = createProfileService({
+      load: async (value) => {
+        calls.push(value);
+        return { id: "unused" };
+      },
+    });
+
+    await assert.rejects(() => service({ id }), /id must be a non-blank string/);
+    assert.deepEqual(calls, []);
+  });
+}
 ```

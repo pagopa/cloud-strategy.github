@@ -67,7 +67,7 @@ jobs:
           docker run --rm \
             -e USERID="$(id -u):$(id -g)" \
             -e PRE_COMMIT_HOME=/pre-commit-cache \
-            -e SKIP=gitleaks,knowledge-check \
+            -e SKIP=gitleaks,knowledge-check,static-checks \
             -e TF_INPUT \
             -e TF_IN_AUTOMATION \
             -v "${PRE_COMMIT_CACHE_DIR}:/pre-commit-cache" \

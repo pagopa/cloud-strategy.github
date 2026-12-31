@@ -11,8 +11,8 @@ action.
 
 ## Testing
 
-1. **Smoke workflow:** call the local action and assert one success-path
-   output.
+1. **Smoke workflow:** call the local action and assert the content of one
+   success-path output.
 
    ```yaml
    jobs:
@@ -36,7 +36,14 @@ action.
              set -euo pipefail
              test -n "$ARCHIVE_PATH"
              test -f "$ARCHIVE_PATH"
+             # An empty fixture would match an empty archive.
+             test -n "$(find tests/fixtures/package-directory -type f)"
+             extracted="$(mktemp -d "$RUNNER_TEMP/extracted.XXXXXX")"
+             tar -xzf "$ARCHIVE_PATH" -C "$extracted"
+             diff -r tests/fixtures/package-directory "$extracted"
    ```
+
+   The comparison covers names and contents, not file modes or links.
 
 2. **Failure path:** run at least one invalid input and assert the action
    fails early with a clear error.

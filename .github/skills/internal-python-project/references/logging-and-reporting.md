@@ -15,6 +15,9 @@ adapter-owned rendering, or a clear JSON/data versus human-output boundary.
 
 ## Logging shape
 
+In this example, each non-blank line is one record. The function writes the
+records, skips blank lines, and logs the real counts.
+
 ```python
 import logging
 from dataclasses import dataclass
@@ -35,7 +38,11 @@ def import_records(source_path: Path, output_path: Path) -> ImportSummary:
         "records_import_started",
         extra={"source_path": source_path.as_posix()},
     )
-    summary = ImportSummary(12, 1, output_path)
+    with source_path.open(encoding="utf-8") as source:
+        lines = source.readlines()
+    records = [line for line in lines if line.strip()]
+    output_path.write_text("".join(records), encoding="utf-8")
+    summary = ImportSummary(len(records), len(lines) - len(records), output_path)
     logger.info(
         "records_import_completed",
         extra={

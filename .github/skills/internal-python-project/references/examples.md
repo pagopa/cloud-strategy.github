@@ -8,6 +8,7 @@
 """Purpose: Resolve account status based on domain rules."""
 
 from dataclasses import dataclass
+from typing import Literal
 
 
 @dataclass(frozen=True)
@@ -19,10 +20,16 @@ class AccountId:
             raise ValueError("account id is required")
 
 
-def resolve_account_state(account_id: AccountId, is_locked: bool) -> str:
+@dataclass(frozen=True)
+class AccountStatus:
+    account_id: AccountId
+    state: Literal["active", "locked"]
+
+
+def resolve_account_state(account_id: AccountId, is_locked: bool) -> AccountStatus:
     if is_locked:
-        return "locked"
-    return f"active:{account_id.value}"
+        return AccountStatus(account_id, "locked")
+    return AccountStatus(account_id, "active")
 ```
 
 ## Focused test
@@ -43,8 +50,11 @@ def test_blank_identifier_is_rejected(value: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("locked", "expected"), [(True, "locked"), (False, "active:demo")]
+    ("value", "locked", "expected"), [("a-1", True, "locked"), ("b-2", False, "active")]
 )
-def test_account_state_obeys_lock_decision(locked: bool, expected: str) -> None:
-    assert resolve_account_state(AccountId("demo"), locked) == expected
+def test_account_state_obeys_lock_decision(
+    value: str, locked: bool, expected: str
+) -> None:
+    status = resolve_account_state(AccountId(value), locked)
+    assert (status.account_id.value, status.state) == (value, expected)
 ```
