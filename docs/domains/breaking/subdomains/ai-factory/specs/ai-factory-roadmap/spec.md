@@ -26,7 +26,8 @@ The work is in analysis. The user confirmed this on 2026-12-31.
 | [Setup skill](setup-skill.md), [plan for the skills](skills-split.md), [rules to move](rules-to-config.md) | In progress. All are proposals. The configuration of the checks comes first (D18) |
 | Internal skills, gateways first | Not started |
 | Imported skills | Not started |
-| Controls for each stack | Static checks: first [trial](rules-to-config.md#trial-results) done for Python, Bash, TypeScript, Bun, and Terraform. CI: not started |
+| Controls for each stack | Static checks: first [trial](rules-to-config.md#trial-results) done for Python, Bash, TypeScript, Bun, and Terraform, committed in both branches. Our own pieces are prototypes, not in the branches. D7 and D23 are not fully applied. CI: not started |
+| [Catalog of rules](rules-to-config.md#rules-selected-from-the-internet) (D24 to D27) | Python and Bash: first selection proposed. The full official lists and the other languages: not started. The product does not exist yet |
 
 ### How The User Works In This Analysis
 
@@ -153,8 +154,8 @@ matter only when work starts.
 
 On 2026-12-31 the user answered the first round with D18: the stack that verifies comes
 first, and the text of the skills comes later. The user then accepted D19 and chose the
-repositories for the trials. D7 is the next question. D4 comes with CI. D13 has no answer
-yet. D15 and D16 wait until the checks exist.
+repositories for the trials. D7 and D20 to D23 are accepted too. D4 comes with CI.
+D13 has no answer yet. D15 and D16 wait until the checks exist.
 
 | ID | Decision | Recommendation | Status |
 | --- | --- | --- | --- |
@@ -164,7 +165,7 @@ yet. D15 and D16 wait until the checks exist.
 | D4 | Must `main` require green checks? | Yes: a pull request plus `code-analysis` and `pre-commit` | open |
 | D5 | Is the setup skill new, or part of `local-sync-repos`? | New and generic. `local-sync-repos` keeps the shared files | deferred |
 | D6 | Which real repositories come first? | This repository, one Terraform repository with Bash and Python, one Java, one Node.js, then one that mixes all of them | deferred by the user |
-| D7 | How are existing violations handled? | Ratchet by occurrence | open |
+| D7 | How are existing violations handled? | Compare each occurrence with the base branch, not the total: if A and B become B and C, C fails. Keep no list of old errors. See the [analysis](rules-to-config.md#existing-violations) | accepted on 2026-12-31 |
 | D8 | May overlapping imported skills be retired? | Yes, after one approval of an exact list with evidence | deferred |
 | D9 | Does this subdomain own the roadmap? | Yes. Widen its scope text, which now covers only incompatible changes | deferred |
 | D10 | May the source document be public? | Yes, in the current form without third-party files | deferred |
@@ -177,6 +178,14 @@ yet. D15 and D16 wait until the checks exist.
 | D17 | What does the global part of the setup do? | It only installs tools on the computer. Rules, versions, and hooks stay in each repository, and CI repeats them | open |
 | D18 | What do we build first? | The user's decision: configure the static analysis checks first (pre-commit, tool rules, policies), then CI for verification (test tools with the expected rules). No skill about verification | accepted |
 | D19 | Where do the rules live: in the setup skill, or also in pre-commit? | Both, with separate roles. The rules live in the native configuration of each repository. Pre-commit and CI run them. The setup skill installs and proves them. See the [rules to move](rules-to-config.md) | accepted |
+| D20 | Do limits on size and complexity block a change? | No. The tool reports them and does not block | accepted on 2026-12-31 |
+| D21 | Which order do the arguments of a Terraform variable follow? | `type`, then `description`, as in `internal-tf` | accepted on 2026-12-31 |
+| D22 | Do we build our own tool next to the existing tools? | Yes: one Python product, only for checks that existing tools cannot do. It does not reinvent a rule that a tool already has: a check enters only with proof that no tool covers it. It uses ast-grep as its engine. If few checks remain when the catalog is complete, keep the small scripts instead. This replaces the first answer, "no single tool" | accepted on 2026-12-31, revised by the user the same day |
+| D23 | How does a project declare its contexts? | In the configuration of the tool of each language, without a new format. Start with one allowed and one forbidden dependency. A file in no context fails. See the [analysis](rules-to-config.md#code-organized-in-contexts) | accepted on 2026-12-31 |
+| D24 | What happens to rules that need judgment? | The catalog lists them as not verifiable by a program, with the person or skill that checks them. They never count as covered, and they stay out of the product | accepted on 2026-12-31 |
+| D25 | Which languages does the catalog of rules cover? | Python, Bash, TypeScript and Node.js, Bun, Terraform, Java, Go, GitHub Actions, and Dockerfile. Start with Python and Bash. Kubernetes, Azure DevOps, YAML, JSON, Markdown, and Makefile come later | accepted on 2026-12-31 |
+| D26 | When is the catalog complete? | When each rule in three sources has a row and a verifier, or a reason for rejection: our skills with the imported ones, the official rule lists of the chosen tools, and the most recognized guide of each language. Record the date and version of each source | accepted on 2026-12-31 |
+| D27 | Where is the product installed first? | In this repository, which has much Bash and Python | accepted on 2026-12-31 |
 
 ## Out Of Scope
 
@@ -191,37 +200,58 @@ yet. D15 and D16 wait until the checks exist.
 Paste this prompt:
 
 ```text
-Riprendi il lavoro sul subdomain ai-factory in pagopa/cloud-strategy.github.
+Riprendi il lavoro sul subdomain ai-factory in pagopa/cloud-strategy.github, branch
+ai-factory-alpha-version.
 
-Scopo: mettere su tutto lo stack anti-slop di Lauren Tan. Una skill di setup, globale
-e per ogni repo, installa static analysis e verification. Le altre skill tengono solo
-la prosa che gli strumenti non possono decidere e non sanno che i controlli esistono.
-La skill di setup è l'eccezione: li conosce, li installa e li prova.
-Il mio intento è già scritto: non chiedermelo di nuovo.
+Scopo: mettere su tutto lo stack anti-slop di Lauren Tan, come strumenti che verificano:
+pre-commit, configurazione dei tool con le regole che mi aspetto, policy e poi CI. Non
+voglio una skill che parla di verifica. Più avanti una skill di setup installerà lo stack
+in ogni repo. Il mio intento è già scritto: non chiedermelo di nuovo.
 
 Leggi in docs/domains/breaking/subdomains/ai-factory/, in quest'ordine:
-1. NOW.md
-2. guides/anti-slop-stack.md
-3. specs/ai-factory-roadmap/rules-to-config.md, setup-skill.md e skills-split.md
-4. specs/ai-factory-roadmap/spec.md, sezioni Current Stage e Decisions
-Apri le schede in guides/anti-slop/ solo quando servono, una alla volta.
-Non leggere tutto sources/: cerca solo la sezione citata dalla scheda.
+1. NOW.md: la prossima azione
+2. specs/ai-factory-roadmap/rules-to-config.md: regole per linguaggio, prove, errori già
+   presenti, pezzi nostri
+3. specs/ai-factory-roadmap/spec.md, sezioni Current Stage e Decisions
+4. guides/anti-slop-stack.md
+Apri setup-skill.md, skills-split.md e le schede in guides/anti-slop/ solo quando servono.
+Non leggere tutto sources/: cerca solo la sezione che serve. I prototipi sono in
+specs/ai-factory-roadmap/prototypes/.
+
+Decisioni già prese, non riaprirle: D7 e da D18 a D27. In breve:
+- Prima i check di static analysis, poi la CI. Il testo delle skill viene dopo.
+- Le regole vivono nella configurazione di ogni repo. Pre-commit e CI le eseguono.
+- Ogni errore si confronta con il branch di partenza, senza lista e senza noqa.
+- Complessità e dimensioni si segnalano, non bloccano.
+- Nelle variabili Terraform: type, poi description.
+- Un solo prodotto Python nostro, solo per i controlli che nessuno strumento esistente sa
+  fare. Non reinventare la ruota e non fare over-engineering.
+- Le regole di giudizio restano nel catalogo come non verificabili.
+- Il catalogo parte da Python e Bash. Il prodotto si installa prima in questo repo.
+- I contesti si dichiarano nel tool di ogni linguaggio. Si parte da una dipendenza
+  permessa e una vietata. Un file fuori da ogni contesto fallisce.
+
+Dove si prova: solo nei branch anti-slop-checks, in due worktree accanto a questo repo:
+- ../cloud-strategy-finops.worktrees/anti-slop-checks: Python, Bash, TypeScript, Bun
+- ../eng-aws-authorization-v2.worktrees/anti-slop-checks: Terraform, Python, Bash
+Entrambi i branch hanno un commit e sono su GitHub, senza pull request.
 
 Regole:
-- Siamo in analisi. Non creare la skill, non modificare skill, AGENTS.md o CI e non fare
-  commit. Prova i controlli solo nei branch anti-slop-checks di cloud-strategy-finops e
-  eng-aws-authorization-v2 (worktree separati).
-- D18 è decisa: prima i check di static analysis, poi la CI per la verification. Il testo
-  delle skill viene dopo. Le altre decisioni aperte sono nella tabella. Usa /grill-me con una raccomandazione per domanda e aspetta la
-  mia risposta. Una risposta mancante non è un sì.
+- Siamo in analisi. Non creare la skill e non modificare skill, AGENTS.md, CI o la
+  configurazione di questo repo senza il mio sì. Nei branch di prova cambia solo la
+  configurazione e i controlli, non il codice dei progetti. Non fare commit.
+- Per le decisioni usa /grill-me con una raccomandazione per domanda e aspetta la mia
+  risposta. Una risposta mancante non è un sì.
 - Il lavoro su AGENTS.md è una linea separata: non toccare i suoi file.
 - Rileggi ogni file subito prima di modificarlo: può cambiarlo un'altra sessione.
+- Prova ogni controllo su un caso giusto e uno sbagliato, e verifica che legga davvero i
+  file: due strumenti hanno già dato un falso verde.
 - Usa gpt-6.3-astra per controllare le conclusioni importanti e modelli economici per
   le ricerche limitate.
 - Rispondi in italiano semplice: prima il risultato, frasi corte.
 
-Inizia dalla prossima azione in NOW.md. Dopo ogni risposta aggiorna lo stato in
-spec.md e la prossima azione in NOW.md.
+Inizia dal punto 1 della prossima azione in NOW.md. Dopo ogni risposta aggiorna lo stato
+in spec.md e la prossima azione in NOW.md.
 ```
 
 At the end of each session, update the decision status here and the next action

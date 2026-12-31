@@ -1,0 +1,7 @@
+id: tf-any
+language: hcl
+severity: error
+message: Declare the real type instead of any.
+rule:
+  kind: attribute
+  regex: '^type\s*=\s*any$'

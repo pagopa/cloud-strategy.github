@@ -1,0 +1,3 @@
+id: tf-ignore-all
+valid: ["lifecycle {\n  ignore_changes = [tags]\n}\n"]
+invalid: ["lifecycle {\n  ignore_changes = all\n}\n"]

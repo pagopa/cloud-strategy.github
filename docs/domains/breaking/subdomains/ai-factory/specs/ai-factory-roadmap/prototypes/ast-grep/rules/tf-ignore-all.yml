@@ -1,0 +1,5 @@
+id: tf-ignore-all
+language: hcl
+severity: error
+message: List the attributes to ignore.
+rule: { kind: attribute, regex: '^ignore_changes\s*=\s*all$' }

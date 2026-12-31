@@ -1,0 +1,3 @@
+id: py-test-no-assert
+valid: ["def test_a():\n    assert f() == 1\n", "def test_b():\n    with pytest.raises(ValueError):\n        f()\n"]
+invalid: ["def test_c():\n    f()\n"]

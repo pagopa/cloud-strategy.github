@@ -24,5 +24,5 @@ Start with [current work](NOW.md) and the
 | Setup skill and skills | [Setup skill](specs/ai-factory-roadmap/setup-skill.md), [plan for the skills](specs/ai-factory-roadmap/skills-split.md), [rules to move](specs/ai-factory-roadmap/rules-to-config.md) |
 | Phases and decisions | [Pre-factory roadmap](specs/ai-factory-roadmap/spec.md), [section map](specs/ai-factory-roadmap/section-map.md) |
 | `AGENTS.md` | [Principles](guides/agents-md-principles.md), [analysis](specs/ai-factory-roadmap/agents-analysis.md), [short draft](specs/ai-factory-roadmap/agents-draft-short.md) |
-| Evidence | [AI-DLC source, current version](sources/2026-12-31-ai-dlc-space-manual-start.md). The [first version](sources/2026-12-31-ai-dlc-space.md) is history only: the current one replaced it on the same day |
+| Evidence | [AI-DLC source, current version](sources/2026-12-31-ai-dlc-space-manual-start.md). The [first version](sources/2026-12-31-ai-dlc-space.md) is history only: the current one replaced it on the same day. [Research on the best rules](sources/2026-12-31-best-rules-research.md) |
 | Shared terms and structure | [Glossary](GLOSSARY.md), [architecture](architecture.md) |

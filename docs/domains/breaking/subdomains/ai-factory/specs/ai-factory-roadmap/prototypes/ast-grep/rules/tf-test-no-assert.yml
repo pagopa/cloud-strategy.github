@@ -1,0 +1,9 @@
+id: tf-test-no-assert
+language: hcl
+severity: error
+message: This run block has no assert and no expect_failures.
+rule:
+  kind: block
+  regex: '^run\s'
+  not:
+    has: { stopBy: end, any: [ { kind: block, regex: '^assert' }, { kind: attribute, regex: '^expect_failures' } ] }

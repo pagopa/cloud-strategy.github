@@ -1,0 +1,5 @@
+id: sh-eval
+language: bash
+severity: error
+message: Do not run text as code.
+rule: { kind: command, has: { field: name, regex: '^eval$' } }

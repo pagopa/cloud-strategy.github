@@ -228,12 +228,209 @@ almost no rules. No repository in the trial has Go, so these rules are not prove
 | Changed package name | Custom | Compare with the base branch |
 | Interfaces, goroutine ownership, context | Skill | |
 
+## Code Organized In Contexts
+
+The first inventory had only one "Partial" row for this in most languages, and the trial
+branches had no such rule. The skills also say little: only `internal-java-project` asks
+for explicit boundaries. The
+[AI factory source](../../sources/2026-12-31-ai-dlc-space-manual-start.md), section 4.3,
+puts these rules first, before tests and instructions.
+
+Each project must declare its contexts. No tool can guess them. Then four rules apply:
+
+1. A file that belongs to no context fails.
+2. A context uses another one only in the allowed direction.
+3. A context uses only the public entry of another one.
+4. The domain does no input or output.
+
+| Language | Tool | Limit |
+| --- | --- | --- |
+| Python | import-linter: `layers`, `forbidden`, `independence`, `protected`, `exhaustive` | It reads real packages only. It does not see links made with `sys.path` |
+| Node.js, TypeScript, Bun | dependency-cruiser | TypeScript 7.0.2 gave a false pass. Version 7.1.2 works |
+| Java | ArchUnit with `ensureAllClassesAreContainedInArchitecture`. Spring Modulith for Spring Boot | Not tried: no Java in the three repositories |
+| Go | `internal/` folders and the compiler first, then go-arch-lint | Not tried: no Go in the three repositories |
+| Terraform | No boundary tool found | Module paths and state links need a custom rule |
+| Bash | No boundary tool found | `source` paths need a custom rule |
+
+Trial results, in the two `anti-slop-checks` branches:
+
+| Repository | Configuration | Result |
+| --- | --- | --- |
+| finops, dashboard | `.dependency-cruiser.json` | One real error: `src/theme.ts` imports `src/mock/data.ts`. A forbidden import and a new folder `src/utils` were blocked. A valid import passed |
+| eng-aws, `tools/` | `.importlinter` | No error. A forbidden import was blocked in a copy |
+| eng-aws, `.github/actions` | None works today | import-linter passes with 0 links read. A prototype found 5 links between actions, made with `sys.path` |
+
+Both repositories already describe their contexts in prose: `CONTEXT-MAP.md` in `eng-aws`
+and `GLOSSARY-MAP.md` in finops. A tool cannot read them. The user accepted D23: declare
+the contexts in the configuration of the tool of each language, without a new format, and
+start with one allowed and one forbidden dependency.
+
+## Proof That The Code Works
+
+These rules belong to CI, after the static checks (D18). They come from the clean research
+agent and from the AI factory source, sections 5 to 5.3. They were not run, except the
+ast-grep rules.
+
+| Rule | Python | Node.js, TypeScript, Bun | Java | Go | Terraform | Bash |
+| --- | --- | --- | --- | --- | --- | --- |
+| Test without an assertion | ast-grep | Vitest `expect.requireAssertions`. Bun: lint rule, to prove | PMD `UnitTestShouldIncludeAssert` | ast-grep | ast-grep | Open |
+| Focused, skipped, or not executed test | pytest `strict`, visible skips | Vitest `allowOnly: false`, Node `--test-forbid-only`, Bun with `CI` set | Error Prone `JUnit4TestNotRun` | `forbidigo` for skips | Custom | Open |
+| Tests that depend on order | pytest-randomly | Vitest `--sequence.shuffle`, Bun `--randomize` | JUnit random order | `-shuffle=on` | None found | None found |
+| Tests that do not notice a broken line | cosmic-ray on changed code | StrykerJS with `thresholds.break` | PIT | gremlins with `--fail-on` | None found | None found |
+| Changed lines without a test | diff-cover | diff-cover | diff-cover | diff-cover, after a conversion | None found | None found |
+
+- Mutation testing and diff-cover report at first. They do not block.
+- A test without an assertion asks for a review. The ast-grep rules found 6 tests in
+  finops, 2 Python tests and 2 Terraform `run` blocks in `eng-aws`, and none here. The
+  Python tests read by hand prove that a valid input raises no error, so they are valid.
+- StrykerJS has no limit by default, and gremlins can pass when it proves nothing. Set the
+  limit.
+- `terraform test` uses `apply` by default. In `eng-aws`, most `run` blocks set
+  `command = plan`.
+- Open conflict: the research recommends Bats for Bash. The Bash skills forbid it.
+
+## Existing Violations
+
+The user accepted D7 on 2026-12-31. The first proposal counted the errors for each file and rule.
+It was wrong: the AI factory source, section 5.3, asks to compare each occurrence. In a
+test on finops, one fixed error and one new error kept the total at 261, so a count saw no
+problem.
+
+The decision is to compare the change with the base branch. Run the same check, with the
+same version and rules, on both. Follow each line with git. An error is old only if it was
+already on the same line. No list of old errors is necessary, and no `noqa` is added.
+
+| Case tried with a prototype | Result |
+| --- | --- |
+| Lines only move down | No new error |
+| An old error is fixed | No new error |
+| A file is renamed | No new error |
+| A file is renamed and gets one more error | 1 new error |
+| The same wrong text moves to another function | 1 new error. The first prototype missed it |
+| An import becomes unused, but its line does not change | 1 new error. A filter on changed lines misses it |
+| An old wrong line is edited but stays wrong | 1 new error. This is a limit: who edits the line must fix it |
+
+If one of the two checks does not finish, the comparison fails. dependency-cruiser has its
+own list of known errors, by occurrence, and jscpd compares with a git reference. Use these
+functions where they exist. No equal function was found in Ruff, ShellCheck, TFLint, or
+Oxlint.
+
+## Our Own Tool
+
+The user revised D22 on 2026-12-31. We build one Python product, only for checks that existing
+tools cannot do. It does not reinvent a rule that a tool already has. The
+[first selection](#rules-selected-from-the-internet) gives the checks that remain for Python
+and Bash. These are the pieces known before that selection:
+
+| Missing piece | Answer | State |
+| --- | --- | --- |
+| Patterns that no linter has, such as a test without an assertion, a suppression without a reason, `type = any`, or a script without `set -euo pipefail` | Our rules for ast-grep, in the repository. Each rule has a valid and a wrong example, and ast-grep tests them | 7 rules ran on Python, Bash, and Terraform. The examples found an error in one rule |
+| Old and new errors | One small script, the [comparison](#existing-violations) | Prototype |
+| A check that passes but reads nothing | One small script that runs the real configuration on one allowed and one forbidden case, and verifies that some known real files were read | Not written |
+| Links that no tool sees, such as `sys.path` | First make the shared code a real Python package, then import-linter reads it. Write a check only for a problem that remains | Not tried |
+| Tests weakened in a change | Try testwitness or honest-ci. They ask for a review | Not tried |
+
+Reasons:
+
+- Two checks passed without reading the code on the same day: dependency-cruiser with 0
+  modules, and import-linter with 0 dependencies. To count the files is not enough: 1 file
+  of 42 is also a false pass.
+- A checker of ours can also be wrong. The prototype for contexts did not see folders
+  without `__init__.py`.
+- `eng-aws` already has about 5,800 lines of its own checks. A universal tool adds
+  maintenance.
+
+The research agent said not to build a tool now, and gpt-6.3-astra prefers separate pieces.
+The user chose one product with a strict entry rule. If few checks remain when the catalog is
+complete, D22 keeps the small scripts instead.
+
+The prototypes are in [prototypes](prototypes/). They are evidence, not final code:
+
+| Prototype | Run it from the `prototypes` folder |
+| --- | --- |
+| `ast-grep/`, the 7 rules with their examples | `cd ast-grep && ast-grep test --skip-snapshot-tests`. To scan a repository, add `--no-ignore hidden` |
+| `compare_findings.py`, the comparison for Ruff only | `python3 compare_findings_cases.py`, with `ruff` in the path. The last case is the known limit |
+| `action_links.py`, links made with `sys.path` | Run it from the root of `eng-aws`. Ignore the links to `ci-validation-runtime`, the shared code: 5 links remain |
+
+## Rules Selected From The Internet
+
+Checked on 2026-12-31 with claude-opus-5.6, for this repository first: 168 Python files and 12
+Bash scripts of our own. The selection is `proposed`. Style rules, duplicates, and rules with
+only false alarms are out. It does not yet cover the full official lists that D26 requires.
+
+**Main result:** the first gain is coverage, not more rules.
+
+| Gap in this repository | Evidence |
+| --- | --- |
+| Ruff skips 32 Python files of our skills, 16,451 lines | `_python_lint` in `tools/validate_code/validate_code.py` reads only the `tests` folder of each skill. The pre-commit filter reads 69 of 168 files |
+| The ShellCheck hook reads 1 of 12 scripts | Its `files` filter. `--severity=warning` also hides `SC2086` and `SC2162` |
+| The ShellCheck version in the hook misses `SC2337` | The hook has 0.11.0.1. Version 0.12.0.1 has the rule |
+
+### Block
+
+| Language | Rules | Findings here |
+| --- | --- | --- |
+| Python, silent failures | `E722`, `S110`, `S112`, `PLW1510` | 15 `PLW1510`. The 11 opened already handle the result: add `check=False` |
+| Python, unsafe calls | `S602`, `S604`, `S605`, `S307`, `S301`, `S113`, `S506` | 0 |
+| Python, code or test without effect | `B015`, `B017`, `B018`, `PLW0133` | 0 |
+| Python, shared state and lost exception | `B006`, `B012` | 0 |
+| Python, suppressions | `PGH003`, `PGH004`, `RUF100`, `RUF102`, `RUF103` | 3 `RUF100`, all real |
+| pytest | `strict_config`, `strict_markers`, `strict_xfail`, `empty_parameter_set_mark = fail_at_collect` | 0. Do not use `strict = true`: it breaks the collection of `test_skill_eval.py` |
+| Bash | All ShellCheck default rules at full severity, version 0.12, with `SC2337` | 0 here. 4 `SC2337` in `eng-aws` |
+
+With the current Ruff rules added, the total is 19 findings in 168 files.
+
+### Report Only
+
+| Language | Rules | Reason |
+| --- | --- | --- |
+| Python | `BLE001` | 5 findings, all correct error boundaries. D7 does not allow `noqa` |
+| Python | `PT011` | 13 findings, 1 real: `test_candidate.py:2196` in `local-agent-sync-external-resources` |
+| Python | vulture at 60% confidence | 17 names without a reference in the code |
+| Python | mypy with `warn_unused_ignores` | 28 useless `type: ignore`. The 14 type errors opened were not defects |
+| Bash | `SC2310`, `SC2311`, `SC2312` | Many false alarms, but they found the most serious defects |
+
+### Rejected
+
+- Python: `B904`, `B023`, `S102`, `S202`, `PT012`, `PT015`, `PT017`, `B905`, `ERA001`, `ANN*`,
+  `S603`, `S607`, `TRY003`, `PLR2004`, deptry. Here they gave noise, style, or no defect. This
+  corrects some `Tool` rows of the [Python table](#python).
+- Bash: `enable=all`, `SC2250`, `SC2292`, `SC2249`, a mandatory `set -euo pipefail` text, a
+  linter for Bash 3.2, a migration to Bats. For Bash 3.2, run the existing tests with the
+  macOS `/bin/bash`.
+- Test without an assertion: 8 of 966 test functions, all valid. The prototype rule is wrong here.
+
+### What Remains For The Product
+
+| Check | Why no tool covers it | Evidence |
+| --- | --- | --- |
+| Each tool read every file that it must read | Each tool knows only its own list | Pyright read 10 of 69 files without a warning, because it skips hidden folders |
+| Executable script without any `set` line | No ShellCheck rule. A checker with `set -u` is valid | 0 here. 1 real in `eng-aws` |
+| Suppression without a reason | ShellCheck recommends a reason but does not enforce it. For Python, `noqaexplain` exists, but it has one star and its own format | About 80 comments here |
+
+The comparison of old and new errors (D7) is not needed here now: 19 findings can be corrected.
+
+The prototype for strict mode also fails on real code. It reports 11 of 12 scripts, and 7 of
+them use the stronger `set -Eeuo pipefail`. Test each check on real code, not only on examples.
+
+### Real Defects Found
+
+No project code has changed.
+
+| Where | Defect | Proof |
+| --- | --- | --- |
+| `import-manifest-runner.sh:959`, in `internal-terraform-import` | A live import can end with success without its receipt, because `if` turns off `set -e` | The original write function returned 0 inside `if`, and 1 outside. The full import was not run |
+| `eng-aws`, `src/scripts/set-cross-admin-role.sh` | If `create-role` fails, the script still attaches `AdministratorAccess` | Read, not run |
+| `eng-aws`, `src/scripts/remove-legacy-authorization-states.sh:70` | An AWS failure can look like an empty or partial list, in a script that deletes state | Read. The crash on an empty list was reproduced with Bash 3.2 |
+| `eng-aws`, 4 scripts with `SC2337` | An existing AWS profile can be reported as missing | 9 wrong answers in 10 runs, with 60 fake profiles |
+
 ## Trial Results
 
 Measured on 2026-12-31. The user asked for a dedicated branch in the other repositories.
 Both branches are named `anti-slop-checks`, in a separate worktree. They have
 configuration and development
-dependencies only: no code change, no commit, no push.
+dependencies only, and no code change. The user committed and pushed both branches on
+2026-12-31: finops `dbd3ea3`, `eng-aws` `8b74039`. They have no pull request and no CI run.
 
 | Repository | Branch starts from | Checks |
 | --- | --- | --- |
@@ -252,6 +449,23 @@ Existing errors with the proposed rules:
 | shfmt, files to format | 3 of 4, with other options | 3 of 3 | 28 of 34 |
 | TFLint | Not run | No Terraform | 4 |
 | Oxlint | Not run | 33 | No TypeScript |
+
+Checked again on 2026-12-31, after the commits, on temporary copies. The Ruff totals, the
+dependency-cruiser result, and the prototype cases are the same. The new findings are:
+
+- **ast-grep skips hidden folders by default.** In `eng-aws` it reports 9 results. With
+  `--no-ignore hidden` it reports 99, because it also reads `.github/`. This is the third
+  false pass.
+- **A new context passes in `eng-aws`.** With a new folder `tools/new_area`, `.importlinter`
+  exits with 0, so D23 is not applied there. On a copy, a `layers` contract with
+  `exhaustive = True` passed on the current code and failed on the new folder.
+- **The finops npm hooks cannot run in the current CI.** The pre-commit job runs in the image
+  `pre-commit-terraform` v1.105.0. Its Dockerfile does not install Node.js. This comes from
+  the Dockerfile, not from a CI run.
+- **The hooks do not use D7 yet.** They fail on every old error, and CI runs them on all
+  files. A pull request from these branches would fail.
+- **finops has gaps.** Its Python has no declared contexts, and no hook checks the
+  TypeScript in `local-copilot-credits-sync`.
 
 What the trial showed:
 
@@ -278,8 +492,8 @@ What the trial showed:
 ## Conflicts Found
 
 - **Marking old errors.** PY-N04 forbids `noqa` without a reason. A ratchet that adds
-  `noqa` to each old error breaks that rule. Use a baseline list outside the code, or
-  write a reason on each mark. Decide this with D7.
+  `noqa` to each old error breaks that rule. D7 adds no mark. See
+  [existing violations](#existing-violations).
 - **Checkers inside skills.** `internal-bash`, `internal-json`, `internal-makefile`,
   `internal-markdown`, and `internal-yaml` contain their own checker. Some also contain
   their own rules. With D19, these rules move to the repository configuration.
@@ -288,12 +502,12 @@ What the trial showed:
   repositories. The sync also overwrites the CI workflow, so hooks and jobs of one
   repository would be lost. See the [conflict](setup-skill.md#conflicts-to-resolve).
 
-- **Order of the arguments in a Terraform variable.** `internal-tf` asks for `type`, then
-  `description`. The imported Terraform skill asks for the opposite. In `eng-aws`, 59
-  variables follow the first order and 29 the second.
-- **Limits on size and complexity.** The skills ask to report complexity only with
-  evidence. A fixed limit blocks code that nobody proved wrong. With the default limits,
-  Ruff reports 59 errors here, 51 in finops, and 138 in `eng-aws`.
+- **Order of the arguments in a Terraform variable.** Decided (D21): `type`, then
+  `description`, as in `internal-tf`. The imported Terraform skill asks for the opposite.
+  In `eng-aws`, 59 variables follow the decided order and 29 do not.
+- **Limits on size and complexity.** Decided (D20): report them, do not block. A fixed
+  limit blocks code that nobody proved wrong. With the default limits, Ruff reports 59
+  errors here, 51 in finops, and 138 in `eng-aws`.
 - **Coverage threshold.** The skills say that line coverage is not the goal. Use it as a
   signal, not as a gate.
 
@@ -303,8 +517,14 @@ Read on 2026-12-31. The main agent read the internal skills of each language wit
 references. It only searched, and did not fully read, `internal-terraform-import`, the
 Bash references about tests, output, and templates, and the imported Go and Terraform
 skills. Ruff rules were looked up in version 0.15.11. Other rule names were found in the
-official source. ShellCheck, TFLint, Oxlint, and Bun were run. PMD, SpotBugs, ArchUnit,
+official source. ShellCheck, TFLint, Oxlint, Bun, import-linter 2.18,
+dependency-cruiser 18.9.1, and ast-grep 0.51.4 were run. PMD, SpotBugs, ArchUnit,
 golangci-lint, pyright, and the CI tools were not run. The hooks were run with pre-commit on
 temporary copies of the two branches. gpt-6.3-astra
 compared the tables with the skills. The main agent checked its findings in the files and
 added them.
+
+A clean Claude Opus 5.6 agent searched the best rules in public sources only. See its
+[report](../../sources/2026-12-31-best-rules-research.md). It ran nothing. It found no study that proves that structure rules
+reduce the errors of agents. gpt-6.3-astra then challenged the proposal for our own tool
+and did not repeat the measures.

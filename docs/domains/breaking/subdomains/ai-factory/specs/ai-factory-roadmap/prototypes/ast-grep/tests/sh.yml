@@ -1,0 +1,3 @@
+id: sh-strict
+valid: ["#!/usr/bin/env bash\nset -euo pipefail\necho a\n"]
+invalid: ["#!/usr/bin/env bash\necho a\n"]

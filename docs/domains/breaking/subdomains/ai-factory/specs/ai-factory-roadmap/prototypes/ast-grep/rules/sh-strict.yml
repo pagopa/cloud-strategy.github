@@ -1,0 +1,8 @@
+id: sh-strict
+language: bash
+severity: error
+message: Add "set -euo pipefail" near the top of an executed Bash script.
+rule:
+  kind: program
+  regex: '^#!.*bash'
+  not: { has: { kind: command, regex: '^set -euo pipefail', stopBy: neighbor } }

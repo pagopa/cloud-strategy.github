@@ -192,7 +192,7 @@ def diagnostic(code, path, target=None, **extra):
 def git(root, *args, data=None, allowed=(0,)):
     result = subprocess.run(
         ["git", "-C", str(root), *args], input=data, capture_output=True,
-        env=os.environ | {"GIT_OPTIONAL_LOCKS": "0", "GIT_LITERAL_PATHSPECS": "1"},
+        env=os.environ | {"GIT_OPTIONAL_LOCKS": "0", "GIT_LITERAL_PATHSPECS": "1"}, check=False,
     )
     if result.returncode not in allowed:
         raise InputError(result.stderr.decode("utf-8", "replace").strip()

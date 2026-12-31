@@ -1,0 +1,3 @@
+id: tf-any
+valid: ["variable \"a\" {\n  type = string\n}\n"]
+invalid: ["variable \"a\" {\n  type = any\n}\n"]

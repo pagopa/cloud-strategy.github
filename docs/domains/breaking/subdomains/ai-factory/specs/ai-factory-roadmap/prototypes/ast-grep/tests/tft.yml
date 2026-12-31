@@ -1,0 +1,3 @@
+id: tf-test-no-assert
+valid: ["run \"a\" {\n  assert {\n    condition = true\n  }\n}\n","run \"a\" {\n  expect_failures = [var.a]\n}\n"]
+invalid: ["run \"a\" {\n  command = plan\n}\n"]

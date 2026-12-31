@@ -1,0 +1,14 @@
+id: py-test-no-assert
+language: python
+severity: error
+message: This test has no assertion. Check a result.
+rule:
+  kind: function_definition
+  has: { field: name, regex: ^test }
+  not:
+    has:
+      stopBy: end
+      any:
+        - kind: assert_statement
+        - kind: call
+          has: { field: function, regex: '(^|\.)(_?assert\w*|_?check\w*|_?verify\w*|_?expect\w*|raises|warns|fail)$' }

@@ -1,0 +1,7 @@
+id: py-noqa-no-reason
+language: python
+severity: error
+message: Write the reason after the code. Example "noqa E402 - path is set above".
+rule:
+  kind: comment
+  regex: '#\s*(noqa(:\s*[A-Z]+[0-9]+(\s*,\s*[A-Z]+[0-9]+)*)?|(type|pyright):\s*ignore(\[[A-Za-z, -]*\])?)\s*$'

@@ -1,0 +1,3 @@
+id: py-noqa-no-reason
+valid: ["import a  # noqa: E402 - path set above\n"]
+invalid: ["import a  # noqa: E402\n", "import a  # noqa\n"]
