@@ -18,11 +18,9 @@ if SCRIPT_DIR.as_posix() not in sys.path:
 MANAGED_COPY_PATHS_EXPECTED = (
     "AGENTS.md",
     ".python-version",
-    ".pre-commit-config.yaml",
     ".editorconfig",
     ".vscode/settings.json",
     ".github/copilot-instructions.md",
-    ".github/workflows/_pre-commit.yml",
     ".github/workflows/_pr-title.yml",
 )
 

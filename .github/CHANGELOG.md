@@ -8,6 +8,12 @@ Use this format for new updates:
 - One bullet per meaningful change.
 - Include file/path scope when useful.
 
+## 2026-12-31
+
+- `local-sync-repos` no longer copies `.pre-commit-config.yaml` and
+  `.github/workflows/_pre-commit.yml`. Each consumer repository keeps its own copy
+  until the planned setup skill installs hooks for the technologies that it uses.
+
 ## 2026-12-30
 
 - Rewrote `internal-v2-knowledge`. A repository adopts the layout only with the

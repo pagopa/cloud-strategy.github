@@ -8,12 +8,14 @@ These files are mirrored byte-exact from source to target:
 
 - `AGENTS.md`
 - `.python-version`
-- `.pre-commit-config.yaml`
 - `.editorconfig`
 - `.vscode/settings.json`
 - `.github/copilot-instructions.md`
-- `.github/workflows/_pre-commit.yml`
 - `.github/workflows/_pr-title.yml`
+
+### Target-owned pre-commit files (ignored)
+
+`.pre-commit-config.yaml` and `.github/workflows/_pre-commit.yml` belong to the target. The planner does not read, report, or change them.
 
 ### Source-managed instructions
 

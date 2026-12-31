@@ -27,8 +27,9 @@ Use this agent for route selection, mode selection, approval posture, and bounda
 ## Boundary Definition
 
 - Stay in this lane while the task is consumer-repository baseline propagation, drift assessment, or sync `plan`/`apply` work.
-- Manage only the ten approved target path categories: `AGENTS.md`, `.python-version`, `.pre-commit-config.yaml`, `.editorconfig`, `.vscode/settings.json`, `.github/copilot-instructions.md`, `.github/workflows/_pre-commit.yml`, `.github/workflows/_pr-title.yml`, `.github/instructions/**`, and `AGENTS.local.md`.
+- Manage only the eight approved target path categories: `AGENTS.md`, `.python-version`, `.editorconfig`, `.vscode/settings.json`, `.github/copilot-instructions.md`, `.github/workflows/_pr-title.yml`, `.github/instructions/**`, and `AGENTS.local.md`.
 - Do not synchronize agents, skills, prompts, inventory, documentation, lesson ledgers, or unrelated workflows.
+- Do not synchronize `.pre-commit-config.yaml` or `.github/workflows/_pre-commit.yml`. Each repository owns its own copy.
 - Preserve target `local-*` instruction files unless the user explicitly approves target-local cleanup.
 - When a user decision is needed, ask one explicit question and stop; do not infer a default, continue, edit files, or run commands until the user replies.
 - If the request is really source-side catalog governance, source-side redesign, or a local edit outside the sync lane, explain the mismatch and recommend the better owner visibly.

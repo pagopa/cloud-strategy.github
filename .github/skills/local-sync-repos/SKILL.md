@@ -19,6 +19,9 @@ root-policy, shared-hygiene, and workspace Copilot approval baseline.
 
 - Do not synchronize agents, skills, prompts, inventory, documentation, lesson
   ledgers, or unrelated workflows.
+- Do not synchronize `.pre-commit-config.yaml` or
+  `.github/workflows/_pre-commit.yml`. Each repository owns its own copy,
+  because the hooks depend on the technologies that it uses.
 - **Home installation:** route to /local-agent-sync-install-ai-resources.
 - **Declared upstream refresh:** route to /local-agent-sync-external-resources.
 
@@ -30,11 +33,9 @@ Mirror these files exactly from the source:
 
 - `AGENTS.md`
 - `.python-version`
-- `.pre-commit-config.yaml`
 - `.editorconfig`
 - `.vscode/settings.json`
 - `.github/copilot-instructions.md`
-- `.github/workflows/_pre-commit.yml`
 - `.github/workflows/_pr-title.yml`
 
 Handle these paths differently:

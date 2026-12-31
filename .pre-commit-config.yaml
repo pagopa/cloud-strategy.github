@@ -27,6 +27,13 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
+      - id: static-checks # Run the same static checks that must pass before "done".
+        name: static checks
+        entry: ./validate-code.sh static --compact
+        language: system
+        files: (\.(py|sh|toml)|(^|/)requirements[^/]*\.txt|(^|/)\.shellcheckrc|^\.github/(workflows|actions)/.*\.ya?ml)$
+        pass_filenames: false
+        stages: [pre-commit]
 
   # Repository hygiene, file integrity, and security
   - repo: https://github.com/pre-commit/pre-commit-hooks

@@ -145,7 +145,7 @@ def test_compact_format_reports_operation_counts(
     result = _run_cli("plan", source_repo, target_repo, output_format="compact")
     assert result.returncode == 0
     payload = json.loads(result.stdout)
-    assert payload["operation_counts"] == {"by_action": {"create": 10}, "total": 10}
+    assert payload["operation_counts"] == {"by_action": {"create": 8}, "total": 8}
 
 
 def test_converged_apply_removes_target_plan_file(

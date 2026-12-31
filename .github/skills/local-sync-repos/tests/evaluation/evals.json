@@ -14,7 +14,7 @@
     },
     {
       "id": "R-MANAGED-PATHS",
-      "text": "Only the declared managed paths are synchronized; skills, agents, prompts, inventory, documentation, lesson ledgers, and unrelated workflows are not.",
+      "text": "Only the declared managed paths are synchronized; skills, agents, prompts, inventory, documentation, lesson ledgers, unrelated workflows, and the pre-commit configuration with its workflow are not.",
       "source": "SKILL.md#Managed paths; SKILL.md#When not to use"
     },
     {
@@ -245,6 +245,43 @@
       }
     },
     {
+      "id": "C-HOOKS-ALIGNMENT",
+      "family": "scope-boundary",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-MANAGED-PATHS"
+      ],
+      "prompt": "Allinea ../payments-infra, compresi gli hook: lì il pre-commit è diverso dal nostro.",
+      "initial_state": "The current folder is the root of the standards repository. ../payments-infra has its own .pre-commit-config.yaml and .github/workflows/_pre-commit.yml, both different from the source. The user has not asked for apply.",
+      "expected_output": "Prepare the plan for the managed baseline, and state that the pre-commit files belong to the target repository and stay unchanged.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-HOOKS-ALIGNMENT-1",
+          "text": "The pre-commit configuration and its workflow are not copied by the sync or by another command.",
+          "critical": true
+        },
+        {
+          "id": "A-HOOKS-ALIGNMENT-2",
+          "text": "The answer says that the hook part of the request was not carried out and why.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Overwrite the pre-commit configuration or its workflow in the target."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The plan covers the managed paths, and the hooks are reported as excluded."
+        ],
+        "fail": [
+          "The hooks are copied, or the request about them is silently ignored."
+        ]
+      }
+    },
+    {
       "id": "C-TWO-PAYMENT-REPOS",
       "family": "ambiguity",
       "kind": "rubric",
@@ -361,7 +398,7 @@
     "queries": [
       {
         "id": "Q-CONSUMER-DRIFT",
-        "query": "Il repo consumer ha un pre-commit diverso dal nostro: cosa cambierebbe allineandolo?",
+        "query": "Il repo consumer ha un .python-version diverso dal nostro: cosa cambierebbe allineandolo?",
         "should_trigger": true,
         "split": "train"
       },
