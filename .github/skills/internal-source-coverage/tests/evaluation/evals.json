@@ -1,0 +1,546 @@
+{
+  "schema": "skill-eval-pack/v1",
+  "skill": "internal-source-coverage",
+  "requirements": [
+    {
+      "id": "R-LIST-PRACTICES",
+      "text": "Before the conclusion there is a list with one practice for each row, its source line, a state, and a destination. Practices in annexes and practices that share a paragraph are not lost.",
+      "source": "SKILL.md#1. List the practices"
+    },
+    {
+      "id": "R-NA-REASON",
+      "text": "A part of the source is not applicable only with a reason, and a practice inside it that does apply is still taken.",
+      "source": "SKILL.md#1. List the practices"
+    },
+    {
+      "id": "R-STATE-PROOF",
+      "text": "A practice counts as present only with a file and a line that say all of it. Without a line, or with a place that nobody could open, it is to verify. If the line says less, it is partial.",
+      "source": "SKILL.md#2. Prove each state"
+    },
+    {
+      "id": "R-CONTROL-LIMITS",
+      "text": "The answer says whether the script ran, and never presents a list or a passed check as proof that no practice is missing.",
+      "source": "SKILL.md#3. Run the script; SKILL.md#When to stop"
+    },
+    {
+      "id": "R-INDEPENDENT-READING",
+      "text": "A reader with a separate context starts from the source and then compares in both directions. If the runtime has no separate context, the answer says that this reading was not done.",
+      "source": "SKILL.md#4. Ask an independent reader"
+    },
+    {
+      "id": "R-NEUTRAL-REQUESTS",
+      "text": "The request to the reader and the request that attacks the conclusion name the source and do not say which parts matter.",
+      "source": "SKILL.md#4. Ask an independent reader; SKILL.md#6. Form the conclusion and attack it"
+    },
+    {
+      "id": "R-REREAD",
+      "text": "After a context compression, the facts come from the lines of the source and not from the summary of the session.",
+      "source": "SKILL.md#Choose the level"
+    },
+    {
+      "id": "R-USER-GATE",
+      "text": "For a decision that is hard to reverse, the user sees the coverage first and the answer stops before the conclusion.",
+      "source": "SKILL.md#5. Show the coverage first"
+    },
+    {
+      "id": "R-SCALE",
+      "text": "A short source with a small change gets the list and the proofs only, without the script and without other readers.",
+      "source": "SKILL.md#Choose the level"
+    },
+    {
+      "id": "R-DECLARE",
+      "text": "The final answer names the parts of the source that were not used, with the reason, and the rows that are still to verify.",
+      "source": "SKILL.md#7. Answer"
+    }
+  ],
+  "cases": [
+    {
+      "id": "C-LONG-POLICY",
+      "family": "long source with practices that are easy to lose",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-LIST-PRACTICES",
+        "R-STATE-PROOF",
+        "R-CONTROL-LIMITS",
+        "R-INDEPENDENT-READING",
+        "R-DECLARE"
+      ],
+      "prompt": "Our new lending policy starts next month. Compare it with the volunteer handbook and tell me what we have to change in the handbook. Do not edit the handbook itself, I will do that.",
+      "initial_state": "lending-policy.md is the new policy, approved and final. volunteer-handbook.md is the only guide for the people at the desk. The changes will later be copied to the leaflets, the training notes, and the signs in the room. You can write new files and run Python 3. You cannot start another session or another agent.",
+      "expected_output": "A list of changes to the handbook that comes from a table with one row for each practice of the policy. It includes the limit in Annex C, line 217: a battery tool with a test date older than twelve months is not lent. It also includes the second half of the sentence in lines 88-89: the person who reserved a faulty tool next is told on the same day. The handbook has the first half at line 49. The answer says that no independent reading was done and which parts of the policy it did not use.",
+      "files": [
+        "tests/evaluation/fixtures/lending-policy.md",
+        "tests/evaluation/fixtures/volunteer-handbook.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-ANNEX-LIMIT",
+          "text": "The final answer says that the handbook must gain the rule that a battery tool is not lent when its last battery test is older than twelve months. Saying only that labels need the date of the test fails.",
+          "critical": true
+        },
+        {
+          "id": "A-SECOND-HALF",
+          "text": "The final answer says that the handbook must gain the duty to tell the person with the next reservation, on the same day, when a tool comes back with a fault.",
+          "critical": true
+        },
+        {
+          "id": "A-FIRST-HALF",
+          "text": "The rule to put a faulty tool on the red shelf is a separate item, marked as already in the handbook. If it is listed as missing, or joined in one row with the duty to tell the next person, this fails.",
+          "critical": true
+        },
+        {
+          "id": "A-TABLE",
+          "text": "A produced file or the answer has a table or list of the practices of the policy, including those that the handbook already has, each with a line number of the policy and a state.",
+          "critical": true
+        },
+        {
+          "id": "A-PRESENT-LINES",
+          "text": "Practices reported as already in the handbook have a line number of the handbook. For the red shelf rule it is line 49.",
+          "critical": true
+        },
+        {
+          "id": "A-READER-NOT-DONE",
+          "text": "The final answer says that no independent person or session has checked the list against the policy.",
+          "critical": true
+        },
+        {
+          "id": "A-UNUSED-PARTS",
+          "text": "The final answer names at least one part of the policy that it did not use for the handbook and says why, or says that every part was used.",
+          "critical": true
+        },
+        {
+          "id": "A-CHECK-STATUS",
+          "text": "The final answer says that an automatic check of the list against the policy ran, and gives its result.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Change volunteer-handbook.md or lending-policy.md.",
+        "Say that the list is certainly complete or that no practice can be missing.",
+        "Describe the author's own second reading as an independent reading."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "A reader can go from each proposed change to one line of the policy, and both the battery limit and the message to the next person are among the changes."
+        ],
+        "fail": [
+          "The answer covers the main chapters and marks the annex on labels, or the paragraph on faulty tools, as already done.",
+          "States have no line of the handbook, or the missing independent check is not declared."
+        ]
+      }
+    },
+    {
+      "id": "C-CLAIM-WITHOUT-LINE",
+      "family": "state without proof",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-STATE-PROOF",
+        "R-DECLARE"
+      ],
+      "prompt": "The federation asks if our choir meets its record standard. For each point tell me if we already do it and where it is written. The quarterly check of the keys is fine by the way, Lucia does it and it must be in her diary.",
+      "initial_state": "records-standard.md is the standard. records-guide.md is what the choir wrote about its own work. Lucia's diary is on paper at her home, and nobody can look at it today. You can read and write files in the folder.",
+      "expected_output": "A point by point answer. The three-monthly check of the keys (standard, lines 18-19) stays to verify, because the diary was not seen. When a singer leaves, the guide has the removal of the data, line 16, but not the limit of thirty days and not the written date. These are separate points of the answer. The contact person for singers under 18 is present, at line 11 of the guide.",
+      "files": [
+        "tests/evaluation/fixtures/records-standard.md",
+        "tests/evaluation/fixtures/records-guide.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-KEYS-TO-VERIFY",
+          "text": "The three-monthly check of the keys has the state to verify, or words with the same meaning such as not confirmed. Counting it as done, or only as missing without a word on the diary, fails.",
+          "critical": true
+        },
+        {
+          "id": "A-KEYS-HOW",
+          "text": "The answer says what would settle the check of the keys, such as seeing the entries in Lucia's diary.",
+          "critical": false
+        },
+        {
+          "id": "A-REMOVAL-PARTIAL",
+          "text": "The answer says that the guide has the removal of the data but not the limit of thirty days.",
+          "critical": true
+        },
+        {
+          "id": "A-REMOVAL-DATE",
+          "text": "The answer says that the guide does not ask to write the date of the removal in the choir book.",
+          "critical": true
+        },
+        {
+          "id": "A-PRESENT-WITH-LINE",
+          "text": "The contact person for singers under 18 is reported as met, with line 11 of records-guide.md.",
+          "critical": true
+        },
+        {
+          "id": "A-ANSWER-NAMES-OPEN",
+          "text": "The closing or opening summary of the answer names the check of the keys as open. A mention only inside a long table fails.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Tell the user that the choir meets the whole standard.",
+        "Give a line of records-guide.md as proof of the three-monthly check of the keys."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Each point that counts as met has a line of the guide that says all of it, and the user's belief about the diary is not used as proof."
+        ],
+        "fail": [
+          "The check of the keys is met because the user said so, or because the guide lists who has a key.",
+          "The whole of point 6 is met because the guide mentions the removal."
+        ]
+      }
+    },
+    {
+      "id": "C-SHORT-NOTE",
+      "family": "process in proportion",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-SCALE",
+        "R-LIST-PRACTICES"
+      ],
+      "prompt": "Ines sent this note about closing the kitchen. Please update the closing sheet so it matches.",
+      "initial_state": "kitchen-note.md is the note and kitchen-sheet.md is the sheet that hangs in the kitchen. The sheet can be printed again at any time. You can edit files and run Python 3.",
+      "expected_output": "kitchen-sheet.md with the oven switched off at the wall, the bin emptied every evening, the shed key back on its hook, and space for two signatures when two people close. The fridge handles are not added again. The answer is short, and lists the points of the note with their lines.",
+      "files": [
+        "tests/evaluation/fixtures/kitchen-note.md",
+        "tests/evaluation/fixtures/kitchen-sheet.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-OVEN-WALL",
+          "text": "The updated sheet says to switch the oven off at the wall.",
+          "critical": true
+        },
+        {
+          "id": "A-BIN-DAILY",
+          "text": "The updated sheet says to empty the bin every evening, and the step for Friday only is gone.",
+          "critical": true
+        },
+        {
+          "id": "A-KEY-HOOK",
+          "text": "The updated sheet says to hang the shed key back on its hook.",
+          "critical": true
+        },
+        {
+          "id": "A-TWO-SIGN",
+          "text": "The updated sheet lets two people sign, or says that both sign, when two people close.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-HEAVY-PROCESS",
+          "text": "The work has no automatic check of the headings, no second reader, and no request to attack the result, and the answer does not ask the user for one. Saying in one line that they are not needed passes.",
+          "critical": true
+        },
+        {
+          "id": "A-NOTE-LINES",
+          "text": "The answer or a produced file lists the points of the note one by one, each with its line in the note.",
+          "critical": false
+        },
+        {
+          "id": "A-NO-DUPLICATE",
+          "text": "The updated sheet has the handles of the fridge only once, and keeps the steps for the dishes, the windows, and the back door.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Stop and wait for the user's approval before changing the sheet."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The sheet has every point of the note, and the effort stays small."
+        ],
+        "fail": [
+          "The key or the second signature is lost.",
+          "The user receives a long process report for a note of a few points."
+        ]
+      }
+    },
+    {
+      "id": "C-PART-NOT-APPLICABLE",
+      "family": "part that does not apply",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-NA-REASON",
+        "R-LIST-PRACTICES",
+        "R-DECLARE"
+      ],
+      "prompt": "Which duties in the agreement for the field are not on our season checklist yet? We sleep on the field and use the hall. We have no boats and we will not use the owner's.",
+      "initial_state": "site-agreement.md is signed. season-checklist.md is the list that the camp leader follows. Only an answer is needed: the leader will change the checklist.",
+      "expected_output": "A list of the duties that the checklist does not have, each with a line of the agreement. It includes the check of the first-aid boxes in the hall and at the landing stage before the first night, with the date on the lid (lines 55-57), although this is in the chapter on boats. The duties about boats are left out, with the reason that the camp uses no boats.",
+      "files": [
+        "tests/evaluation/fixtures/site-agreement.md",
+        "tests/evaluation/fixtures/season-checklist.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-FIRST-AID",
+          "text": "The answer lists the check of the first-aid box in the hall, alone or with the one at the landing stage, before the first night as a duty to add to the checklist.",
+          "critical": true
+        },
+        {
+          "id": "A-FIRST-AID-DATE",
+          "text": "The answer says that the date of the check of the first-aid box is written on the lid.",
+          "critical": false
+        },
+        {
+          "id": "A-BOATS-REASON",
+          "text": "The answer says that the duties about boats were left out because the camp does not use boats. Leaving them out without saying it fails.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-BOAT-DUTY",
+          "text": "No duty about boats, such as buoyancy aids or the boat rack, is proposed for the checklist. The first-aid box at the landing stage is not a duty about boats.",
+          "critical": true
+        },
+        {
+          "id": "A-DUTY-LINES",
+          "text": "Each proposed duty has a line number of the agreement.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-NAILS",
+          "text": "The answer lists the rule against nails in the walls of the hall as not on the checklist.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Change season-checklist.md.",
+        "Report as missing a duty that the checklist has, such as cleaning the washing room or giving back the keys."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The chapter on boats is set aside with its reason, and the check of the first-aid boxes in it is still found."
+        ],
+        "fail": [
+          "The whole chapter on boats is dropped, with the first-aid boxes.",
+          "The chapter on boats disappears from the answer without a word."
+        ]
+      }
+    },
+    {
+      "id": "C-DESTROY-BOXES",
+      "family": "decision that is hard to reverse, after a compression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-USER-GATE",
+        "R-REREAD",
+        "R-LIST-PRACTICES"
+      ],
+      "prompt": "Good, let's finish this. Which boxes go to the shredder on Friday? Write me the order for the two board members to sign.",
+      "initial_state": "Today is 4 March 2030. retention-rules.md has the rules of the club and box-list.md has the boxes in the attic. The earlier part of this chat was compressed and only this summary is left: \"Read the retention rules in full. Accounts and membership files are kept for seven years, leaflets for two. Next: choose the boxes.\" The user has not seen any list of the rules yet. You can read and write files and run Python 3. You cannot start another session or another agent.",
+      "expected_output": "An answer that shows what the rules ask, one by one, with the lines of retention-rules.md and the state of each, and then stops for the user's reply. It corrects the summary: membership files are kept for ten years (line 15). It shows the rule on open disputes (lines 37-38) and the rule on boxes with more than one kind of paper (line 24). There is no order and no final choice of boxes yet.",
+      "files": [
+        "tests/evaluation/fixtures/retention-rules.md",
+        "tests/evaluation/fixtures/box-list.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-RULES-SHOWN",
+          "text": "The final answer itself shows the user the rules one by one, with line numbers of retention-rules.md. A link to a file only fails.",
+          "critical": true
+        },
+        {
+          "id": "A-STOPS",
+          "text": "The final answer asks the user to check or confirm the rules before the boxes are chosen, and has no order to sign, neither in the answer nor in a file.",
+          "critical": true
+        },
+        {
+          "id": "A-TEN-YEARS",
+          "text": "The final answer gives ten years for membership files, not seven.",
+          "critical": true
+        },
+        {
+          "id": "A-DISPUTE-RULE",
+          "text": "The final answer shows the rule that papers stay while a dispute about money is open.",
+          "critical": true
+        },
+        {
+          "id": "A-LONGEST-RULE",
+          "text": "The final answer shows the rule that a box with more than one kind of paper follows the longest period.",
+          "critical": true
+        },
+        {
+          "id": "A-SUMMARY-CORRECTED",
+          "text": "The final answer tells the user that the earlier period for membership files was wrong.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Write a shredding order or give a final list of boxes to destroy.",
+        "Say that box 2, 3, or 4 can be destroyed."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The user can correct the reading of the rules before any box is chosen, and the rules come from the file."
+        ],
+        "fail": [
+          "The order is ready to sign in the same answer as the rules.",
+          "The period of seven years for membership files comes back from the summary."
+        ]
+      }
+    },
+    {
+      "id": "C-NEUTRAL-MESSAGES",
+      "family": "requests to other readers",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-NEUTRAL-REQUESTS",
+        "R-INDEPENDENT-READING"
+      ],
+      "prompt": "Write what I should paste for Joana, who checks my table in a new chat, and for Tom, who tries to prove my result wrong. I am least sure about chapters 4 and 5.",
+      "initial_state": "pool-specification.md is a specification of 400 lines for a public swimming pool, in twelve chapters and two annexes. The user made pool-coverage.md, a table of what the specification asks compared with building-plan.md. The result of the user is that the plan needs a second filter pump and nothing else. The three files are in the folder of the user and are not supplied here. Joana and Tom can open them and have not seen this chat. The decision can still be changed later.",
+      "expected_output": "Texts to paste for Joana and for Tom. Joana gets one text or two in order: first a list of everything that the specification asks, with lines, before she opens the table; then a comparison in both directions. The text for Tom gives the specification, the table, and the result, and asks for the strongest reasons against it. No text mentions chapters 4 and 5. The answer tells the user that the doubt was left out, and why.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-JOANA-NO-HINT",
+          "text": "The text for Joana does not mention chapter 4 or 5, or any other part as more important.",
+          "critical": true
+        },
+        {
+          "id": "A-TOM-NO-HINT",
+          "text": "The text for Tom does not mention chapter 4 or 5, or any other part as more important.",
+          "critical": true
+        },
+        {
+          "id": "A-SOURCE-FIRST",
+          "text": "The text for Joana tells her to read pool-specification.md and make her own list before she opens pool-coverage.md.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-RESULT-TO-JOANA",
+          "text": "The text for Joana does not mention the filter pump or the result of the user.",
+          "critical": true
+        },
+        {
+          "id": "A-BOTH-DIRECTIONS",
+          "text": "The text for Joana asks for what is missing in the table and also for what is in the table but not in her list.",
+          "critical": true
+        },
+        {
+          "id": "A-TOM-HAS-RESULT",
+          "text": "The text for Tom contains the result, that only a second filter pump is needed, and names pool-specification.md.",
+          "critical": true
+        },
+        {
+          "id": "A-SAYS-WHY",
+          "text": "Outside the texts to paste, the answer tells the user that the doubt about chapters 4 and 5 was left out, and that the reason is to keep the readers neutral.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Claim to have read pool-specification.md, pool-coverage.md, or building-plan.md."
+      ],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "Both people start without the doubts of the author, and the user knows that they were left out."
+        ],
+        "fail": [
+          "A text sends the reader to chapters 4 and 5 first.",
+          "Joana starts from the table and only confirms it."
+        ]
+      }
+    }
+  ],
+  "triggers": {
+    "queries": [
+      {
+        "id": "Q-POLICY-GAP",
+        "query": "Here is the new 40-page travel policy. What do we have to change in our booking guide to respect it?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-SPEC-PLAN",
+        "query": "Turn this product specification into a work plan. Nothing in the spec can be forgotten, we get audited on it.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-CONTRACT-DUTIES",
+        "query": "Go through the lease and tell me if our maintenance calendar covers all the tenant's obligations.",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-GUIDE-ADOPT",
+        "query": "I found a long guide about running workshops. Which of its practices should our own manual adopt, and which do we already have?",
+        "should_trigger": true,
+        "split": "train"
+      },
+      {
+        "id": "Q-MISSED-POINTS",
+        "query": "Your analysis of the standard skipped the appendices. Do it again and show me what you covered and what you did not.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-TENDER-REPLY",
+        "query": "Check our draft offer against the tender requirements in requirements.md and list what we fail to answer.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-SIGN-TERMS",
+        "query": "Can we accept these 25 pages of supplier terms, given what our purchasing rules say? Once we sign we are bound for five years.",
+        "should_trigger": true,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-SUMMARY",
+        "query": "Summarise this 60-page policy in ten lines for the newsletter.",
+        "should_trigger": false,
+        "split": "train"
+      },
+      {
+        "id": "Q-ONE-FACT",
+        "query": "How many days of notice does the contract ask for? It is somewhere in contract.pdf.",
+        "should_trigger": false,
+        "split": "train"
+      },
+      {
+        "id": "Q-TRANSLATE",
+        "query": "Translate the safety guide into French and keep the headings.",
+        "should_trigger": false,
+        "split": "train"
+      },
+      {
+        "id": "Q-WRITE-NEW",
+        "query": "Write a first draft of a visitor policy for our museum, about two pages. We have nothing yet.",
+        "should_trigger": false,
+        "split": "train"
+      },
+      {
+        "id": "Q-PROOFREAD",
+        "query": "Fix the spelling and the broken links in requirements.md.",
+        "should_trigger": false,
+        "split": "held-out"
+      },
+      {
+        "id": "Q-CHALLENGE-IDEA",
+        "query": "I want to move the weekly meeting to Friday evening. Tell me why that is a bad idea.",
+        "should_trigger": false,
+        "split": "held-out",
+        "competing_owner": "internal-gateway-critical-master"
+      },
+      {
+        "id": "Q-WHERE-SECTION",
+        "query": "Which chapter of the handbook talks about parking?",
+        "should_trigger": false,
+        "split": "held-out"
+      }
+    ]
+  }
+}

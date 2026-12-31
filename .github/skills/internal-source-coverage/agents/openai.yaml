@@ -1,0 +1,8 @@
+interface:
+  display_name: "internal-source-coverage"
+  short_description: "Cover a long source before concluding"
+  default_prompt: >-
+    Use $internal-source-coverage when a plan, change, gap analysis, review, or
+    decision must follow from a long policy, specification, contract, guide, or set
+    of requirements, to list each practice with its line and proven state before
+    the conclusion.
