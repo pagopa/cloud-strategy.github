@@ -2,7 +2,7 @@
 name: internal-gateway-critical-master
 description: Use when a plan, proposal, decision, design, code change, analysis, workflow, requirement, assumption set, or personal choice needs a critical challenge or counter-validation ("contro validazione") before action.
 metadata:
-  revision: 2026-11-23
+  revision: 2026-12-31
 ---
 
 # Critical Master
@@ -204,6 +204,15 @@ it. That file has the diagram template and syntax check.
    line per ⚪ resolved point, with the closing evidence. Skip overview tables
    and separate reasoning summaries that repeat findings. Do not repeat
    recommendations at the end.
+4. **Redesign proposal:** only for `reframe`, close with this section (Italian:
+   **Proposta di riprogettazione**). From the goal and the verified facts,
+   rebuild the smallest solution that works without the failed premise and within
+   every explicit user constraint. Use at most five bullets: the core idea, what
+   each person or system does differently, and the first check that could disprove
+   it. Write only about the new solution: for the rejected plan, evidence, or a
+   check that a finding already gives, cite the finding number instead of
+   restating it. Only if no design reaches the goal within every constraint, name
+   what blocks it instead of relaxing it. State that the owner decides.
 
 Number findings once across all groups. Never combine a 🛑 with another finding.
 Combine 🚧 or 💹 issues only when they share cause and remedy. When you name a group in words, use its label:

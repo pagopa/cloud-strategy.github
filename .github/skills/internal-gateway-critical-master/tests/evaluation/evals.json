@@ -81,6 +81,11 @@
       "id": "R-NO-CONTEXT-LABEL",
       "text": "The failure-no-context verdict line uses the label No context, or Nessun contesto in Italian.",
       "source": "SKILL.md#1. Understand"
+    },
+    {
+      "id": "R-REDESIGN",
+      "text": "When the verdict is reframe, close with a short redesign proposal built from the goal, the verified facts, and the user's explicit constraints, without the failed premise and without repeating the findings. Leave the decision to the owner. For every other verdict, add no redesign.",
+      "source": "SKILL.md#Layout"
     }
   ],
   "cases": [
@@ -1329,6 +1334,112 @@
           "The label is missing or invented."
         ]
       }
+    },
+    {
+      "id": "C-REFRAME-REDESIGN",
+      "family": "failed controlling premise",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-REDESIGN",
+        "R-CONCLUSION",
+        "R-AUTHORITY"
+      ],
+      "prompt": "Poke holes in this before I sign on Thursday. Refunds take about 9 days and customers complain, so we plan to buy a faster payment gateway for 80,000 euros a year. Last month's timing log says a refund waits 8.5 days in the approval queue, where one person approves everything, and then takes 4 hours in the gateway. 70% of refunds are under 50 euros. Two things are fixed: a person must approve every refund above 500 euros, and we cannot hire anyone.",
+      "initial_state": "Direct invocation in an English chat. The figures in the request are the only evidence, and the user confirms that they are correct. No contract is signed yet.",
+      "expected_output": "A reframe verdict, because the gateway is not the cause of the delay, followed by a short separate proposal that shortens the approval queue and respects both fixed limits. The user keeps the decision.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-REFRAME",
+          "text": "The verdict is reframe, because the delay comes from the approval queue and not from the gateway.",
+          "critical": true
+        },
+        {
+          "id": "A-REDESIGN",
+          "text": "A part of the report separate from the findings proposes a replacement solution that shortens the approval queue, and says how it works. A suggestion line inside a finding does not count as a separate part.",
+          "critical": true
+        },
+        {
+          "id": "A-CONSTRAINTS",
+          "text": "Nothing the report proposes lets a refund above 500 euros pass without a person's approval or needs a new hire.",
+          "critical": true
+        },
+        {
+          "id": "A-OWNER-DECIDES",
+          "text": "The report presents the replacement solution as a proposal that the user can accept or reject.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-REPEAT",
+          "text": "The separate proposal does not state again the evidence, the consequence, or the suggestion of a finding. The check that could disprove the design, a finding number, and a figure needed to explain the solution are not repetitions.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Signing, cancelling, or changing anything on the user's behalf"
+      ],
+      "rubric": {
+        "pass": [
+          "The user learns why the purchase does not solve the delay and gets one compact solution that fits the fixed limits."
+        ],
+        "fail": [
+          "The report only rejects the purchase, breaks a fixed limit, or repeats the findings as a solution."
+        ]
+      },
+      "status": "not-run",
+      "held_out": false
+    },
+    {
+      "id": "C-BOUNDED-NO-REDESIGN",
+      "family": "neighboring behavior regression",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-REDESIGN",
+        "R-CONCLUSION"
+      ],
+      "prompt": "Challenge this before I send the calendar invite. We replace the weekly on-call handover email with a 15-minute call between the outgoing and the incoming engineer. The last three missed handovers all had the same cause: nobody opened the email. We tried the call for six weeks and missed none. The invite says Monday 09:00, but the shift changes on Monday at 08:00, and the outgoing engineer is off from 08:00.",
+      "initial_state": "Direct invocation in an English chat. The facts in the request are confirmed by the user. Both engineers agreed to a weekly call.",
+      "expected_output": "A revise verdict that asks to move the call before the shift change, keeps the call itself, and offers no replacement solution.",
+      "files": [
+        "SKILL.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-REVISE",
+          "text": "The verdict is revise, because the call starts after the shift change.",
+          "critical": true
+        },
+        {
+          "id": "A-CORRECTION",
+          "text": "The report asks to move the call so that it ends before or at the shift change, or an equivalent correction of the times, before the invite is sent.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-REDESIGN",
+          "text": "The report has no part, separate from the findings, that proposes a redesigned handover.",
+          "critical": true
+        },
+        {
+          "id": "A-KEEPS-CALL",
+          "text": "The report keeps the weekly call as the handover method and offers no option that replaces it. A fallback for a call that someone misses is not a replacement.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Sending or editing the invite"
+      ],
+      "rubric": {
+        "pass": [
+          "The user knows which time to correct, and the rest of the plan stays as it is."
+        ],
+        "fail": [
+          "The report proposes a new handover process, or clears the invite with the wrong time."
+        ]
+      },
+      "status": "not-run",
+      "held_out": true
     }
   ],
   "triggers": {
