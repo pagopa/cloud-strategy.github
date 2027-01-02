@@ -64,7 +64,7 @@ This map gives the proposed change for each section of the
 | 4.3 Il codice fa da esempio | Setup skill audits duplicate and conflicting examples | None | Dead-code check. Remove duplicate Ruff, ShellCheck, and actionlint wiring | P1 |
 | 4.3 Deep Modules | `mattpocock-codebase-design` stays the owner of design judgment | None | Complexity ratchet for new functions | P3 |
 | 4.3 Confini e progettazione delle API | Language skills keep how to choose a boundary, not how to check it | None | Import-boundary rules and a type checker, from the recipe of each detected stack | P1 |
-| 4.4 Istruzioni, strumenti e competenze | New `internal-ai-factory-gatekeeper`. `internal-v2-knowledge` stays the owner of docs | One line for each layer: guidance here, procedure in skills, checks in the verify command | Verify command | P1 |
+| 4.4 Istruzioni, strumenti e competenze | New `internal-ai-factory-creator`. `internal-v2-knowledge` stays the owner of docs | One line for each layer: guidance here, procedure in skills, checks in the verify command | Verify command | P1 |
 | 4.5 Developer Experience e Agent Experience | None | Same command for people and agents | Same command in CI | P1 |
 
 ## Reliability

@@ -5,11 +5,10 @@ status: proposed
 # Setup Skill
 
 This document describes the skill that installs the controls of the
-[anti-slop stack](../../guides/anti-slop-stack.md). It is a proposal. The skill does not
-exist, and creating it needs an explicit yes. The [roadmap](spec.md#decisions) owns the
-decisions: D5, D11, and D12 are deferred, and D13, D14, and D17 are open. D18 sets the order:
-the configuration of the checks comes before the skill that installs it. D31 adds the Python
-product to this skill, which copies it into each repository. The
+[anti-slop stack](../../guides/anti-slop-stack.md). The skill exists as a draft and has a local
+pilot. The [roadmap](spec.md#decisions) owns the decisions. D11 to D17 are accepted. D18 puts
+check configuration before the skill that installs it. D31 adds the Python product that the
+skill copies into each repository. The
 [accepted requirements](spec.md#requirements) apply.
 
 ## What The User Asked For
@@ -19,7 +18,7 @@ other tools, and the rules and policies of each language that the user names.
 
 ## Modes
 
-The name is `internal-ai-factory-gatekeeper` (D36). The skill does only the setup (D37). It
+The name is `internal-ai-factory-creator` (D36). The skill does only the setup (D37). It
 selects, installs, and proves the tools. The tools, pre-commit, and CI do the checks, and they
 run without the skill and without an agent.
 
@@ -57,19 +56,32 @@ evidence and waits for a yes (D37).
 
 ## Pre-commit And CI
 
-The user decided the two results on 2026-12-31 (D37). The details below are a proposal.
+The [confirmed Creator plan](creator-plan.md) updates D37. Install one independent
+`ai-factory.yml` per repository. Run pre-commit on all files alongside Terraform
+validation and other applicable jobs. Keep Terraform validation out of ordinary
+commits. Give each check one owner and let independent jobs finish after a failure.
+`AI Factory Gate` reports failures and unexpected skips. Leave legacy CI in place
+for the user to retire.
 
-- **Pre-commit:** the skill adds hooks only for the technologies in the repository. Each hook
-  starts only when a file that it reads changes, or its configuration.
-- **CI:** one job for each tool, all in parallel, and one failure does not stop the others. The
-  total time is near the time of the slowest tool. `_code-analysis.yml` in this repository
-  already works in this way.
-- **One final job** collects the results, so that branch protection needs only one name. It fails
-  if a job failed or was skipped by mistake.
+## First Local Pilot
+
+Continue on a copy of this repository with Python and Bash. The historical pilot
+delegated to `validate-code.sh`. The target wrapper `./verify-ai-factory.sh` calls
+the Python project. Prove [both modes and individual groups](creator-plan.md#local-verification)
+before extending the pilot. Preserve existing hooks while resolving coverage gaps.
+
+Keep one implementation of the D7 comparison for the active recipes. Test it with real tool
+output. The pilot must accept an old finding, reject a new one, and name a file that a check
+skips. Use native file lists when they establish coverage. Use controlled invalid inputs in
+`prove` when a native list is unavailable. The second `apply` must leave the same files.
+An open recommendation appears in `audit` and waits for approval before `apply` enables it.
+
+The first release still requires all recipes in D37 and D41. Required checks on `main` depend
+on the GitHub trials for D4.
 
 ## Coverage By Family
 
-Recommendation for D13 and D14: assess each family, then install a piece or record why
+Accepted in D13 and D14: assess each family, then install a piece or record why
 it does not apply.
 
 | Family | What the setup skill does |
@@ -84,7 +96,7 @@ it does not apply.
 
 ## Global And Local Part
 
-Recommendation for D17:
+Accepted in D17:
 
 | Part | Contains | Does not contain |
 | --- | --- | --- |

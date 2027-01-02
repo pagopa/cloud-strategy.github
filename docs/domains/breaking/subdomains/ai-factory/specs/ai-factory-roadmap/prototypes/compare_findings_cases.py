@@ -7,6 +7,7 @@ the message that explains why the comparison did not finish (exit 2).
 
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -174,10 +175,24 @@ def special_cases(tool):
         old = "a = 1\rb = 1\n{}\nc = 1\n"
         new = {"m.py": old.format("import re")}
         old = {"m.py": old.format("import os")}
-        yield "line end that git does not count", old, new, ("m.py", "line end")
+        yield "line end that git does not count", old, new, ("m.py", "count the lines")
         old = "def f(a=[\n    1,\n    {},\n]):\n    return a\n"
         old, new = {"m.py": old.format("2")}, {"m.py": old.format("3")}
         yield "last line of a long finding edited", old, new, ["m.py:1 B006"]
+        rules = RUFF.replace('"B006"', '"C901", "D417"')
+        rules += (
+            'lint.mccabe.max-complexity = 1\nlint.pydocstyle.convention = "google"\n'
+        )
+        text = 'def f(a1, a2):\n    """Add.\n\n    Args:\n        a1: one\n    """\n'
+        text += "    if a1:\n        return a2\n"
+        old = {"m.py": text, t["config"]: rules}
+        new = {**old, "m.py": text.replace("a1: one", "a2: two")}
+        yield "one line, another message", old, new, ["m.py:1 D417"]
+        new = {**old, "m.py": text + "    if a2:\n        return a1\n"}
+        yield "one line, another number in the message", old, new, []
+        old, new = "def f():\n    ", "pass\n\n\ndef g():\n    "
+        old, new = {"m.py": old + "import os\n"}, {"m.py": old + new + "import os\n"}
+        yield "header of a function added above, by definition old", old, new, []
     if tool == "yamllint":
         old = {"m.yaml": "a: 012\n", **config}
         yield (
@@ -195,20 +210,35 @@ def special_cases(tool):
             {**old, ".x/n.yaml": "a: 012\n"},
             [".x/n.yaml:1 octal"],
         )
+        text = "x: {}1\ny: {}2\nz: [*x, *y]\n"
+        old = {"m.yaml": text.format("&x ", ""), **config}
+        new = {"m.yaml": text.format("", "&y "), **config}
+        yield "one line, another column", old, new, ["m.yaml:3 anchors"]
         name, text = "é m.yaml", "a: 012\n"
         new = {name: "# t\n" + text, **config}
         yield "name with a space and an accent", {name: text, **config}, new, []
         old = {"m.yaml": "text\n---\na: 1\nb: 012\n", **config}
         new = {"m.yaml": "++ x\ntext\n---\na: 1\nc: 1\nb: 012\n", **config}
         yield "added line looks like a diff header", old, new, []
-        text = 'a: "x\u2028y"\nb: {}\nc: 1\n'
-        old = {"m.yaml": text.format("012"), **config}
-        new = {"m.yaml": text.format("013"), **config}
-        yield "line end that git does not count", old, new, ("m.yaml", "line end")
-        old, new = (
-            {"m.yaml": f"a: {n}\n".encode("utf-16"), **config} for n in ("012", "013")
-        )
-        yield "UTF-16 file, bad line edited", old, new, ["m.yaml:1 octal-values"]
+        want = ("m.yaml", "count the lines")
+        for title, character, code in (
+            ("line end U+2028", "\u2028", "utf-8"),
+            ("line end U+2029", "\u2029", "utf-8"),
+            ("line end U+0085", "\x85", "utf-8"),
+            # Git counts one more line, because a byte of this letter is a line end.
+            ("UTF-16", "\u010a", "utf-16"),
+        ):
+            text = f'a: "x{character}y"\nb: 012\nc: 1\n'
+            old = {"m.yaml": text.encode(code), **config}
+            new = {"m.yaml": text.replace("012", "013").encode(code), **config}
+            yield f"{title} in the file, bad line edited", old, new, want
+        warn = {t["config"]: YAMLLINT + "  trailing-spaces: {level: warning}\n"}
+        old, new = {"m.yaml": "a: 1\n", **warn}, {"m.yaml": "a: 1 \n", **warn}
+        yield "warning added, yamllint exits with 0", old, new, []
+        old = {"README.md": "x\n", **config}
+        new = {**old, f"x/{t['config']}": "a: 012\n"}
+        want = [f"x/{t['config']}:1 octal"]
+        yield "file with the name of the configuration", old, new, want
     if tool == "zizmor":
         name, tail = t["file"], "permissions: {}\njobs:\n" + t["good"].format(n="a")
         old = {name: "on:\n  pull_request_target:\n" + tail, **config}
@@ -237,6 +267,10 @@ def special_cases(tool):
             new,
             [f"{name}:10 template"],
         )
+        name = name.replace("m.yml", "no inputs collected.yml")
+        text = t["head"] + t["bad"].format(n="a")
+        new = {name: "# title\n" + text, **config}
+        yield "file with the name of a message", {name: text, **config}, new, []
     if tool == "tflint":
         text = 'resource "aws_s3_bucket" "a" {}\n'
         old = {"m.tf": text, **config}
@@ -337,11 +371,13 @@ def challenge_cases(tool):
     if tool == "zizmor":
         tail = "permissions: {}\njobs:\n" + t["good"].format(n="a")
         old = "on:\n  pull_request_target:\n    branches: [main]\n    types: [opened]\n"
+        old += "  push: {branches: [a]}\n"
         old = {name: old + tail, **config}
         trigger = [f"{name}:1 dangerous-triggers"]
         for title, edit in (
             ("trigger type added", ("[opened]", "[opened, synchronize]")),
             ("trigger filter removed", ("    branches: [main]\n", "")),
+            ("another trigger edited, known limit", ("[a]", "[b]")),
         ):
             yield title, old, {**old, name: old[name].replace(*edit)}, trigger
         new = {**old, name: "# title\n" + old[name] + "      - run: echo\n"}
@@ -354,6 +390,12 @@ def challenge_cases(tool):
         old = {"README.md": "x\n", **config}
         new = {**old, ".x.tf": "broken {\n"}
         yield "only a file that tflint ignores", old, new, ("tflint read no file",)
+        new = {**old, "m.tf.json": '{"output": {"a": {"value": 1}}}\n'}
+        want = ["m.tf.json:1 terraform_documented_outputs"]
+        want.append(".:0 terraform_required_version")
+        yield "file .tf.json", old, new, want
+        new = {**old, "x.tf/README.md": "x\n"}
+        yield "only a folder named x.tf", old, new, ("tflint read no file",)
 
 
 HOSTILE = [
@@ -449,11 +491,15 @@ def result(tool, base, new, before=(), after=()):
         return compare(folder, "BASE", "--tool", tool, *config)
 
 
-# The lines for CI. They are the same as in the description of the script.
-PULL_REQUEST = """[ "$(git rev-parse HEAD^2)" = "$PR_HEAD" ] || { echo "wrong merge" >&2; exit 2; }
-exec "$@" . HEAD^1 HEAD"""
-PUSH = """git fetch --quiet --depth=1 origin "$BEFORE" || exit 2
-exec "$@" . "$BEFORE" HEAD"""
+# The lines for CI, from the description of the script.
+PULL_REQUEST, MERGE_GROUP, PUSH, LOCAL = (
+    lines.replace("python3 compare_findings.py", '"$@"')
+    .replace("--tool TOOL", "--tool ruff")
+    .replace("--config FILE", "--config ruff.toml")
+    for lines in re.findall(
+        r"(?:^    .+\n)+", SCRIPT.read_text().split('"""')[1], re.MULTILINE
+    )
+)
 
 
 def commit_results():
@@ -482,6 +528,7 @@ def commit_results():
             git(folder, "checkout", "-q", "FETCH_HEAD")
             return folder
 
+        write(repo, {"ruff.toml": 'lint.select = ["F401"]\n'})
         fork = commit(m=text)
         git(repo, "checkout", "-qb", "change")
         head = commit(m=text.replace(use.format("a"), ""))
@@ -506,13 +553,18 @@ def commit_results():
         yield "empty base", compare(repo, "", merge), lost
         yield "empty head", compare(repo, base, ""), lost
 
-        def ci(lines, at, depth, **env):
+        def shell(folder, lines, **env):
             command = ("sh", "-c", lines, "sh", sys.executable, SCRIPT)
-            return compare(clone(at, depth), command=command, env=env)
+            return compare(folder, command=command, env=env)
+
+        def ci(lines, at, depth, **env):
+            return shell(clone(at, depth), lines, **env)
 
         merged = clone(merge, 2)
         write(merged, {"m.py": "import os\nimport re\n"})
         yield "files on disk not used", compare(merged, "HEAD^1", "HEAD"), new
+        git(merged, "update-ref", "refs/remotes/origin/main", base)
+        yield "local", shell(merged, LOCAL), [*new, "m.py:2 F401"]
         yield "CI, pull request", ci(PULL_REQUEST, merge, 2, PR_HEAD=head), new
         for title, at, depth, sha in (
             ("another head", merge, 2, base),
@@ -522,10 +574,34 @@ def commit_results():
         ):
             done = ci(PULL_REQUEST, at, depth, PR_HEAD=sha)
             yield f"CI, pull request, {title}", done, ()
+        for title, group, sha, want in (
+            ("", base, merge, new),
+            (", another head", base, head, ()),
+            (", no event", "", "", ()),
+        ):
+            done = ci(MERGE_GROUP, merge, 1, BASE_SHA=group, HEAD_SHA=sha)
+            yield f"CI, merge group{title}", done, want
         yield "CI, push of several commits", ci(PUSH, merge, 1, BEFORE=fork), both
         yield "CI, force push", ci(PUSH, forced, 1, BEFORE=before), []
         for title, sha in (("new branch", "0" * 40), ("no event", "")):
             yield f"CI, push, {title}", ci(PUSH, merge, 1, BEFORE=sha), ()
+
+
+def same_second_result():
+    """Change a file without a change of its size, in the second of the last commit."""
+    with tempfile.TemporaryDirectory() as name:
+        folder = pathlib.Path(name)
+        git(folder, "init", "-q")
+        git(folder, "config", "core.trustctime", "false")
+        file, index = folder / "m.py", folder / ".git" / "index"
+        write(folder, {"m.py": "import os\nprint(os)\n"})
+        os.utime(file, (10**9, 10**9))
+        git(folder, "add", "-A")
+        git(folder, "commit", "-qm", "c")
+        write(folder, {"m.py": "import os\nprint(12)\n"})
+        for path in (file, index):
+            os.utime(path, (10**9, 10**9))
+        return compare(folder, "HEAD")
 
 
 def broken_tool_results(tool):
@@ -582,6 +658,8 @@ def results(tools):
     if "ruff" in tools:
         for title, done, want in commit_results():
             yield f"two commits: {title}", done, want
+        title = "ruff: same size, in the second of the last commit"
+        yield title, same_second_result(), ["m.py:1 F401"]
 
 
 def main():

@@ -65,7 +65,7 @@ Container.
 | --- | --- | --- | --- | --- | --- |
 | G1 | 43 | Start from a real recurring task and rebuild the last case from request, code, evidence, and review | missing | `internal-skill-creator`, step 1 | no |
 | G2 | 45 | Find the first obstacle: what exists, which evidence proves it, what is missing | partial | `internal-skill-creator`, step 1 | no |
-| G3 | 47 | A request for analysis does not authorize a change to the code | other | `AGENTS.md` in general: a request authorizes only the action that it names. It does not name analysis. One eval case passed on two models, one run each, with and without the removed gateway. In that case the user had already said "analysis only". A request without those words is not tested | no |
+| G3 | 47 | A request for analysis does not authorize a change to the code | other | `AGENTS.md` in general: a request authorizes only the action that it names. It does not name analysis. One eval case passed on two models, one run each, with and without the removed gateway. In that case the user had already said "analysis only". Requests without those words, tested on 2026-12-31: 19 of 20 runs changed no file. The failure was on the economy model, with "How would you handle that?" | no |
 | G4 | 47 | Stop on a missing prerequisite, used attempts, or contradictory evidence, and say what is needed to resume | partial | Gateways, one shared stop list | no |
 | G5 | 49 | Explain the result to the person who decides: what happened before, who suffered from it, what changed | partial | `internal-to-spec-html` today. Extend to `internal-github-pr` and the final reports | no |
 | G6 | 49 | Separate observed benefits from expected benefits | partial | `internal-github-pr`, `internal-skill-tester` | no |

@@ -786,7 +786,7 @@ The first one is corrected in this repository, and the December CSV in a separat
 | `finops`, `detect_cost_anomalies.yml` | A leftover copy. The job really runs in `eng-finops`. Removal in `pagopa/cloud-strategy-finops#12`, together with `README copy.md` | All 91 daily runs failed. `.python-version` and the folder `azure/anomaly_detection` are not on `main`. In `eng-finops` the last 100 runs passed |
 | `finops`, `aws-cost-report.yml` | It uses files that are not on `main`, such as `aws/requirements.txt` | Read. It has no runs |
 | `finops`, `package.json` | `test:ui` and `test:a11y` point to a missing `e2e` folder | "No tests found" |
-| 7 public repositories, `pr-title` workflow, this one included | The title check no longer starts. Since 2026-12-02 GitHub blocks `pull_request_target` by default in affected public repositories | The latest runs end with `startup_failure` in the 4 repositories with runs after that date. The cause is inferred from the date and the GitHub announcement |
+| 7 public repositories, `pr-title` workflow, this one included | The title check no longer starts. Since 2026-12-02 GitHub blocks `pull_request_target` by default in affected public repositories | The latest runs end with `startup_failure` in the 4 repositories with runs after that date. The run page names the cause. Corrected in `_pr-title.yml` of this repository with the `pull_request` trigger, without a commit |
 | `eng-gcp-authorization`, `eng-github-authorization`, `eng-github-authorization-v2` | Workflow inputs run as shell code | 12 zizmor `template-injection` findings with high confidence |
 | `finops`, `io_costs.py:42` and `:79`; `eng-aws`, `publish_message.py:245` and `github_api.py:343` | `urlopen` has no time limit: the program can wait forever | ast-grep, and read |
 | `dx`, `verifier-Dockerfile:16` and `environment.Dockerfile.tmpl:30` in `harbor-bench` | A download goes directly to a shell. If it fails, the build continues | hadolint `DL4006` |
@@ -797,7 +797,7 @@ The first one is corrected in this repository, and the December CSV in a separat
 ### Corrections In The anti-slop-fixes Worktrees
 
 Accepted by the user, without a commit. Each correction was red before and green after. The
-coordinator repeated the main checks.
+coordinator repeated the main checks. Two judges reviewed each repository.
 
 | Repository | Correction | Result |
 | --- | --- | --- |
@@ -807,29 +807,30 @@ coordinator repeated the main checks.
 | `finops` | Quotes around the 13 account IDs | yamllint: from 13 to 0. PyYAML gives the same values, and Terraform keeps the zeros |
 | `eng-aws` | The Python code shared by the actions is now in four packages: `ci_validation`, `terraform_scope`, `cross_vertical`, and `pr_checks`. Each action sets `PYTHONPATH`. No script changes `sys.path` | 1,300 tests pass, 1,284 before. import-linter can read the packages |
 | `eng-aws` | Quotes around the 13 account IDs, and in the generator `tools/meta_platforms_creator` | yamllint: from 13 to 0. PyYAML gives the same document |
+| `finops` | 28 Oxlint findings, from `any` maps to tests without a message | Oxlint: from 28 to 0, with two written exceptions. `tsc` now sees wrong data |
+| `finops` | `gh` and npm stop after 120 seconds. A forced stop also ends the child processes, and a late result is a failure | A fake command that ignores the first signal is now refused. 120 seconds is a proposal for the owner |
+| `finops` | `months.test.ts` reads the CSV list from `exports.json`, an unknown `perimeterColor` key fails in `tsc`, and the reload test fails without the watcher | 104 of 104 tests pass |
+| `eng-aws` | The generator writes the same structure and values as `platforms.yaml` | 36 generator tests pass. With 124 declared accounts, the text is identical |
+| `eng-aws` | Two accounts keep their platform by a written rule, because their tag is missing or `unknown` | The first version moved one account to `unknown`. A judge found it |
 
 - **The next regeneration removes the quotes in finops,** until the correction of the generator in
   `eng-aws` is merged.
-- **The generator does not match the file on `main`.** The file uses
-  display names as keys and has a `folder` field; the generator does neither. Correct it before the
-  next real run. This is older than the correction.
-- **A first version of the `eng-aws` correction broke 4 `run.sh` scripts** when a person started
-  them directly. The tests hid it, because they set `PYTHONPATH` for all. The review found it. Both
-  are corrected, and the tests now fail without the path.
+- **Before the merge, run the generator once with `--stdout` and a read-only profile.** No run on
+  the real AWS accounts was made.
+- **Move the declaration of the account in the `unknown` folder to its platform.** Terraform writes the tag `unknown` today,
+  and it overwrites a tag added by hand.
 - **16 Python files of the `eng-aws` actions need `PYTHONPATH` when started directly.** All known
   callers set it.
-- **Not proven for `eng-aws`:** a run on GitHub, and a real run of the generator. Seven tests need
-  Bash 4 or later, also before the correction.
-- **The Oxlint hook still fails** on 28 old findings, 39 before.
+- **Seven `eng-aws` tests need PyYAML and Pytest in the first `python3` on `PATH`.** They pass with
+  Bash 3.2. The earlier note that they need Bash 4 was wrong.
+- **A slow check in `finops` can now fail after the snapshot is published.** The operator keeps the
+  snapshot, runs `npm run check` alone, and does not sync that date again. Ctrl-C does not stop the
+  check, which ends alone.
+- **Older defects, not corrected.** In `finops`, the dark mode has text that is almost unreadable,
+  and one test in `aggregate.test.ts` takes up to 4.6 seconds of its 5.
 - **`eng-aws-governance` and `eng-finops` have the same 13 IDs without quotes.** They are not in
   the accepted corrections.
-- **Two weak points, not corrected.** `months.test.ts` has its own copy of the CSV list, so each
-  month needs two edits. The tests in `check.test.ts` can exceed their 5-second limit on a busy
-  computer.
-- **Two limits found by the challenge.** `perimeterColor` in `theme.ts` now accepts an unknown
-  key, because its type was in the mock. The reload test passes also when Vite does not watch the
-  external folder; that defect is older than the correction.
-- **Not proven:** the pre-commit hooks on the worktree, the page in a browser, and CI.
+- **Not proven:** CI in both repositories, the live AWS tags, and the other pages of the dashboard.
 
 ## Trial Results
 
@@ -888,6 +889,31 @@ What the trial showed:
 - **Too many alarms.** `TID251` on `os.environ` gave most of its 210 results in `eng-aws`
   on GitHub Action inputs. `T201` gave 169 on command-line files. Both need the layers or
   the file list of each project, so they are not in the first set.
+
+## Rules Ready To Leave The Skills
+
+None on 2027-01-01. D16 asks for three things, and the third is false for every language: the
+control does not run yet in each repository that uses it. The tables above have 122 rules in
+7 languages:
+
+| Language | Rules | Candidates, marked Tool | Why they stay today |
+| --- | --- | --- | --- |
+| Python | 31 | 7 | The rules are chosen, but are not installed in the repositories |
+| Bash | 23 | 10 | The same. The POSIX rule also needs the declared dialect: today the runner forces Bash |
+| Node.js and TypeScript | 20 | 9 | They run only in the finops and `eng-aws` branches, not merged |
+| Bun | 7 | 2 | Used only in finops. First merge the branch |
+| Terraform | 18 | 8 | Three of them are off by default. The blocking list waits for the setup skill |
+| Java | 16 | 7 | Our checks are not installed in any repository |
+| Go | 7 | 2 | The same |
+
+The other 77 rules stay also after the installation:
+
+- **Partial** and **Custom**: only the part that a control proves can leave. The judgment stays.
+- **CI**: the proof needs the installed project, so the agent still needs the instruction.
+- **Skill**: it is judgment.
+
+A candidate leaves after the merge in each repository of its language, one language at a
+time. Keep it if the message of the tool does not say how to correct the code.
 
 ## What Does Not Move
 

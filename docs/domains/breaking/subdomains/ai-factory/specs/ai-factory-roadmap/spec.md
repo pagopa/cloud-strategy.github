@@ -9,6 +9,12 @@ into work on this repository. The [section map](section-map.md) lists the
 proposed change for each source section. Nothing here is approved until its
 row in [Decisions](#decisions) says `accepted`.
 
+## Creator plan
+
+The [confirmed Creator plan](creator-plan.md) records Q1–Q22, the final names, the local command,
+the independent workflow and the remaining acceptance checks. It supersedes
+earlier setup and CI proposals for this work. D4 remains open.
+
 ## Current Stage
 
 The work is in analysis. The user confirmed this on 2026-12-31.
@@ -147,6 +153,36 @@ P3 and P4 overlap. With the current recommendation for D16, a rule leaves a skil
 after its control runs in each repository that uses the language. So P3 can classify
 early, but it can remove prose for a language only after P4 covers that language.
 
+### P0 Baseline And Overlapping Skills
+
+Three skill corrections of 22 and 23 December 2026 are the baseline. They had the same
+user, model, and starting commit (`b6e4ab8`).
+
+| Task | Messages from the user | Decisions of the user | First request to last delivery | First request to acceptance | Tokens in / out | AI credits |
+| --- | --- | --- | --- | --- | --- | --- |
+| Bash skills | 7 | 8 | 14h20m | 15h44m | 38.9M / 0.73M | 2,788.5 |
+| Gateways | 5 | 7 | 37m | 15h43m | 30.7M / 0.73M | 1,449.2 |
+| Terraform skills | 7 | 12 | 5h51m | 15h42m | 50.9M / 0.70M | 4,012.0 |
+
+- **Compare interventions, last delivery, and credits.** One message accepted all three tasks
+  after the night, so the time to acceptance does not separate them.
+- **Limits:** the three tasks are of one type and from one day. Some tests used an external
+  account, whose cost is missing. The baseline says nothing about application code.
+
+For D8, 71 imported skills were compared with the repository-owned skills. Of 33 overlapping
+pairs, 20 have a clear division and 13 need a comparison. No case shows a worse result, so the
+list retires nothing. Compare these first:
+
+1. `superpowers-systematic-debugging` with `internal-debugging`. The steps are the same and the
+   rule about hypotheses is the opposite. In 18 neutral runs that loaded a debugging skill, 7
+   chose the internal one.
+2. `mattpocock-code-review` with `internal-review-code`. One real session loaded both.
+3. `superpowers-using-superpowers` with `AGENTS.md`.
+4. `awesome-copilot-agentic-eval` with `internal-skill-tester`.
+5. `anthropic-frontend-design` and `vercel-web-design-guidelines` with `pbakaus-impeccable`.
+
+`mattpocock-resolving-merge-conflicts` has a folder but is missing from `managed-resources.yaml`.
+
 ## Decisions
 
 `open` waits for an answer. `reopened` was accepted, and the user wants to discuss
@@ -157,7 +193,7 @@ matter only when work starts.
 On 2026-12-31 the user answered the first round with D18: the stack that verifies comes
 first, and the text of the skills comes later. The user then accepted D19 and chose the
 repositories for the trials. D7 and D20 to D23 are accepted too. D4 comes with CI.
-D13 has no answer yet. D15 and D16 wait until the checks exist.
+Later the same day the user accepted D11 to D17.
 
 | ID | Decision | Recommendation | Status |
 | --- | --- | --- | --- |
@@ -168,16 +204,16 @@ D13 has no answer yet. D15 and D16 wait until the checks exist.
 | D5 | Is the setup skill new, or part of `local-sync-repos`? | New and generic. `local-sync-repos` keeps the shared files | deferred |
 | D6 | Which real repositories come first? | This repository, one Terraform repository with Bash and Python, one Java, one Node.js, then one that mixes all of them | deferred by the user |
 | D7 | How are existing violations handled? | Compare each occurrence with the base branch, not the total: if A and B become B and C, C fails. Keep no list of old errors. See the [analysis](rules-to-config.md#existing-violations) | accepted on 2026-12-31 |
-| D8 | May overlapping imported skills be retired? | Yes, after one approval of an exact list with evidence | deferred |
+| D8 | May overlapping imported skills be retired? | Yes, after one approval of an exact list with evidence. The [first list](#p0-baseline-and-overlapping-skills) proposes no retirement | deferred |
 | D9 | Does this subdomain own the roadmap? | Yes. Widen its scope text, which now covers only incompatible changes | deferred |
 | D10 | May the source document be public? | Yes, in the current form without third-party files | deferred |
-| D11 | What is the verify command in every repository? | `./verify.sh`, with `--fast` for the inner loop. It needs only Bash, and it calls native tools | deferred |
-| D12 | What happens when a repository already has a tool for a layer? | Keep it. Use the recipe default only for a missing layer | deferred |
-| D13 | What does "the whole stack" mean for one repository? | Assess all seven families. Install a piece, or record why it does not apply. Use formal methods only for concurrent or complex states | open |
-| D14 | What does the setup skill do for each family? | It installs static analysis, the test runner, and the feedback loop. It only reports on codebase shape, runtime, and formal methods | open |
-| D15 | What may a skill say about verification, if it must not know the controls? | It says which proof the work needs. It names no tool, hook, or CI job. It may name a tool that is the subject of the work, such as the Terraform CLI. No new line in `AGENTS.md`: it already asks for the closest check | deferred by the user, after D18 |
-| D16 | When may a rule leave a skill? | When its control passes on one bad and one valid case, and runs in each repository that uses that language. Work on one language at a time. Split a mixed rule: the measurable part goes to the tool | deferred, after D18 |
-| D17 | What does the global part of the setup do? | It only installs tools on the computer. Rules, versions, and hooks stay in each repository, and CI repeats them | open |
+| D11 | What is the verify command in every repository? | `./verify-ai-factory.sh` delegates to Python. It defaults to `--complete` and supports `--fast`, `--only` and `--list`. See the [updated command](creator-plan.md#local-verification) | accepted on 2026-12-31, updated on 2027-01-02 |
+| D12 | What happens when a repository already has a tool for a layer? | Keep it. Use the recipe default only for a missing layer | accepted on 2026-12-31 |
+| D13 | What does "the whole stack" mean for one repository? | Assess all seven families. Install a piece, or record why it does not apply. Use formal methods only for concurrent or complex states | accepted on 2026-12-31. Bash tests are written in Python, without Bats |
+| D14 | What does the setup skill do for each family? | It installs static analysis, the test runner, and the feedback loop. It only reports on codebase shape, runtime, and formal methods | accepted on 2026-12-31 |
+| D15 | What may a skill say about verification, if it must not know the controls? | It says which proof the work needs. It names no tool, hook, or CI job. It may name a tool that is the subject of the work, such as the Terraform CLI. No new line in `AGENTS.md`: it already asks for the closest check | accepted on 2026-12-31 |
+| D16 | When may a rule leave a skill? | When its control passes on one bad and one valid case, and runs in each repository that uses that language. Work on one language at a time. Split a mixed rule: the measurable part goes to the tool | accepted on 2026-12-31 |
+| D17 | What does the global part of the setup do? | It only installs tools on the computer. Rules, versions, and hooks stay in each repository, and CI repeats them | accepted on 2026-12-31 |
 | D18 | What do we build first? | The user's decision: configure the static analysis checks first (pre-commit, tool rules, policies), then CI for verification (test tools with the expected rules). No skill about verification | accepted |
 | D19 | Where do the rules live: in the setup skill, or also in pre-commit? | Both, with separate roles. The rules live in the native configuration of each repository. Pre-commit and CI run them. The setup skill installs and proves them. See the [rules to move](rules-to-config.md) | accepted |
 | D20 | Do limits on size and complexity block a change? | No. The tool reports them and does not block | accepted on 2026-12-31 |
@@ -196,7 +232,7 @@ D13 has no answer yet. D15 and D16 wait until the checks exist.
 | D33 | How does this repository get the strict check at commit? | Add one hook to the shared pre-commit file. It runs the static checks of `validate-code.sh` only where that script exists, so the other repositories do not change. First verify that no other repository has a script with that name | accepted on 2026-12-31, after D40. The hook `static-checks` is in commit `6b98ad6`. CI skips it, because its image does not have the tools: the user accepted this on 2026-12-31. The change to `_pre-commit.yml` is in commit `4052d8d`. Both are on the remote branch. CI has not tested them: it starts only with a pull request |
 | D34 | What does `apply` do with files that already exist? | It adds only what is missing. For existing rules it stops, shows the differences, and does not overwrite. The first version does not change the pre-commit file: it reports the missing hooks. The owner of that file is decided with D33 | accepted on 2026-12-31 |
 | D35 | How does the skill choose the controls? | It [analyzes the code](setup-skill.md#how-the-skill-chooses-the-controls) and separates what is always installed from what is specific to one repository. The first version covers the other languages too, not only Python, Bash, and Node.js | accepted on 2026-12-31 |
-| D36 | What are the name and the place of the product and of the skill? | `ai-factory-gatekeeper`. The product goes in `tools/ai_factory_gatekeeper/`, and the skill is `internal-ai-factory-gatekeeper`. This replaces the working name in D31 | accepted on 2026-12-31 |
+| D36 | What are the name and the place of the product and of the skill? | The [Creator plan](creator-plan.md#architecture) updates the names to `verify-ai-factory` and `internal-ai-factory-creator`. Each repository owns its Python package `verify_ai_factory` | accepted on 2026-12-31, updated on 2027-01-02 |
 | D37 | What does the skill do, and what do the tools do? | The skill does only the setup: the controls, the configuration files, CI, and the pre-commit triggers. The tools, pre-commit, and CI do the checks. CI runs in parallel, to be as fast as possible. Pre-commit has triggers only for the technologies that the repository uses. Controls that are always installed, or that depend on the language, need no approval. Controls specific to one repository are proposed with evidence and wait for a yes. The first version waits for GitHub Actions, Terraform, Dockerfile, Java, and Go, in this order, but not for Bun | accepted on 2026-12-31 |
 | D38 | Which GitHub Actions rules block? | The [selection](rules-to-config.md#github-actions-rules-proposed): actionlint, zizmor from medium confidence, and a time limit for each job | accepted on 2026-12-31 |
 | D39 | Which Terraform rules block? | The [selection](rules-to-config.md#terraform-rules-proposed): format, `validate`, TFLint with the plugins of the clouds in use, and 19 Checkov rules. The other Checkov rules only report | accepted on 2026-12-31 |

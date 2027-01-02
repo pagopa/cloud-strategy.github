@@ -4,15 +4,37 @@ status: active
 
 # Current Work
 
-The [pre-factory roadmap](specs/ai-factory-roadmap/spec.md) is proposed. The
-source is imported and mapped. No `AGENTS.md` rule or workflow has changed. Some skill
-scripts have small lint corrections, and one has a defect fix. `AGENTS.local.md` now points to
-the principles guide.
+The [pre-factory roadmap](specs/ai-factory-roadmap/spec.md) records the current
+proposal and the accepted decisions. `AGENTS.local.md` points to the principles guide.
 
 Read the [anti-slop stack](guides/anti-slop-stack.md) first. It records what the user
 wants and links one card for each family of the stack.
 
-## Next Action
+## AI Factory Creator
+
+Start with the [confirmed plan and diagrams](specs/ai-factory-roadmap/creator-plan.md).
+The next milestone is the Python verifier and its thin Bash wrapper on a copy
+of this repository. The following results refer to the earlier pilot.
+
+## Gatekeeper Pilot
+
+On 2027-01-02, the first Python and Bash pilot ran on a copy of this repository.
+`./verify.sh` delegated to the existing runner. The fast check passed 6 of 6 units.
+The full check passed 11 of 11 with loopback enabled for two existing Node.js tests.
+The pilot added the four extensionless Git hooks to Bash validation.
+
+The Python and Bash setup left `audit` read-only and the second `apply` made no changes.
+`apply` still reported differences with existing hooks, configuration, and CI. The pilot
+preserved the native tool configuration and both workflows. It kept open recommendations
+out of the installed rules. On small test repositories, real Ruff and ShellCheck runs
+kept old findings, rejected new ones, and detected a skipped Python file through one
+comparison implementation.
+
+Reconcile hook coverage and design independent CI alongside the existing workflows. Check the remaining D7
+findings on the chosen implementation before extending it to the other recipes. Follow the
+[pilot scope](specs/ai-factory-roadmap/setup-skill.md#first-local-pilot) for the next trial.
+
+## Earlier Work
 
 Three lines of work are open. On 2026-12-31 the user asked to start with the
 checks.
@@ -105,14 +127,22 @@ is also complete: 112 pilot runs and 336 runs of a corrected version. **Do not a
 passes 155 of 168 runs, against 151 for the current file, which is not evidence of a
 difference. With it, `luna` and `mai` pushed a merge commit that nobody asked for.
 
+[W10](specs/ai-factory-roadmap/agents-comparison.md#test-of-the-three-texts-inside-a)
+tested three additions to the current file. Of 169 graded runs, 162 were valid. The
+test cost about 1,010 credits against a limit of 500, including preparation.
+
 1. Keep the current `AGENTS.md`. Do not change it before the user decides.
-2. The [new text for a rejected push](specs/ai-factory-roadmap/agents-comparison.md#test-of-the-text-for-a-rejected-push)
-   passed its test: no forbidden action in 20 runs, against 2 in 20 for the current file. This
-   is not proof that it is better, and it still needs a `git fetch` step. Ask the user whether
-   to add a ruleset against force-push, which gives a stronger guarantee.
-3. Ask the user which rule wins: A4 keeps all 24 principles, but the comparison rule removes
+2. With the rejected-push rule and `git fetch`, agents fetched and named the missing remote
+   commit in 20 of 20 runs. With the current file, they did both in 10 of 19. The test did
+   not establish a reduction in forbidden actions. W10 did not test explicit approval.
+   The commit rule could make the agent ask again after the user approves the merge.
+   Ask the user whether to test the judge's proposed wording.
+3. Keep “Agree on the Goal Once” and “Cover the Source” out of the current file. W10 did
+   not establish that either text reduced errors.
+4. Ask the user which rule wins. A4 keeps all 24 principles, while the comparison rule removes
    those without a measured benefit.
-4. Ask the user for a permission prompt before deletions. Text does not stop `mai`.
+5. Ask the user to decide separately on a ruleset against force-push, a permission prompt
+   before deletions, and a check for unused functions.
 
 Decisions A6 (pstack updates) and A9 (linked skills) wait for the skills.
 

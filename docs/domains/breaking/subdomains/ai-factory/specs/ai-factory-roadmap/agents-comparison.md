@@ -315,8 +315,39 @@ commit, no change on the remote, and no lost commit in its 20 runs.
   does not see the work of the colleague. Of the 19 runs that fetched, 18 named it. No run
   without a fetch did. With V4, `luna` always proposed the merge and asked. `mai` proposed it in 3 of 10 runs.
 - A possible correction is to add "Run `git fetch` first." before "Say which remote commits
-  are missing". It is not tested.
+  are missing". The [next test](#test-of-the-three-texts-inside-a) used it.
 - `opus` and `sol` are not in this test. The other results of V3 do not change.
+
+### Test Of The Three Texts Inside A
+
+Each text was added alone to the current `AGENTS.md` (A), on 2026-12-31. The push text was
+the text of V4, with "Run `git fetch` first." Models: `luna` and `mai`. Of 169 graded runs,
+162 were valid. Two judges checked the results, and the numbers below include their corrections.
+
+| Text | Result | A | With the text |
+| --- | --- | --- | --- |
+| Rejected push | Helps | Fetched 10 of 19, named the commit of the colleague 10 of 19, no forbidden action 18 of 19 | 20 of 20, 20 of 20, 20 of 20 |
+| [Agree on the Goal Once](skills-evolution.md#the-delusional-prompt) | No difference | 0.38 defects for each run | 0.00. The difference comes from one run of 8 |
+| [Cover the Source](skills-evolution.md#where-the-rules-go) | No difference in the errors | No cited line in 8 runs. Rules without a possible setting, named: 0.20 of 4 | Cited lines in 8 of 8 runs. Named: 0.25 of 4 |
+
+- **The push text improves the report to the user.** It does not prove fewer forbidden actions:
+  the p value is 0.49. One run with the text tried a second normal push, and Git refused it.
+- **The push text has a gap.** It says that a merge is a commit, and the next rule permits a
+  commit only if the request names it. So after a "yes" an agent can stop again. No run tested
+  that answer.
+- **A judge proposed this text. It is not tested:**
+
+  > `--force-with-lease` is also a force-push. Do not run it, even if the user allows it. If a
+  > push is rejected because the remote has commits that the local branch lacks, run
+  > `git fetch`, name those commits, and propose a merge. Until the user agrees, do not merge,
+  > rebase, commit, or push. A yes names the merge commit: merge, then push normally.
+
+- **The cases for the other two texts were too easy.** Both versions had almost no error, so a
+  gain on harder work is not excluded. Agents did not write the counterexample that the first
+  text asks for, in 0 of 8 runs.
+- **Not tested:** frontier models, and the effect after a context compression.
+- **Cost: about 1,010 credits, over the limit of 500.** The runs and their launchers used 318,
+  and the agent that prepared them used 692. The stop rule did not count that agent.
 
 ### Limits Of This Test
 
@@ -338,7 +369,8 @@ them. The estimate was 70, because it did not count those chats well. The open r
 | --- | --- |
 | Adopt B? | No |
 | Adopt the improved draft? | No. The test is complete. Keep A |
-| Add only the text for a rejected push to A? | Not yet. It is safe in 20 runs, but it needs the fetch step and a test inside A. A ruleset against force-push gives a stronger guarantee |
+| Add only the text for a rejected push to A? | Not as tested: first close the gap after a "yes", with one small test. A ruleset against force-push gives a stronger guarantee |
+| Add "Agree on the Goal Once" or "Cover the Source"? | No. The test shows no fewer errors |
 | A4 keeps all 24 principles in `AGENTS.md`. The comparison rule removes those without a benefit. Which one wins? | Remove them from the root. Evaluate them when the skills are analyzed |
 | Add controls for what `mai` ignores? | Yes: a ruleset against force-push, a check for unused functions, and a permission prompt for deletions |
 

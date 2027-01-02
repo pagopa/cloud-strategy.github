@@ -9,6 +9,11 @@ pull_request, on the default checkout with fetch-depth 2. PR_HEAD is
 github.event.pull_request.head.sha. Do not use base.sha, it can be older than HEAD^1:
     [ "$(git rev-parse HEAD^2)" = "$PR_HEAD" ] || { echo "wrong merge" >&2; exit 2; }
     python3 compare_findings.py . HEAD^1 HEAD --tool TOOL --config FILE
+merge_group, on the default checkout. BASE_SHA and HEAD_SHA are the values base_sha and
+head_sha of github.event.merge_group:
+    [ "$(git rev-parse HEAD)" = "$HEAD_SHA" ] || { echo "wrong merge" >&2; exit 2; }
+    git fetch --quiet --depth=1 origin "$BASE_SHA" || exit 2
+    python3 compare_findings.py . "$BASE_SHA" HEAD --tool TOOL --config FILE
 push. BEFORE is github.event.before. The first push of a branch has none, and fails:
     git fetch --quiet --depth=1 origin "$BEFORE" || exit 2
     python3 compare_findings.py . "$BEFORE" HEAD --tool TOOL --config FILE
@@ -32,8 +37,9 @@ RUFF_RULES = "F401,E722,B006"
 # that can change when another file is added.
 TFLINT_FOLDER_RULES = {"terraform_required_version", "terraform_required_providers"}
 WHOLE = (0, 0)  # The position of a finding on a whole file or folder.
-# YAML and Python tools count these as line ends, but Git does not.
-OTHER_LINE_END = re.compile(rb"\r(?!\n)|\xc2\x85|\xe2\x80[\xa8\xa9]")
+# YAML and Python tools count these as line ends, but Git does not. A NUL byte is in
+# each UTF-16 file with an ASCII character. There Git counts other bytes as line ends.
+OTHER_LINES = re.compile(rb"\0|\r(?!\n)|\xc2\x85|\xe2\x80[\xa8\xa9]")
 
 
 def run(*args, cwd, ok=(0,), env=None):
@@ -47,11 +53,12 @@ def run(*args, cwd, ok=(0,), env=None):
         raise RuntimeError(
             f"{command}: exit {done.returncode}\n{out[-1500:]}{err[-1500:]}"
         )
-    return out, err
+    return out, err, done.returncode
 
 
 # Each adapter returns the findings as (rule, path, start, end) and the number of files
 # that the tool read. Start and end are (line, column), from 1. The end is exclusive.
+# It returns only what makes the tool fail. Rules that only report need their own run.
 
 
 def ruff(tree, config):
@@ -60,7 +67,7 @@ def ruff(tree, config):
     # The copy has no ignored file, but a folder above it can have a .gitignore.
     options = ["--no-cache", "--no-fix", "--no-respect-gitignore"]
     command = ["ruff", "check", *options, *rules]
-    out, err = run(*command, "--output-format", "json", ".", cwd=tree, ok=(0, 1))
+    out, err, _ = run(*command, "--output-format", "json", ".", cwd=tree, ok=(0, 1))
     items = json.loads(out)
     # Ruff exits with 0 when it cannot decode a file. Only a warning says it.
     if "Failed to" in err:
@@ -73,38 +80,42 @@ def ruff(tree, config):
         # Ruff gives the line in the cell, the diff gives the line in the JSON text.
         if item["filename"].endswith(".ipynb"):
             raise RuntimeError(f"finding in a notebook: {item['filename']}")
-    files, _ = run(*command, "--show-files", ".", cwd=tree)
+    files, *_ = run(*command, "--show-files", ".", cwd=tree)
     found = []
     for item in items:
         start, end = (
             (item[key]["row"], item[key]["column"])
             for key in ("location", "end_location")
         )
-        found.append((item["code"], item["filename"], start, end))
+        # One position can have different errors. A number can change without a new one.
+        message = re.sub(r"\b\d+\b", "...", item["message"])
+        found.append((f"{item['code']} {message}", item["filename"], start, end))
     # Ruff always reads this file. It must not count as a Python file.
     return found, sum(not f.endswith("/pyproject.toml") for f in files.splitlines())
 
 
 def yamllint(tree, config):
     command = ["yamllint", "-c", config]
-    out, err = run(*command, "-f", "parsable", ".", cwd=tree, ok=(0, 1))
+    out, err, _ = run(*command, "-f", "parsable", ".", cwd=tree, ok=(0, 1))
     # A Python traceback also exits with 1, after the findings of the other files.
     if err:
         raise RuntimeError(f"yamllint: {err[-1500:]}")
     found = []
     for line in out.splitlines():
-        match = re.fullmatch(r"(.+):(\d+):(\d+): \[\w+\] .* \(([\w-]+)\)", line)
-        if not match or match[4] == "syntax":
+        match = re.fullmatch(r"(.+):(\d+):(\d+): \[(\w+)\] .* \(([\w-]+)\)", line)
+        if not match or match[5] == "syntax":
             raise RuntimeError(f"yamllint cannot read a file: {line}")
         start = int(match[2]), int(match[3])
-        found.append((match[4], match[1], start, start))
-    files, _ = run(*command, "--list-files", ".", cwd=tree)
+        if match[4] == "error":  # With only warnings, yamllint exits with 0.
+            found.append((match[5], match[1], start, start))
+    files, *_ = run(*command, "--list-files", ".", cwd=tree)
     # The configuration is a YAML file too. It must not count as a file to check.
-    return found, sum(not f.endswith(f"/{config.name}") for f in files.splitlines())
+    own = pathlib.Path(*config.relative_to(tree.parent).parts[1:])
+    return found, sum(pathlib.Path(f) != own for f in files.splitlines())
 
 
 def zizmor(tree, config):
-    out, err = run(
+    out, err, code = run(
         "zizmor",
         "--offline",
         "--min-confidence=medium",
@@ -116,7 +127,7 @@ def zizmor(tree, config):
         cwd=tree,
         ok=(0, 3, 11, 12, 13, 14),
     )
-    if "no inputs collected" in err:
+    if code == 3:  # Zizmor found no file to read.
         return [], 0
     found = []
     for item in json.loads(out):
@@ -138,12 +149,13 @@ def zizmor(tree, config):
 
 def tflint(tree, config):
     # TFLint ignores the names that start with a dot.
-    files = [p for p in tree.rglob("[!.]*") if p.name.endswith((".tf", ".tf.json"))]
+    patterns = ("[!.]*.tf", "[!.]*.tf.json")
+    files = [p for x in patterns for p in tree.rglob(x) if p.is_file()]
     found = []
     # One run for each folder, because --recursive skips hidden folders.
     for folder in sorted({p.parent.relative_to(tree) for p in files}):
         command = ("tflint", f"--chdir={folder}", f"--config={config}", "--format=json")
-        out, _ = run(*command, cwd=tree, ok=(0, 2))
+        out, *_ = run(*command, cwd=tree, ok=(0, 2))
         for item in json.loads(out)["issues"]:
             name, path = item["rule"]["name"], item["range"]["filename"]
             start, end = (
@@ -165,7 +177,7 @@ TOOLS = {"ruff": ruff, "yamllint": yamllint, "zizmor": zizmor, "tflint": tflint}
 
 def commits(repo, base, head):
     if head is None:
-        out, _ = run("git", "merge-base", "--all", base, "HEAD", cwd=repo, ok=(0, 1))
+        out, *_ = run("git", "merge-base", "--all", base, "HEAD", cwd=repo, ok=(0, 1))
         if len(out.split()) != 1:
             count = len(out.split())
             raise RuntimeError(f"{count} common ancestors of {base} and HEAD, 1 needed")
@@ -179,7 +191,7 @@ def commits(repo, base, head):
 
 def export(repo, tmp, base, head):
     """Write the base and the new files to two folders, without changing REPO."""
-    objects, _ = run("git", "rev-parse", "--git-path", "objects", cwd=repo)
+    objects, *_ = run("git", "rev-parse", "--git-path", "objects", cwd=repo)
     (tmp / "objects").mkdir()
     env = os.environ | {
         "GIT_INDEX_FILE": str(tmp / "index"),
@@ -187,8 +199,9 @@ def export(repo, tmp, base, head):
         "GIT_ALTERNATE_OBJECT_DIRECTORIES": str(repo / objects.strip()),
     }
     if head is None:
-        index, _ = run("git", "rev-parse", "--git-path", "index", cwd=repo)
-        shutil.copy(repo / index.strip(), tmp / "index")
+        index, *_ = run("git", "rev-parse", "--git-path", "index", cwd=repo)
+        # Git needs the time of the index to see a change in the second of its last write.
+        shutil.copy2(repo / index.strip(), tmp / "index")
         run("git", "add", "-A", cwd=repo, env=env)
         head = run("git", "write-tree", cwd=repo, env=env)[0].strip()
     submodules = []
@@ -197,7 +210,7 @@ def export(repo, tmp, base, head):
         run("git", "read-tree", tree, cwd=repo, env=env)
         run("git", "checkout-index", "-a", f"--prefix={tmp / name}/", cwd=repo, env=env)
         copy_link_targets(tmp / name)
-        entries, _ = run("git", "ls-tree", "-r", tree, cwd=repo, env=env)
+        entries, *_ = run("git", "ls-tree", "-r", tree, cwd=repo, env=env)
         submodules.append([x for x in entries.splitlines() if x.startswith("160000")])
     if submodules[0] != submodules[1]:
         raise RuntimeError("a submodule changed, its files are not compared")
@@ -225,7 +238,7 @@ def line_map(tmp):
     }
     options = "--no-index --no-prefix --text -M -U0 --inter-hunk-context=0 base new"
     command = ("git", "-c", "core.quotepath=off", "diff", *options.split())
-    out, _ = run(*command, cwd=tmp, env=env, ok=(0, 1))
+    out, *_ = run(*command, cwd=tmp, env=env, ok=(0, 1))
     files, old, new, body = {}, None, None, 0
     for line in out.split("\n"):
         if body and line[:1] in "+-":
@@ -269,8 +282,8 @@ def scan(tool, tree, config):
     counts = collections.Counter()
     for rule, path, start, end in found:
         path = os.path.relpath(tree / path, tree)
-        if start != WHOLE and OTHER_LINE_END.search((tree / path).read_bytes()):
-            raise RuntimeError(f"line end that Git does not count: {path}")
+        if start != WHOLE and OTHER_LINES.search((tree / path).read_bytes()):
+            raise RuntimeError(f"Git and {tool} count the lines differently: {path}")
         # An end in column 1 does not include that line.
         more = max(0, end[0] - start[0] - (end[1] == 1))
         counts[rule, path, *start, more] += 1
