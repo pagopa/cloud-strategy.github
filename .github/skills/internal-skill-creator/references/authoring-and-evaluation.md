@@ -1,10 +1,25 @@
 # Authoring and Proportional Evaluation
 
-## Intent contract
+## Is a skill needed
 
-Recover known answers from the request and repository evidence. Capture the
-capability, invocation conditions, expected output, constraints, dependencies,
-success criteria, validation path, and anti-scope.
+Take the answers from the request and the repository first. Ask only for the rest.
+
+1. Rebuild the last real case from its request, change, checks, and review. If there is
+   no case, ask for one and for the goal of the person. If the request is clear, ask this
+   together with the text, not before it.
+2. Say where the case needed help, and why. Look at all five capabilities, not only
+   at the one that looks wrong: analysis (the problem is clear), preparation (data and
+   command are ready), reliability (a proof exists), collaboration (a colleague can
+   check it), and improvement (the next task reuses it). For each one, say what exists,
+   which evidence proves it, and what is missing.
+3. Stop at the first of these that is enough: the documentation alone, one reliable
+   command, or a control that already covers the correction. Write a procedure before a
+   skill. Create a skill only if people rebuild the same steps each time, and a check
+   can separate a good result from a truncated one.
+4. Otherwise propose one intervention, its expected benefit, and how to measure it.
+   Record the cost today, the human help that is still necessary, the cost of
+   maintenance, the team that uses and maintains the skill, and who updates the skill
+   when the flow changes.
 
 ## Bundle evidence
 
@@ -36,7 +51,8 @@ as a gap.
 
 Classify each candidate branch as applicable, skipped, or blocked. Objective
 file transformations and fixed workflows use executable checks. Subjective
-writing, design, and judgment work use human review.
+writing, design, and judgment work use human review. In a model run, a new skill is
+compared with the same task without it, a revision with the frozen snapshot.
 
 | Change surface | Required evidence |
 | --- | --- |
@@ -52,14 +68,6 @@ writing, design, and judgment work use human review.
 Raw instructional wording is not an executable or evaluable seam. Do not
 manufacture wording tests when a change has no parser, executable consumer,
 public protocol, or concrete evaluation case.
-
-## Evaluation packs and baselines
-
-Use [`eval-packs.md`](eval-packs.md) to define requirements, cases, trigger
-queries, frozen criteria, and evidence states. Keep a frozen snapshot of the
-previous version under `tmp/` before a material revision. Hand model runs,
-grading, and comparison to `/internal-skill-tester`: a new skill is compared
-with the same task without it, a revision with the frozen snapshot.
 
 ## Evidence and human review
 

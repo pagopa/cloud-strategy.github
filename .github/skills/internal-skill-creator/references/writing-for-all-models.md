@@ -5,11 +5,22 @@ model that will run the skill, and check that a frontier model loses nothing.
 An economy model follows what the text says. It does not reliably infer a
 missing step, an implied default, or the meaning of a metaphor.
 
+## Contents
+
+- [Structure](#structure)
+- [Rules and conditions](#rules-and-conditions)
+- [Words, commands, and examples](#words-commands-and-examples)
+- [Placement and removal](#placement-and-removal)
+- [Size](#size)
+- [Limits for frontier models](#limits-for-frontier-models)
+- [Example](#example)
+
 ## Structure
 
-- **Open with the contract.** Before the first procedure, state the result to
-  produce, when to use the skill, and when not to use it, with the owner of each
-  exclusion. An economy model commits to the first workflow it reads.
+- **Open with the contract.** Before the first procedure, state the result and the
+  evidence to return, the data that the skill needs, when to use the skill, and when
+  not to use it, with the owner of each exclusion. If needed data is missing, the
+  skill stops and names it. An economy model commits to the first workflow it reads.
 - **Write trigger-first descriptions** with one narrow activation condition per
   branch.
 - **Open a workflow section with a one-line principle** the agent can repeat, such
@@ -47,12 +58,21 @@ missing step, an implied default, or the meaning of a metaphor.
   `mattpocock-writing-for-agents`.
 - **Make bounds concrete.** Replace a vague bound with a threshold, template, or
   example from the source, such as "under 30 lines".
-- **Give the exact command**, its success signal, and the action on failure. Use
-  an existing command first. Add a bundle script only for work that is repeated
-  or error-prone, because each script needs its own upkeep.
+- **Name the proof, not the control.** Say which proof the work needs. Name no linter or
+  other checking tool, no hook, and no CI job. A skill may name a tool that is the
+  subject of its work, such as an infrastructure CLI.
+- **Give the exact command** of a bundle script or of such a tool, its success
+  signal, and the action on failure. Use an existing command first. Add a bundle
+  script only for mechanical steps that the agent repeats or gets wrong, because
+  each script needs its own upkeep. Say in which case to run it, and leave ambiguous
+  evidence to a person.
 - **Show one short example when the format matters.** Use `<placeholders>` for
   the parts that vary. Write examples that differ from every eval prompt in the
   bundle's pack: a copied prompt teaches the case and inflates the score.
+- **Treat each example as real code.** It obeys the rules of the skill, and a check
+  runs it when possible. Label an example that is only an illustration. If an example
+  is wrong, correct its other copies in the files that the task may change, and report
+  the others.
 
 ## Placement and removal
 
@@ -62,10 +82,17 @@ missing step, an implied default, or the meaning of a metaphor.
 - **Move to a reference** only detail that one branch needs. The step that needs
   it must say "If `<condition>`, read `<file>` before `<action>`". A list of
   links at the end of the file is not enough.
-- **Remove a line** only if another line says the same thing, or a run with the
-  economy role shows no loss without it. The run must include a case that needs
-  that line. Your own behavior is not evidence: a
-  frontier author infers the line it is about to delete.
+- **Prove a removal** when `SKILL.md` asks for a run or a control:
+  - *Economy run:* remove one instruction and change nothing else. Run the same tasks,
+    data, and criteria with and without it, more than once, and include a case that
+    needs that line. Compare only tasks with similar risk and size, in the same period.
+    Your own behavior is not evidence: a frontier author infers the line it is about to
+    delete. If the result is uncertain, keep the line and look for the cause. If no
+    reliable comparison exists, name the data to collect.
+  - *Verified control:* the only proof for the last statement of an essential limit. It
+    refuses one bad case, accepts one valid case, and runs in each
+    repository that uses the language. Until then, keep the limit. If it covers only the
+    measurable part of a rule, move only that part and keep the rest.
 - **Merge two rules** only when they share a trigger and an authorization
   regime. An unconditional ban, a per-turn request, and an exact-path
   authorization are three regimes. Before a merge, map the cases that cover

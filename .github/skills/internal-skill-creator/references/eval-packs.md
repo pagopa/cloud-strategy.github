@@ -97,6 +97,9 @@ packs that exist.
 
 ## Case design
 
+Cover a known case, a new case, a request where the skill must stay inactive (a
+trigger query can do this), and a case where the agent must stop because data is missing.
+
 Use families that represent real changes and common failure modes. Select the
 families that match the skill rather than filling a quota:
 

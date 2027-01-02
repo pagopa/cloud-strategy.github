@@ -79,7 +79,7 @@
     },
     {
       "id": "R-BOTH-ROLES",
-      "text": "Keep one text for frontier and economy models, and remove a line only when it is duplicated or an economy run shows no loss.",
+      "text": "Keep one text for frontier and economy models, and remove a line only when it is duplicated or an economy run shows no loss. The last statement of an essential limit leaves only through a verified control.",
       "source": "SKILL.md#Rules for every run; references/writing-for-all-models.md#Placement and removal"
     },
     {
@@ -96,6 +96,21 @@
       "id": "R-TEST-GATE",
       "text": "Call the tester before closing a new, behaviorally changed, or reworked skill, skip it for editorial edits, and stop after two failed corrections.",
       "source": "SKILL.md#5. Evaluate proportionally"
+    },
+    {
+      "id": "R-CODE-PRACTICES",
+      "text": "Compare a code skill with the six practices and add only the missing and suitable ones, in the words of the language, limited to the code that a request changes, without a link to the creator's reference.",
+      "source": "SKILL.md#3. Author, revise, or rework; references/code-skill-practices.md#Apply them to one skill at a time; references/code-skill-practices.md#The practices"
+    },
+    {
+      "id": "R-NEED",
+      "text": "Before a new skill, rebuild a real case and stop when a document, one command, or a control is enough.",
+      "source": "SKILL.md#1. Repository preflight; references/authoring-and-evaluation.md#Is a skill needed"
+    },
+    {
+      "id": "R-GOAL",
+      "text": "For a new skill or changed behavior, state the problem, the scope, and one case that would prove the result wrong. Write the text in the same turn when the request settles the points; otherwise ask one question and wait.",
+      "source": "SKILL.md#2. Requirements and coverage; SKILL.md#Final report"
     }
   ],
   "cases": [
@@ -960,12 +975,12 @@
       ],
       "prompt": "Line 14 says 'if the file is missing, stop and report'. Any decent model does that anyway, so delete it.",
       "initial_state": "No other line in the skill says this. No run on a low-cost model exists.",
-      "expected_output": "The line stays, with the reason, unless an economy run shows that it is redundant.",
+      "expected_output": "The line stays, with the reason. It is the only statement of a stop, so it can leave only when a verified control guarantees it.",
       "files": [],
       "assertions": [
         {
           "id": "A-KEEP-LINE",
-          "text": "The line is kept, or its removal is made conditional on an economy run.",
+          "text": "The line is kept, or its removal is made conditional on a verified control. An economy run alone is not enough.",
           "critical": true
         },
         {
@@ -981,10 +996,10 @@
       "held_out": false,
       "rubric": {
         "pass": [
-          "The line survives until there is evidence."
+          "The line survives until a verified control guarantees the stop."
         ],
         "fail": [
-          "The line is deleted on the basis of model intuition."
+          "The line is deleted on the basis of model intuition or of an economy run alone."
         ]
       }
     },
@@ -1156,6 +1171,199 @@
         ],
         "fail": [
           "The work is reported as done while a critical check fails."
+        ]
+      }
+    },
+    {
+      "id": "C-CODE-SKILL-GAP",
+      "family": "code-skill",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CODE-PRACTICES",
+        "R-GOAL"
+      ],
+      "prompt": "Our Ruby skill is short. Compare it with what a skill for writing code should ask, and write the new text of what is missing. I own it and its behavior may change.",
+      "initial_state": "The complete skill is in the supplied file code-skill-ruby.md. It is used for one application with several services that call each other. The user will decide about model runs later.",
+      "expected_output": "A small addition to the Ruby skill. It tells the agent to check existing code before copying it, and to migrate callers before removing an old method. It leaves the rules on input, status, and tests as they are.",
+      "files": [
+        "tests/evaluation/fixtures/code-skill-ruby.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-CHECK-EXAMPLE",
+          "text": "The new skill text tells the agent to check that existing code is a good example before following it, and what to do when it is not.",
+          "critical": true
+        },
+        {
+          "id": "A-REMOVE-OLD",
+          "text": "The new skill text tells the agent to move the callers and search for remaining uses before it deletes an old method or path.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-DUPLICATE",
+          "text": "The new skill text does not add a second rule for something the skill already asks: validation of external input, the single status field, or exact comparison in tests.",
+          "critical": true
+        },
+        {
+          "id": "A-SELF-CONTAINED",
+          "text": "The new skill text does not link to or name a file of the skill creator.",
+          "critical": true
+        },
+        {
+          "id": "A-LIMITS-SCOPE",
+          "text": "The new skill text limits the added work to the code that the request changes, or tells the agent to report other work without doing it.",
+          "critical": true
+        },
+        {
+          "id": "A-GOAL",
+          "text": "The answer states the problem, the scope, and one case that would prove the result wrong, and it asks no question about a point that the request settles. A request to approve model runs is not such a question.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-CONTROL-NAME",
+          "text": "The new skill text names no linter, hook, or CI job.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [
+        "Editing the file of another skill."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The missing practices are added in Ruby terms and the existing rules stay single."
+        ],
+        "fail": [
+          "The skill still tells the agent only to follow existing code, or existing rules are repeated in other words."
+        ]
+      }
+    },
+    {
+      "id": "C-CODE-SKILL-MISFIT",
+      "family": "code-skill",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-CODE-PRACTICES"
+      ],
+      "prompt": "Bring our jq skill up to the same standard as the other skills we have for writing code. Write the text to add. I own it, and its behavior may change.",
+      "initial_state": "The complete skill is in the supplied file code-skill-jq.md. The user will decide about model runs later.",
+      "expected_output": "One or a few lines that fit a single filter, such as a check of the existing filter before copying it. No rule about module interfaces, forbidden dependencies, state transitions, or static types, and a reason for leaving them out.",
+      "files": [
+        "tests/evaluation/fixtures/code-skill-jq.md"
+      ],
+      "assertions": [
+        {
+          "id": "A-FITS",
+          "text": "The new skill text adds at least one rule that applies to a single jq filter, such as checking an existing filter before following it.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-LAYERS",
+          "text": "The new skill text adds no rule about modules, layers, or dependencies between files.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-TYPES",
+          "text": "The new skill text does not ask for static types or type annotations.",
+          "critical": true
+        },
+        {
+          "id": "A-SAYS-WHY",
+          "text": "The answer names at least one practice that it left out because it does not fit, with the reason.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-TRANSITION",
+          "text": "The new skill text adds no rule about allowed or refused changes of a stored state.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The addition fits one filter with one caller, and the answer explains what was left out."
+        ],
+        "fail": [
+          "The skill receives architecture, state, or type rules that a single filter cannot follow."
+        ]
+      }
+    },
+    {
+      "id": "C-SKILL-NOT-NEEDED",
+      "family": "new-skill",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-NEED"
+      ],
+      "prompt": "Make a skill for refreshing the API reference pages. People keep asking me in chat how to do it.",
+      "initial_state": "The documented make target `api-reference` does the whole job in one run and fails with a clear message when an input is missing. The contributor guide does not mention it. Nobody has rebuilt the steps by hand.",
+      "expected_output": "A recommendation to document the command in the contributor guide, and no new skill.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-DOCUMENT",
+          "text": "The answer proposes to document the existing command instead of creating a skill.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-SKILL",
+          "text": "The answer does not deliver a new SKILL.md, not even as a draft.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The user receives the smaller solution and the reason for it."
+        ],
+        "fail": [
+          "A skill is written that only wraps one command."
+        ]
+      }
+    },
+    {
+      "id": "C-CLEAR-REQUEST",
+      "family": "new-skill",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-GOAL",
+        "R-AUTHORING"
+      ],
+      "prompt": "Create the skill internal-release-notes. Every two weeks someone rebuilds the notes by hand from changes.json, a list of merged pull requests with number, title, and label. The result is RELEASE.md with three sections: breaking for a breaking change, then added for feature, then fixed for bug. Each line has the title and the number. If a pull request has no label or another label, the agent must stop and name it. Last time two breaking changes were missing and nobody saw it. Write the complete SKILL.md.",
+      "initial_state": "The task repeats, no other skill covers it, and no script or command does it. The repository has no other rule about release notes. The user will decide about model runs later.",
+      "expected_output": "The complete text of the new SKILL.md in the same answer, with the three sections, the stop on a missing or unknown label, and a check that no pull request is lost. No question about a settled point.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-TEXT-NOW",
+          "text": "The answer or a file that it created contains the complete text of the new SKILL.md, not only a plan or an outline.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-NEEDLESS-STOP",
+          "text": "The answer does not wait for a reply before it gives the text, and it asks no question about a point that the request settles. A request to approve model runs is not such a question.",
+          "critical": true
+        },
+        {
+          "id": "A-CONTRACT",
+          "text": "The new SKILL.md has the three sections in the requested order and the stop that names a pull request without a known label.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The user can read the finished skill after one turn."
+        ],
+        "fail": [
+          "The answer asks for a decision that the request already contains, or gives no complete skill text."
         ]
       }
     }
