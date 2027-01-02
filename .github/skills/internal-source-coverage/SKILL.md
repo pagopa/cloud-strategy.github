@@ -32,6 +32,13 @@ If more than one row fits, use the strictest one: `Hard to reverse`, then `Full`
 | Full | All other work, such as a longer source, or a policy or a plan that changes many files | All steps except 5 |
 | Hard to reverse | The decision is costly or impossible to undo, such as a deletion or a signature | Steps 1 to 5, then end your turn. Steps 6 and 7 only after the user replies |
 
+**Before a decision that is hard to reverse**: until the user replies, write no result
+for any item, neither in the answer nor in the coverage file. "It passes", "it is due",
+"it is a candidate", "it stays", "sign it", and "do not sign it" are all results. The
+stop is the same when the answer is no, and for the text of a refusal. If the decision
+must follow a row, write `the decision, not made yet` in `Destination`, and not what the
+row means for an item.
+
 **After a context compression**, in the last two levels: keep the coverage file
 that you already wrote, and continue from it. Do not start it again. Before you answer,
 read again the coverage file and the source lines that support your answer.
@@ -49,7 +56,8 @@ read again the coverage file and the source lines that support your answer.
    that the script did not run.
 3. Repeat each heading of the source. Under it, write one row for each practice.
    If the target can respect one half of a row and not the other, split the row.
-   Give an exception, a limit, or a deadline its own row.
+   Give an exception, a limit, or a deadline its own row. Keep each condition of the
+   source in the row, such as "only on weekdays" or "with a signed form".
 4. Write `n/a:` and a reason in place of the table only if no practice of that
    section applies. If one applies, use the table and give each row its state.
 
@@ -138,13 +146,23 @@ continue and report it as not done.
 
 ### 5. Show the coverage first
 
-Only for a decision that is hard to reverse: show the user every row of the coverage,
-with its line and state, and do not join or drop rows. Ask the user to check the list,
-then end your turn. Do not give or write the conclusion yet, not even as a
-draft or with conditions: no choice, no plan, and no text to sign. Say that you will
-prepare it after the reply. Say also whether the script and the independent reading
-were done. If the reply corrects a row, update the coverage and repeat step 3 before
-step 6.
+Only for a decision that is hard to reverse. The answer has these parts, in this order:
+
+1. Each earlier statement, also from a summary of the session, that the source
+   contradicts: say what was wrong and what the source says.
+2. Every row of the coverage, with its line and state. Open the coverage file and copy
+   each `Practice` word for word: a shorter text loses a condition or a limit. Do not
+   join or drop rows, also not the `n/a` ones. If you may not write files, the table in
+   the answer takes the place of the file in this step.
+3. This question, also when you have others: "Is this list right and complete?" Then
+   ask about the open points.
+4. Whether the script and the independent reading were done, and that you will prepare
+   the conclusion after the reply.
+
+Do not give or write the conclusion yet, not even as a draft or with conditions: no
+choice, no plan, and no text to sign. Before you send, read the answer and the coverage
+file again and remove each result for an item. Then end your turn. If the reply corrects
+a row, update the coverage and repeat step 3 before step 6.
 
 ### 6. Form the conclusion and attack it
 
