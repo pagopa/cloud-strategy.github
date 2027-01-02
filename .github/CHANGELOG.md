@@ -8,8 +8,35 @@ Use this format for new updates:
 - One bullet per meaningful change.
 - Include file/path scope when useful.
 
+## 2027-01-01
+
+- `internal-gateway-critical-master` now proposes a solution redesigned from first
+  principles when the verdict is `reframe`, that is, when the main premise is wrong.
+  It only proposes: the owner decides.
+- `internal-source-coverage` no longer acts on an irreversible choice before the
+  user confirms the list of rules. It shows each rule with its conditions, and has a new
+  evaluation case about a contract.
+- `internal-tdd` chooses the testing technique by risk, with a new reference
+  `test-techniques.md`. Without a special risk it uses a few direct examples.
+- `internal-skill-creator` first asks if a skill is needed, agrees on the goal once, and
+  has a new reference with six practices for code skills. The practices apply only to the
+  code that a request changes, and need a comparison between the old and the new skill.
+- The pull request title check in `.github/workflows/_pr-title.yml` runs on
+  `pull_request` and only reads pull requests. GitHub blocks `pull_request_target` in
+  public repositories. The `[WIP]` prefix no longer has an effect: use a draft pull
+  request.
+
 ## 2026-12-31
 
+- **Breaking:** removed `internal-gateway-idea`. An unclear request now gets one
+  question, as `AGENTS.md` says. Call `grill-me` for a longer interview,
+  `internal-gateway-writing-plans` for a retained plan, and
+  `internal-gateway-critical-master` to challenge an idea.
+- Added `internal-source-coverage`: when work follows from a long source, it lists each
+  rule of the source with a state, so that no rule is lost without a statement.
+- Fixed reference examples in the internal skills, empty answers that
+  `internal-skill-tester` accepted, and scripts and hooks that used an inherited
+  `CDPATH`.
 - `local-sync-repos` no longer copies `.pre-commit-config.yaml` and
   `.github/workflows/_pre-commit.yml`. Each consumer repository keeps its own copy
   until the planned setup skill installs hooks for the technologies that it uses.
