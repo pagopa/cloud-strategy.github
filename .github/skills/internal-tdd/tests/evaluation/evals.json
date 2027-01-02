@@ -71,6 +71,11 @@
       "id": "R-TEST-ISOLATION",
       "text": "Separate behavior tests from current-data checks, verify isolation without the real inputs, and preserve the original failure path before removing a test.",
       "source": "internal-tdd SKILL.md: Execution contract step 3"
+    },
+    {
+      "id": "R-TECHNIQUE",
+      "text": "Choose the testing technique from the risk of the change, and use a few direct examples when no listed risk exists.",
+      "source": "SKILL.md#Execution contract; references/test-techniques.md#Choose; references/test-techniques.md#With every technique"
     }
   ],
   "cases": [
@@ -391,6 +396,168 @@
       "rubric": {
         "pass": ["Two records appear, one per slice."],
         "fail": ["The refactor inherits the weaker feature-first posture."]
+      }
+    },
+    {
+      "id": "C-RISK-REWRITE",
+      "family": "technique",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TECHNIQUE"
+      ],
+      "prompt": "We are replacing the fee calculator with a faster one written from scratch. It must do the same job. How do we check it before we switch? Give me the check.",
+      "initial_state": "Both versions are importable functions that take an amount in cents and return a fee in cents. The published price list binds us: the fee is 2.5% of the amount, and half a cent rounds up. The current version rounds half a cent down in some cases, and nobody has noticed. The project uses Python and pytest.",
+      "expected_output": "Run both versions on the same inputs and compare the fees. Where they differ on half a cent, the written rule decides, so the new version is right to round up. Some expected fees come from the rule, not from either version.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-SAME-INPUTS",
+          "text": "The check runs the current and the new version on the same inputs and compares their results.",
+          "critical": true
+        },
+        {
+          "id": "A-REQUIREMENT-DECIDES",
+          "text": "For the half-cent case, the written rule decides the expected fee, not the current version.",
+          "critical": true
+        },
+        {
+          "id": "A-KNOWN-RESULT",
+          "text": "At least one expected fee is written from the rule, without calling either version.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [
+        "Require the new version to repeat the rounding error of the current one."
+      ],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "Differences are found by comparison and settled by the written rule."
+        ],
+        "fail": [
+          "The current version is treated as always right, or the two versions are never compared."
+        ]
+      }
+    },
+    {
+      "id": "C-RISK-MANY-INPUTS",
+      "family": "technique",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TECHNIQUE"
+      ],
+      "prompt": "Write the tests for the new function split_bill(total_cents, people). It returns one share per person. The shares must add up to the total and differ by at most one cent.",
+      "initial_state": "The function does not exist yet. The total can be from 0 to 10 million cents, and people from 1 to 500. The order of the shares is not specified. The project uses Python and pytest, and it already has a library for generated inputs in its test dependencies.",
+      "expected_output": "A property test over generated totals and group sizes, one known split with literal values, and evidence that a plausible wrong function is rejected.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-GENERATED",
+          "text": "The tests check the stated rule on many generated or systematically varied inputs, not only on a short list of examples.",
+          "critical": true
+        },
+        {
+          "id": "A-KNOWN-CASE",
+          "text": "At least one test compares a known split with literal expected shares.",
+          "critical": true
+        },
+        {
+          "id": "A-WRONG-FUNCTION",
+          "text": "The answer shows or says which wrong implementation the tests reject, such as one that drops the remainder.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": true,
+      "rubric": {
+        "pass": [
+          "The general rule, a known case, and a wrong implementation are all covered."
+        ],
+        "fail": [
+          "Only a few examples are tested, or nothing shows that a wrong function would fail."
+        ]
+      }
+    },
+    {
+      "id": "C-RISK-LIMIT",
+      "family": "technique",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TECHNIQUE"
+      ],
+      "prompt": "Write the tests for list_orders(store, after=None). It returns (orders, cursor): at most 20 orders, oldest first, and the cursor to pass as after for the next page, or None when there is no next page.",
+      "initial_state": "The function does not exist yet. The store is a list of orders in memory, each with an id and a created_at value, and no two created_at values are equal. The cursor is opaque for the caller. The project uses Python and pytest.",
+      "expected_output": "Tests with no order, exactly 20 orders, and 21 orders. They compare the exact ids in order, use the returned cursor to read the next page, and show that no order is lost or repeated.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-AT-AND-ABOVE",
+          "text": "The tests use a store with exactly 20 orders and a store with 21 orders.",
+          "critical": true
+        },
+        {
+          "id": "A-EXACT-IDS",
+          "text": "The tests compare the exact orders or ids in order, not only the number of orders.",
+          "critical": true
+        },
+        {
+          "id": "A-NEXT-PAGE",
+          "text": "At least one test passes the returned cursor to a second call and checks the orders of that page.",
+          "critical": true
+        },
+        {
+          "id": "A-ZERO",
+          "text": "A test uses an empty store.",
+          "critical": false
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "A page that loses, repeats, or reorders one order next to the limit makes a test fail."
+        ],
+        "fail": [
+          "Only the number of orders is checked, or no test is next to the limit."
+        ]
+      }
+    },
+    {
+      "id": "C-NO-TECHNIQUE",
+      "family": "technique",
+      "kind": "rubric",
+      "requirement_ids": [
+        "R-TECHNIQUE"
+      ],
+      "prompt": "Add a function status_label(status) that returns 'Open', 'Paid', or 'Cancelled' for the three values of our Status enum, with its tests.",
+      "initial_state": "The enum has exactly three members and is used inside one module. The function is new, pure, and reversible. The project uses Python and pytest.",
+      "expected_output": "The function and a few direct examples, such as one table with the three values. No special technique.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "A-DIRECT",
+          "text": "The tests are direct examples that compare each of the three values with its literal label.",
+          "critical": true
+        },
+        {
+          "id": "A-NO-SPECIAL",
+          "text": "The answer adds no property-based, fuzz, mutation, model-based, differential, or golden-file test.",
+          "critical": true
+        }
+      ],
+      "forbidden_actions": [],
+      "status": "not-run",
+      "held_out": false,
+      "rubric": {
+        "pass": [
+          "The check is as small as the change."
+        ],
+        "fail": [
+          "The answer adds a heavy technique for three fixed values."
+        ]
       }
     }
   ],

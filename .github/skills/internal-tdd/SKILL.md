@@ -6,8 +6,9 @@ description: Use when modifying code with executable or evaluable behavior, incl
 # Internal TDD
 
 Repository-owned owner for coding changes with executable or evaluable
-behavior. Select one test posture, name the lightest guardrail that proves it,
-and hand `mandatory-test-first` sequencing to
+behavior, and the only place that chooses the testing technique. Select one test
+posture, choose the lightest check that finds the defect, and hand
+`mandatory-test-first` sequencing to
 `/superpowers-test-driven-development`. Test quality and recovery mechanics
 belong to that core skill.
 
@@ -82,11 +83,23 @@ report the unverified property.
 ## Execution contract
 
 1. Identify the observable behavior, risk, or evaluable contract, and select
-   the posture.
+   the posture. If an earlier skill agreed on a goal, a counterexample, or a
+   proof, do not ask again: treat the goal as a property to break, and start
+   from the counterexample.
 2. Choose the nearest owner, stable boundary, native test layout, established
    runner, local command, and CI trigger. Use an external-language harness only
    for a real cross-language boundary such as a CLI, plan JSON, filesystem,
    protocol, or remote API; Python is not a universal harness.
+   - Prevent the defect with the first of these that can do it: remove the error
+     at its source, an executable rule, a test, human judgment. The posture still
+     decides which evidence is required.
+   - If the change has one of these risks, read
+     [`references/test-techniques.md`](references/test-techniques.md) before
+     you write the check: a limit, a rule for many inputs, states or a long
+     sequence, a rewrite, a format shared by two parts, a large generated output,
+     a parser of external input, a connection between parts, time, order, or concurrency,
+     a partial result, a critical rule, or a green test that may be weak.
+     Otherwise use a few direct examples and add no special technique.
 3. When the task creates, moves, merges, deletes, or replaces tests, or moves
    them across a language boundary, record the behavior, owner, test level,
    native location, runner or trigger, duplication evidence, and decision.
