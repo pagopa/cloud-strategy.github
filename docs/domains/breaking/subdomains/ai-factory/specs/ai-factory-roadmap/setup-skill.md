@@ -1,14 +1,13 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Setup Skill
 
 This document describes the skill that installs the controls of the
-[anti-slop stack](../../guides/anti-slop-stack.md). The skill exists as a draft and has a local
-pilot. The [roadmap](spec.md#decisions) owns the decisions. D11 to D17 are accepted. D18 puts
-check configuration before the skill that installs it. D31 adds the Python product that the
-skill copies into each repository. The
+[anti-slop stack](../../guides/anti-slop-stack.md). The skill exists only as a draft. The
+[Creator plan](creator-plan.md) says how to build it, and it wins if the two documents differ. The
+[roadmap](spec.md#decisions) owns the decisions. The
 [accepted requirements](spec.md#requirements) apply.
 
 ## What The User Asked For
@@ -32,8 +31,8 @@ run without the skill and without an agent.
   the choices that need judgment.
 - The skill is generic. Its core does not name a technology. Each recipe
   follows the [stack recipe contract](#stack-recipes).
-- A new control on old code uses a ratchet. It compares single occurrences, not
-  totals, and blocks only new ones.
+- Every blocking error makes the check red, old errors too. The first version does not compare with
+  the base branch (updated on 2027-01-02). The setup lists the old errors before the user decides.
 - A failure message states the violation and how to correct it.
 - In Terraform repositories, `terraform plan` and `terraform apply` stay the
   workflow entry points. The verify command does not wrap them.
@@ -45,7 +44,7 @@ repository gets from what is specific to one repository.
 
 | Group | Chosen from | Example |
 | --- | --- | --- |
-| Always | Nothing. Every repository gets it | Secrets, GitHub Actions, the check that each tool read every file |
+| Always | Nothing. Every repository gets it | Secrets, text hygiene, the two checks of our own |
 | By language | The files in Git | Ruff if the repository has Python |
 | Specific | The structure and the real findings of the code | Contexts, vendor folders, justified exceptions, minimum versions |
 
@@ -56,28 +55,19 @@ evidence and waits for a yes (D37).
 
 ## Pre-commit And CI
 
-The [confirmed Creator plan](creator-plan.md) updates D37. Install one independent
-`ai-factory.yml` per repository. Run pre-commit on all files alongside Terraform
-validation and other applicable jobs. Keep Terraform validation out of ordinary
-commits. Give each check one owner and let independent jobs finish after a failure.
-`AI Factory Gate` reports failures and unexpected skips. Leave legacy CI in place
-for the user to retire.
+The [Creator plan](creator-plan.md#one-workflow-per-repository) updates D37. Each repository gets one
+independent `ai-factory.yml`, with one job for each group and the final job `AI Factory Gate`.
+Terraform validation stays out of the commit. Each check belongs to one group. The old CI stays, and the
+user removes it later.
 
 ## First Local Pilot
 
-Continue on a copy of this repository with Python and Bash. The historical pilot
-delegated to `validate-code.sh`. The target wrapper `./verify-ai-factory.sh` calls
-the Python project. Prove [both modes and individual groups](creator-plan.md#local-verification)
-before extending the pilot. Preserve existing hooks while resolving coverage gaps.
+The first pilot ran on a copy of this repository on 2027-01-02, with an earlier version of the draft.
+It proved that `audit` is read-only, that a second `apply` changes nothing, and that a skipped file is
+found. It called `validate-code.sh`. The new command does not (updated on 2027-01-02).
 
-Keep one implementation of the D7 comparison for the active recipes. Test it with real tool
-output. The pilot must accept an old finding, reject a new one, and name a file that a check
-skips. Use native file lists when they establish coverage. Use controlled invalid inputs in
-`prove` when a native list is unavailable. The second `apply` must leave the same files.
-An open recommendation appears in `audit` and waits for approval before `apply` enables it.
-
-The first release still requires all recipes in D37 and D41. Required checks on `main` depend
-on the GitHub trials for D4.
+Repeat the trial on a copy of this repository with the new command, then follow the
+[acceptance criteria](creator-plan.md#acceptance-criteria).
 
 ## Coverage By Family
 
@@ -113,31 +103,34 @@ recipes. Each recipe supplies the same six parts:
 
 1. Detection, from manifests and lockfiles.
 2. The tool for each control, by family.
-3. The fast and the full command.
-4. The ratchet method for existing violations.
+3. The fast hooks and the slow groups.
+4. The suppression of the tool for a false alarm, with a written reason.
 5. One bad case and one valid case for each control.
 6. The families that do not apply, with the reason.
 
-The table lists default candidates. Confirm current versions and support in the
-official documentation when each recipe is written. If the repository already
-has a working tool for a control, keep it. Use the default only to fill a gap.
+The table names the accepted tools. The [rules document](rules-to-config.md) has the rules, the
+versions, and the limits. If the repository already has a tool that does the same work, keep it.
 
-| Stack | Types | Lint and format | Boundaries and dead code | Tests | Native entry |
-| --- | --- | --- | --- | --- | --- |
-| Python | pyright | Ruff | import-linter, vulture | pytest | Project environment |
-| Node.js | `tsc --noEmit` | ESLint or Biome | dependency-cruiser, knip | Existing runner | Package manager from the lockfile |
-| Bun | `tsc --noEmit` | ESLint or Biome | dependency-cruiser, knip | `bun test` | `bun run` |
-| Bash | Does not apply | ShellCheck, shfmt | Does not apply | In conflict, see [below](#conflicts-to-resolve) | Script files |
-| Java | Compiler with warnings as errors, Error Prone | Spotless | ArchUnit | JUnit | Maven `verify` or Gradle `check` |
-| Terraform | `terraform validate` | `terraform fmt`, TFLint, Checkov for security | Does not apply | `terraform test` | Terraform CLI |
+| Stack | Blocks | Only reports |
+| --- | --- | --- |
+| Python | Ruff, ast-grep, pytest in strict mode, import-linter if the repository has contexts | The weaker Ruff codes, size and complexity |
+| Node.js and TypeScript | Oxlint, `tsc --noEmit`, Vitest, dependency-cruiser if the repository has contexts | knip, size and complexity |
+| Bash | ShellCheck, ast-grep, with the tests in pytest | `SC2310`, `SC2311`, `SC2312` |
+| Terraform | `terraform fmt`, `terraform validate`, TFLint, 19 Checkov rules | The other Checkov rules |
+| GitHub Actions | actionlint, zizmor, check-jsonschema | The weaker zizmor results |
+| Dockerfile | hadolint, 16 Checkov checks | The report list, without the rejected rules |
+| Java and Spring, not proven | `javac`, Error Prone, PMD, Find Security Bugs, ArchUnit, JUnit | See the rules document |
+| Go, not proven | golangci-lint, `go mod tidy`, go-arch-lint, `go test` | See the rules document |
+| Markdown, JSON, YAML | markdownlint, lychee, pre-commit hooks, yamllint, own schemas | Four Markdown rules |
+| Bun | Deferred | Deferred |
 
-Workflow files and Dockerfiles use one shared recipe, because they occur in every stack.
-Markdown, JSON, and YAML each have their own suite (D41). For workflow files, the candidates are actionlint, zizmor, and check-jsonschema.
+Dockerfile and GitHub Actions have one recipe each. Markdown, JSON, and YAML each have their own
+recipe (D41).
 
 ## Verify Command
 
 Each repository has one verify command with the same name in all repositories.
-It only calls the native entry of each stack. Rules stay in native tool
+It calls the native tools of each stack. Rules stay in native tool
 configuration, so editors and existing builds use them too. The agent, the
 user, and CI run the same command. It has a fast scope for the inner loop and a
 full scope for "done". A skipped tool is a failure, not a silent pass.
@@ -160,7 +153,7 @@ Fill in one record for each control. It connects the setup skill to the
 | Prerequisites | What must exist first |
 | Bad case | Input, expected failure, and observed result |
 | Valid case | Input, expected pass, and observed result |
-| Existing violations | The list, and what happens to them |
+| Existing violations | The list. They are red until someone corrects them |
 | Blocking | Yes or no, and since when |
 | Skill claim | The exact words that the control can replace, or `none` |
 | What stays in the skill | The judgment part, or `nothing` |
@@ -168,18 +161,9 @@ Fill in one record for each control. It connects the setup skill to the
 
 ## Conflicts To Resolve
 
-- **Bash tests.** An earlier draft of the Bash recipe proposed Bats. `internal-bash`
-  and `internal-bash-script` forbid it and ask for tests in Python that run the script.
-  Recommendation: follow the skills, so the Bash recipe needs pytest.
+- **Bash tests.** Solved by D13. The tests are in Python, without Bats.
 - **Pre-commit file.** Solved by D40. This skill owns the file, and `local-sync-repos` no longer
   copies it. Until this skill exists, nobody updates the file in the other repositories.
-- **Recipe coverage.** The recipes cover types, lint, boundaries, dead code, and
+- **Recipe coverage.** Still open, and out of the first version. The recipes cover types, lint, boundaries, dead code, and
   tests. They do not yet cover property, snapshot, and mutation tests, reproducible
   builds, or proof in the running product.
-
-## Later Questions
-
-D18 answers where to start: static analysis, then verification in CI. Still open:
-
-1. What blocks a merge (D4)?
-2. How do we resolve the conflicts above?

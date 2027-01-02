@@ -12,108 +12,27 @@ wants and links one card for each family of the stack.
 
 ## AI Factory Creator
 
-Start with the [confirmed plan and diagrams](specs/ai-factory-roadmap/creator-plan.md).
-The next milestone is the Python verifier and its thin Bash wrapper on a copy
-of this repository. The following results refer to the earlier pilot.
+The analysis ended on 2027-01-02. The user accepted all the decisions. The skill is not built yet.
 
-## Gatekeeper Pilot
+**Next action:** another person or agent follows the
+[execution steps](specs/ai-factory-roadmap/creator-plan.md#execution-steps), with the
+[ready prompt](specs/ai-factory-roadmap/creator-plan.md#prompt-for-the-executor).
 
-On 2027-01-02, the first Python and Bash pilot ran on a copy of this repository.
-`./verify.sh` delegated to the existing runner. The fast check passed 6 of 6 units.
-The full check passed 11 of 11 with loopback enabled for two existing Node.js tests.
-The pilot added the four extensionless Git hooks to Bash validation.
+| Topic | State |
+| --- | --- |
+| Draft of the skill | In `tmp/`, with an older name and design. The plan lists the changes |
+| [Rules](specs/ai-factory-roadmap/rules-to-config.md) | Accepted. Java and Go are not proven. Bun is deferred |
+| Trial branches in two private repositories | To save, compare, and then close, after a last "yes" of the user |
+| CI | Designed, never run on GitHub |
+| Lines L1 to L8 | Closed. Their results are in the plan and in the rules document |
 
-The Python and Bash setup left `audit` read-only and the second `apply` made no changes.
-`apply` still reported differences with existing hooks, configuration, and CI. The pilot
-preserved the native tool configuration and both workflows. It kept open recommendations
-out of the installed rules. On small test repositories, real Ruff and ShellCheck runs
-kept old findings, rejected new ones, and detected a skipped Python file through one
-comparison implementation.
+Risks that do not wait for the skill:
 
-Reconcile hook coverage and design independent CI alongside the existing workflows. Check the remaining D7
-findings on the chosen implementation before extending it to the other recipes. Follow the
-[pilot scope](specs/ai-factory-roadmap/setup-skill.md#first-local-pilot) for the next trial.
+- This repository is public, and a pushed version of these documents contains private details.
+  The new text is clean, but it is not committed yet, and the history keeps the old one. Correct the private defects soon.
+- The draft, the private notes, and the uncommitted corrections are only on the computer of the user.
 
 ## Earlier Work
-
-Three lines of work are open. On 2026-12-31 the user asked to start with the
-checks.
-
-### Setup Skill And Skills
-
-The documentation is divided and ready to use. The proposals are the
-[setup skill](specs/ai-factory-roadmap/setup-skill.md) and the
-[plan for the skills](specs/ai-factory-roadmap/skills-split.md).
-
-The user decided the order (D18): static analysis checks first, then CI for
-verification. The text of the skills comes later.
-
-The user accepted D7, D19, and D20 to D23 on 2026-12-31. The
-[rules and the trial results](specs/ai-factory-roadmap/rules-to-config.md#trial-results)
-are ready. The accepted pieces of our own exist only as
-[prototypes](specs/ai-factory-roadmap/rules-to-config.md#our-own-tool).
-
-On 2026-12-31 the user changed the direction with D22 and D24 to D32: first the catalog of
-rules, then one Python product for the checks that no tool can do. The Python and Bash rules
-are [applied here](specs/ai-factory-roadmap/rules-to-config.md#applied-here). The
-[verification workflow](specs/ai-factory-roadmap/rules-to-config.md#verification-workflow)
-explains what runs and when.
-
-On 2026-12-31 the user asked to continue in parallel, and accepted that CI skips the hook
-`static-checks`. It is now in `SKIP` in `.github/workflows/_pre-commit.yml`, in commit
-`4052d8d`. The image of that job does not have Ruff, actionlint, or ShellCheck, and `_code-analysis.yml` already
-runs the same checks. The hook is in commit `6b98ad6`. Both commits are on the remote branch
-since 18:19 of 2026-12-31. CI has not tested them yet: it starts only with a pull request.
-
-The lines below do not wait for each other. Each one writes only in its own
-place. Only the coordinator changes the shared documents. All eight started on 2026-12-31. The
-column `State` says which ones are finished and checked by the coordinator.
-
-The user stopped the session on 2026-12-31. L1, L3, L4, and L6 continue in another chat, with parallel
-agents and judges. Their reports and handoffs are on this machine only, in
-`~/.copilot/session-state/91ec0015-38bc-4abe-aa43-96ce9437543a/files/`. Start from `HANDOFF.md` there.
-
-| Line | Work | Writes in | State |
-| --- | --- | --- | --- |
-| L1 | Extend the [comparison](specs/ai-factory-roadmap/rules-to-config.md#existing-violations) (D7) from Ruff to TFLint, yamllint, and zizmor. Until then, the trial hooks fail on old errors | `prototypes/compare_findings.py` and its cases | Corrected, and all cases pass. Missing: two proofs on real code after the last change, and a second challenge |
-| L2 | Dockerfile: inventory, selection of rules, and trial | Report, temporary copies | Done, waiting for the decisions of the user. [Selection](specs/ai-factory-roadmap/rules-to-config.md#dockerfile-rules-proposed) |
-| L3 | Java and Spring: selection of rules and trial | Report, temporary copies | Stopped. The challenge found correct code that the rules reject, and two controls that do not follow D7. The corrections are not applied |
-| L4 | Go: selection of rules and trial | Report, temporary copies | Stopped. The challenge proved that the hook passes when its configuration is missing. The corrections are not applied |
-| L5 | Python and Bash: complete the catalog with the three sources of D26 | Report | Done, waiting for the decisions of the user. [Selection](specs/ai-factory-roadmap/rules-to-config.md#python-and-bash-rules-proposed) |
-| L6 | CI: design with one parallel job for each tool (D4, D37). The finops npm hooks need Node.js, which the current CI image does not install. Change no CI file | Report | Stopped. The challenge proved that a broken tool could still give a green job. The corrections are not applied |
-| L7 | finops corrections: the 4 type errors in `check.test.ts` and the December CSV, which stop the build. Then `src/theme.ts`, which imports mock data, and the quotes around the 13 account IDs in `platforms.yaml` | New worktree `anti-slop-fixes`, from `TCE-938-copilot-report-utilizzo-aziendale`: the dashboard is not on `main` | Done, without a commit. [Result](specs/ai-factory-roadmap/rules-to-config.md#corrections-in-the-anti-slop-fixes-worktrees) |
-| L8 | `eng-aws` corrections: make the code shared by the actions a real Python package, so that import-linter reads it. Put quotes around the 13 account IDs in `platforms.yaml`, and correct its generator, `tools/meta_platforms_creator` | New worktree `anti-slop-fixes`, from `main` | Done, without a commit. [Result](specs/ai-factory-roadmap/rules-to-config.md#corrections-in-the-anti-slop-fixes-worktrees) |
-
-When the lines end, ask the user in one round about the selections of L2 to L5 and the design of
-L6. Then write the proof that a tool read every file, the first check of the product. Create the
-setup skill, or change CI, only after an explicit yes.
-
-These questions are open. Ask the postponed ones again at the stated moment:
-
-- **Leftover workflow in finops.** Removed, with `README copy.md`, in
-  `pagopa/cloud-strategy-finops#12`, which waits for the user's review. `aws-cost-report.yml`
-  stays for now.
-- **Blocked PR title check.** Postponed by the user on 2026-12-31. Since 2026-12-02 GitHub blocks
-  `pull_request_target` by default in affected public repositories. Seven of ours use it, this one included. Recommendation: use
-  `pull_request`. It is a CI change, so it needs a yes.
-
-The change to `local-sync-repos` (D40) passed its model runs on 2026-12-31: `improved` and
-`compatible` on both models, with one case, one repeat, and no unseen case.
-
-These older pieces are proven, but they are not in the trial branches:
-
-- The ast-grep rules with their examples, and the option `--no-ignore hidden`.
-- In `eng-aws`, the `layers` contract with `exhaustive = True` (D23), proven on a copy.
-- The proof that a check reads the code. It must reject dependency-cruiser with TypeScript
-  7.0.2, which reads 0 modules, and accept version 7.1.2. It is now the first check of the
-  product.
-
-Before the Bash tests, solve the
-[conflict about Bats](specs/ai-factory-roadmap/rules-to-config.md#proof-that-the-code-works).
-Return to D13, D14, and D17 when the first configuration works. D15 and D16 follow.
-
-The [resume prompt](specs/ai-factory-roadmap/spec.md#resume-in-another-chat) continues
-these lines in another chat.
 
 ### AGENTS.md
 
